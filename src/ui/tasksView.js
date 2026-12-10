@@ -55,7 +55,12 @@ const WDTasksView = (() => {
       setTimeout(() => { const el = document.getElementById('f-title'); if (el) el.focus(); }, 0);
     } });
 
-    const head = h('div', { class: 'sheet-head tasks-head' }, h('h2', { text: 'ตารางงาน' }), searchBox(), addBtn);
+    const board = state.taskView === 'board';
+    const viewSwitch = h('div', { class: 'view-switch', role: 'group', 'aria-label': 'มุมมอง' },
+      [['table', 'ตาราง'], ['board', 'บอร์ด']].map(([id, label]) => h('button', { type: 'button', class: 'view-btn', 'aria-pressed': (board ? 'board' : 'table') === id ? 'true' : 'false', text: label,
+        onclick: () => { state.taskView = id; renderTable(); WDDom.replay(tableEl, 'is-switching', 500); } })));
+    const head = h('div', { class: 'sheet-head tasks-head' }, h('h2', { text: 'ตารางงาน' }), viewSwitch, searchBox(), addBtn);
+    if (board && state.data.tasks.length) { fill(tableEl, head, renderBoard(found)); return; }
     if (!state.data.tasks.length) {
       fill(tableEl, head, WDDom.paperWord('ว่าง', 'ยังไม่มีงานในตาราง กด "+ เพิ่มงาน" หรือเพิ่มจากหน้าปฏิทินในช่อง "ได้รับงาน"'));
       return;
@@ -88,6 +93,53 @@ const WDTasksView = (() => {
       rowsNow.forEach((r, i) => { if (i >= limit) { r.style.setProperty('--i', String(Math.min(i - limit, 12))); r.classList.add('is-new'); } });
     } }, 'แสดงเพิ่มอีก ', h('span', { class: 'num', text: String(Math.min(PAGE, left)) }), ' งาน', h('span', { class: 'muted small', text: ' (เหลือ ' + left + ')' })) : null;
     fill(tableEl, head, chips, table, more);
+  }
+
+  // the board: one column per status; drag a card across to change it, dropping on "เสร็จ" stamps it
+  function renderBoard(found) {
+    const { state } = WDApp;
+    const cols = M.STATUSES.map((status) => {
+      let list = M.sortTasks(found.filter((t) => t.status === status));
+      const more = status === 'done' && list.length > 12 ? list.length - 12 : 0;
+      if (status === 'done') list = list.slice().sort((a, b) => (b.completedDate || '').localeCompare(a.completedDate || '')).slice(0, 12);
+      const body = h('div', { class: 'board-cards' }, list.map((t) => boardCard(t)),
+        list.length ? null : h('p', { class: 'board-empty', text: 'ลากการ์ดมาวางที่นี่' }),
+        more ? h('p', { class: 'muted small', text: 'และงานเสร็จเก่ากว่านี้อีก ' + more + ' งาน' }) : null);
+      return h('section', { class: 'board-col is-' + status, 'aria-label': M.STATUS_LABEL[status],
+        ondragover: (e) => { if (e.dataTransfer.types.includes('text/x-wd-task')) { e.preventDefault(); e.currentTarget.classList.add('is-drop'); } },
+        ondragleave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('is-drop'); },
+        ondrop: (e) => {
+          e.currentTarget.classList.remove('is-drop');
+          const id = e.dataTransfer.getData('text/x-wd-task');
+          const t = id && M.findTask(state.data, id);
+          if (!t || t.status === status) return;
+          e.preventDefault();
+          landed = { id, status };
+          WDApp.mutate((d) => M.updateTask(d, id, { status }, D.today()));
+          WDApp.toast('ย้าย "' + M.taskLabel(t) + '" ไป ' + M.STATUS_LABEL[status]);
+        } },
+      h('h3', { class: 'board-title' }, M.STATUS_LABEL[status], ' ', h('span', { class: 'num chip-count', text: String(found.filter((t) => t.status === status).length) })),
+      body);
+    });
+    const out = h('div', { class: 'board' }, cols);
+    if (landed) {
+      const card = out.querySelector('[data-id="' + landed.id + '"]');
+      if (card) { WDDom.replay(card, 'is-landed', 700); if (landed.status === 'done') setTimeout(() => WDDom.celebrate(card), 30); }
+      landed = null;
+    }
+    return out;
+  }
+  let landed = null;
+  function boardCard(t) {
+    const p = M.progress(t);
+    return h('article', { class: 'board-card', draggable: 'true', tabindex: '0', dataset: { id: t.id },
+      ondragstart: (e) => { WDCalendarView.dragTask(e, t.id); e.currentTarget.classList.add('is-lifted'); },
+      ondragend: (e) => e.currentTarget.classList.remove('is-lifted'),
+      onclick: () => { WDApp.state.taskView = 'table'; WDApp.openTask(t.id); },
+      onkeydown: (e) => { if (e.key === 'Enter') { WDApp.state.taskView = 'table'; WDApp.openTask(t.id); } } },
+    h('p', { class: 'board-card-title' }, t.starred ? h('span', { class: 'star-mark', html: WDCalendarView.STAR }) : null, M.taskLabel(t)),
+    p.total ? WDDom.progressBar(p.done, p.total) : null,
+    h('div', { class: 'board-card-meta' }, WDExtras.dueTag(t), t.assignedBy ? h('span', { class: 'muted small', text: t.assignedBy }) : null));
   }
 
   function refreshRow(id) {
@@ -148,7 +200,7 @@ const WDTasksView = (() => {
       h('td', { class: 'col-who', text: t.assignedBy || '–' }),
       h('td', { class: 'col-dates num' },
         h('span', { class: 'date-line' }, h('b', { text: 'ได้รับ' }), D.formatThai(t.receivedDate)),
-        h('span', { class: 'date-line' }, h('b', { text: 'ส่ง' }), t.dueDate ? D.formatThai(t.dueDate) : '–'),
+        h('span', { class: 'date-line' }, h('b', { text: 'ส่ง' }), t.dueDate ? WDExtras.dueTag(t, '') : '–'),
         t.completedDate ? h('span', { class: 'date-line is-done' }, h('b', { text: 'เสร็จ' }), D.formatThai(t.completedDate)) : null),
       h('td', { class: 'col-status' }, select),
       h('td', { class: 'col-result' + (t.id === stamped ? ' is-stamped' : '') }, WDDom.latenessBadge(M.lateness(t, today))),

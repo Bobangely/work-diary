@@ -21,6 +21,26 @@ const WDDayPanel = (() => {
       renderReceived(slot);
       renderLinked(slot);
     }
+    renderEvening();
+  }
+
+  // after five on a working day with an empty afternoon: a card offers today's open tasks to drop in as lines
+  let eveFor = null;
+  function renderEvening() {
+    const date = current.date;
+    const keep = eveFor === date && current.eveEl.firstChild;
+    if (keep) return;
+    const card = WDExtras.eveningCard(date, (t) => {
+      WDApp.mutate((d) => {
+        const s = M.ensureDay(d, date).afternoon;
+        const li = '<li>' + WDSanitize.escapeText(M.taskLabel(t)) + '</li>';
+        s.notesHtml = /<\/ul>$/.test(s.notesHtml) ? s.notesHtml.replace(/<\/ul>$/, li + '</ul>') : s.notesHtml + '<ul>' + li + '</ul>';
+        M.linkTask(d, date, 'afternoon', t.id);
+      });
+      WDApp.toast('ใส่ "' + M.taskLabel(t) + '" ลงช่วงบ่ายแล้ว');
+    });
+    eveFor = card ? date : null;
+    fill(current.eveEl, card);
   }
 
   function build(el, date) {
@@ -40,7 +60,8 @@ const WDDayPanel = (() => {
       h('div', { class: 'cal-nav' },
         h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'วันก่อนหน้า', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => WDApp.goToDate(D.addDays(date, -1)) }),
         h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'วันถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => WDApp.goToDate(D.addDays(date, 1)) })));
-    clear(el).appendChild(head);
+    current.eveEl = h('div', { class: 'evening-slot' });
+    clear(el).append(head, current.eveEl);
     for (const slot of M.SLOTS) el.appendChild(buildSlot(date, slot));
     if (prev && prev !== date) { el.dataset.dir = date > prev ? 'next' : 'prev'; WDDom.replay(el, 'is-paging'); }
   }
@@ -146,7 +167,7 @@ const WDDayPanel = (() => {
         h('button', { type: 'button', class: 'link-title', text: M.taskLabel(t), draggable: 'true', title: 'ลากไปวางบนวันในปฏิทินเพื่อเปลี่ยนวันส่ง',
           ondragstart: (e) => WDCalendarView.dragTask(e, t.id), onclick: () => WDApp.openTask(t.id) }),
         WDDom.statusTag(t.status),
-        t.dueDate ? h('span', { class: 'muted small num', text: 'ส่ง ' + D.formatThai(t.dueDate) }) : null,
+        WDExtras.dueTag(t),
         // a task received here is deleted for good (it only lives here); one just attached is only taken off this day
         received ? h('button', { type: 'button', class: 'row-del linked-del', 'aria-label': 'ลบงาน ' + M.taskLabel(t), title: 'ลบงานนี้',
           onclick: () => {

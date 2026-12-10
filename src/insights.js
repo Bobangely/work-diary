@@ -1,0 +1,80 @@
+// WDInsights — numbers the decorations read: the internship rail, due-date tones, the month heatmap, the Wrapped recap.
+const WDInsights = (() => {
+  const node = typeof module !== 'undefined';
+  const D = node ? require('./dates.js') : WDDates;
+  const M = node ? require('./model.js') : WDModel;
+  const S = node ? require('./sanitize.js') : WDSanitize;
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+  function workdaysBetween(a, b, isWorkday) {
+    let n = 0;
+    for (let iso = a; iso <= b; iso = D.addDays(iso, 1)) if (isWorkday(iso)) n++;
+    return n;
+  }
+
+  // where today sits between the first and last day of the internship, counted in working days
+  function internship(s, today, isWorkday) {
+    if (!s || !ISO.test(s.start || '') || !ISO.test(s.end || '') || s.end < s.start) return null;
+    const total = Math.max(1, workdaysBetween(s.start, s.end, isWorkday));
+    const behind = today <= s.start ? 0 : workdaysBetween(s.start, D.addDays(today > s.end ? s.end : today, today > s.end ? 0 : -1), isWorkday);
+    const done = Math.min(total, behind);
+    const at = (iso) => (iso <= s.start ? 0 : Math.min(100, (workdaysBetween(s.start, D.addDays(iso, -1), isWorkday) / total) * 100));
+    const milestones = (s.milestones || []).filter((m) => m && ISO.test(m.date || '') && m.date >= s.start && m.date <= s.end)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((m) => ({ date: m.date, label: m.label || '', pct: at(m.date), passed: m.date < today }));
+    const state = today < s.start ? 'before' : today > s.end ? 'after' : 'during';
+    return { start: s.start, end: s.end, total, done, left: total - done, pct: (done / total) * 100, milestones, state };
+  }
+
+  // how close a due date is: far, soon (2-3 days), tomorrow, today, over; finished work has no tone
+  function dueTone(task, today) {
+    if (!task.dueDate || task.status === 'done') return null;
+    const d = D.diffDays(today, task.dueDate);
+    if (d < 0) return 'over';
+    if (d === 0) return 'today';
+    if (d === 1) return 'tomorrow';
+    if (d <= 3) return 'soon';
+    return 'far';
+  }
+
+  const lineCount = (html) => S.htmlToText(html || '').split('\n').filter((l) => l.trim()).length;
+  // 0 nothing, 1 a line or two, 2 a few, 3 a good day, 4 a full one; and how many tasks were finished that day
+  function dayLevel(data, iso) {
+    const day = M.getDay(data, iso);
+    const lines = M.SLOTS.reduce((n, s) => n + lineCount(day[s].notesHtml) + day[s].linkedTaskIds.length, 0);
+    const level = lines === 0 ? 0 : lines <= 2 ? 1 : lines <= 4 ? 2 : lines <= 7 ? 3 : 4;
+    const finished = data.tasks.filter((t) => t.status === 'done' && t.completedDate === iso).length;
+    return { level, finished };
+  }
+
+  // the whole internship (or what has passed of it) in a few numbers
+  function wrapped(data, start, end) {
+    const inside = (iso) => iso && iso >= start && iso <= end;
+    const tasks = data.tasks.filter((t) => inside(t.receivedDate));
+    const done = data.tasks.filter((t) => t.status === 'done' && inside(t.completedDate));
+    const onTime = done.filter((t) => t.dueDate && t.completedDate <= t.dueDate).length;
+    const ticked = data.tasks.reduce((n, t) => n + M.checklist(t).filter((x) => x.done).length, 0);
+    const apps = new Map();
+    for (const t of tasks) {
+      const m = /^(.+?) – /.exec(t.title || '');
+      if (m) apps.set(m[1], (apps.get(m[1]) || 0) + 1);
+    }
+    const topApp = [...apps.entries()].sort((a, b) => b[1] - a[1])[0];
+    let busiest = null, lines = 0, daysWritten = 0;
+    for (const [iso, day] of Object.entries(data.days)) {
+      if (!inside(iso)) continue;
+      const n = M.SLOTS.reduce((k, s) => k + lineCount(day[s].notesHtml), 0);
+      if (n) daysWritten++;
+      lines += n;
+      if (n && (!busiest || n > busiest.lines)) busiest = { date: iso, lines: n };
+    }
+    return {
+      start, end, daysWritten, lines, busiest, ticked,
+      tasksReceived: tasks.length, tasksDone: done.length, onTime,
+      topApp: topApp ? { name: topApp[0], count: topApp[1] } : null,
+    };
+  }
+
+  return { internship, dueTone, dayLevel, wrapped, workdaysBetween };
+})();
+if (typeof module !== 'undefined') module.exports = WDInsights;

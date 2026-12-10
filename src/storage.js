@@ -166,6 +166,7 @@ const WDStorage = (() => {
     const d = M.emptyData();
     const today = D.today();
     const day = (n) => D.addDays(today, n);
+    d.settings.internship = { start: day(-40), end: day(50), milestones: [{ date: day(-12), label: 'ปรับตัวครบเดือน' }, { date: day(8), label: 'นำเสนอกลางภาค' }] };
     const sdk = ['เพิ่ม topic push', 'อัปเดต targetSdk', 'อัปเดต SDK center', 'เพิ่มและอัปเดต mediation ads', 'เพิ่มการเข้ารหัสแอป R8/ProGuard'];
     // a task's checklist lives in its details; the first `ticked` lines start ticked
     const mk = (f, subs, ticked = 0) => {

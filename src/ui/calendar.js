@@ -4,7 +4,7 @@ const WDCalendarView = (() => {
   const D = WDDates, M = WDModel;
   let layout = null, calEl = null, dayEl = null, upcomingEl = null, weekEl = null, turn = null;
   const THAI_DAY = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
-  let bannerEl = null, droppedOn = null;
+  let bannerEl = null, droppedOn = null, railEl = null, railKey = null;
   let lastSel = null, refreshTimer = null, monthKey = null, monthData = null, upKey = null, upData = null;
 
   function render(main, opts) {
@@ -15,15 +15,26 @@ const WDCalendarView = (() => {
       weekEl = h('section', { class: 'weekbox', 'aria-label': 'กล่องสัปดาห์' });
       layout = h('div', { class: 'cal-layout' }, h('div', { class: 'cal-col' }, weekEl, calEl, upcomingEl), dayEl);
       bannerEl = h('div', { class: 'monday-slot' });
-      clear(main).append(bannerEl, layout);
+      railEl = h('div', { class: 'rail-slot' });
+      railKey = null;
+      clear(main).append(railEl, bannerEl, layout);
       WDDom.tilt(weekEl, '.pod, .pod-label');
       monthKey = upKey = null;
     }
     // a keystroke in a note only needs the diary; the week box and the month catch up when typing pauses
     clearTimeout(refreshTimer);
     if (opts.fromEditor) refreshTimer = setTimeout(() => { if (layout && layout.isConnected) { renderWeek(); renderMonth(); } }, 600);
-    else { renderWeek(); renderMonth(); renderUpcoming(); renderMonday(); }
+    else { renderRail(); renderWeek(); renderMonth(); renderUpcoming(); renderMonday(); }
     WDDayPanel.render(dayEl, opts);
+  }
+
+  // the internship rail only redraws when its dates or the day change, so the train does not restart on every edit
+  function renderRail() {
+    const s = WDApp.state.data.settings;
+    const key = JSON.stringify(s.internship || null) + '|' + D.today() + '|' + s.customHolidays.length;
+    if (key === railKey) return;
+    railKey = key;
+    fill(railEl, WDExtras.rail());
   }
 
   function renderMonth() {
@@ -61,6 +72,7 @@ const WDCalendarView = (() => {
       const overdue = due.filter((t) => { const l = M.lateness(t, today); return l && l.kind === 'overdue'; });
       const entry = M.hasEntry(state.data, iso, idx);
       const hol = holidays[iso];
+      const lv = out ? { level: 0, finished: 0 } : WDInsights.dayLevel(state.data, iso);
       const label = D.formatThai(iso, { long: true, weekday: true })
         + (hol ? ', ' + hol : '') + (entry ? ', มีบันทึก' : '')
         + (due.length ? ', ครบกำหนดส่ง ' + due.length + ' งาน' : '');
@@ -69,7 +81,7 @@ const WDCalendarView = (() => {
         class: ['cal-cell', out && 'is-out', D.isWeekend(iso) && 'is-weekend', hol && 'is-holiday',
           iso === today && 'is-today', entry && 'has-entry', iso === droppedOn && 'is-dropped'].filter(Boolean).join(' '),
         'aria-pressed': iso === state.selectedDate ? 'true' : 'false',
-        dataset: { iso },
+        dataset: { iso, level: String(lv.level) },
         style: '--i:' + Math.floor(i / 7) + ';--c:' + (i % 7) + ';--sx:' + (((i * 37) % 9) - 4) * 4 + 'px;--sy:' + (((i * 53) % 7) - 3) * 5 + 'px;--sr:' + (((i * 29) % 11) - 5) * 1.6 + 'deg',
         'aria-label': label,
         onclick: () => { WDApp.setSelected(iso); WDApp.render(); },
@@ -91,6 +103,7 @@ const WDCalendarView = (() => {
         onblur: unpeek,
       },
       h('span', { class: 'cal-day num', text: String(d.getDate()) }),
+      lv.finished ? h('span', { class: 'cal-star', title: 'ปิดงานได้ ' + lv.finished + ' งาน', html: STAR }) : null,
       hol ? h('span', { class: 'cal-hol', text: hol }) : null,
       cellCards(iso, idx),
       due.length ? h('span', { class: 'cal-due' + (overdue.length ? ' is-overdue' : ''), text: 'ส่ง ' + due.length }) : null);
@@ -305,7 +318,7 @@ const WDCalendarView = (() => {
           ondragstart: (e) => WDCalendarView.dragTask(e, t.id), onclick: () => WDApp.openTask(t.id) },
           t.starred ? h('span', { class: 'star-mark', 'aria-label': 'ปักดาว', html: STAR }) : null,
           h('span', { class: 'row-title', text: M.taskLabel(t) }),
-          h('span', { class: 'num muted', text: D.formatThai(t.dueDate) }), when));
+          WDExtras.dueTag(t, ''), when));
     });
     fill(upcomingEl, 
       h('div', { class: 'sheet-head' }, h('h2', { text: 'ใกล้กำหนดส่ง' }), h('span', { class: 'muted small', text: 'ภายใน 7 วัน' })),
