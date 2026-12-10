@@ -360,6 +360,7 @@ const WDEditor = (() => {
     el.addEventListener('keydown', (e) => {
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); run('bold'); return; }
+      if ((e.key === ' ' || e.key === 'Enter') && !mod) autolink();
       if (e.key === ' ' && !mod && shortcut()) { e.preventDefault(); emit(); return; }
       if (e.key === 'Enter' && !e.shiftKey) {
         const block = currentBlock(el);
@@ -389,6 +390,33 @@ const WDEditor = (() => {
         setTimeout(() => { const b = currentBlock(el); if (b && b !== block && b.nodeName === 'LI') b.setAttribute('data-check', '0'); emit(); }, 0);
       }
     });
+    // a web address typed and followed by a space or Enter becomes a link
+    function autolink() {
+      const sel = window.getSelection();
+      if (!sel.rangeCount || !sel.isCollapsed) return;
+      const node = sel.anchorNode;
+      if (!node || node.nodeType !== 3 || !el.contains(node) || (node.parentNode.closest && node.parentNode.closest('a'))) return;
+      const m = /(https?:\/\/[^\s<>"]+)$/.exec(node.nodeValue.slice(0, sel.anchorOffset));
+      if (!m) return;
+      const url = m[1].replace(/[.,;:!?)\]']+$/, '');
+      const start = sel.anchorOffset - m[1].length;
+      const r = document.createRange();
+      r.setStart(node, start); r.setEnd(node, start + url.length);
+      const a = document.createElement('a');
+      a.href = url;
+      r.surroundContents(a);
+      const after = document.createRange();
+      after.setStartAfter(a); after.collapse(true);
+      sel.removeAllRanges(); sel.addRange(after);
+      emit();
+    }
+    // a link opens in a new tab on click; the text stays editable from the keyboard
+    el.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a || !el.contains(a) || !window.getSelection().isCollapsed) return;
+      e.preventDefault();
+      window.open(a.href, '_blank', 'noopener');
+    });
     el.addEventListener('paste', (e) => {
       e.preventDefault();
       const cd = e.clipboardData;
@@ -396,7 +424,7 @@ const WDEditor = (() => {
       const text = cd.getData('text/plain');
       const clean = html
         ? S.sanitizeHtml(html)
-        : text.split(/\r?\n/).map((l) => l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')).join('<br>');
+        : text.split(/\r?\n/).map((l) => S.linkify(l)).join('<br>');
       document.execCommand('insertHTML', false, clean);
       emit();
     });

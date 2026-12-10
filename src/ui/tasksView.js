@@ -155,13 +155,10 @@ const WDTasksView = (() => {
       h('td', { class: 'col-del' }, h('button', { type: 'button', class: 'row-del', 'aria-label': 'ลบงาน ' + M.taskLabel(t), title: 'ลบงานนี้',
         onclick: (e) => {
           e.stopPropagation();
-          if (!confirm('ลบงาน "' + M.taskLabel(t) + '" ใช่ไหม? บันทึกรายวันที่แนบงานนี้ไว้จะยังอยู่ แต่จะไม่มีงานนี้แล้ว')) return;
           const tr = e.currentTarget.closest('tr');
           const go = () => {
-            WDApp.mutate((d) => M.deleteTask(d, t.id));
             if (state.openTaskId === t.id) state.openTaskId = null;
-            WDApp.render();
-            WDApp.toast('ลบงานแล้ว');
+            WDApp.undoable('ลบงาน "' + M.taskLabel(t) + '" แล้ว', (d) => M.deleteTask(d, t.id));
           };
           if (tr && !matchMedia('(prefers-reduced-motion: reduce)').matches) { tr.classList.add('is-leaving'); setTimeout(go, 260); } else go();
         } }, h('span', { 'aria-hidden': 'true', text: '×' }))));

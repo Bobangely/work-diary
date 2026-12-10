@@ -54,3 +54,18 @@ test('keeps the checklist mark on li and nothing else', () => {
 test('htmlToText shows checklist boxes', () => {
   assert.equal(S.htmlToText('<ul><li data-check="1">ส่ง build</li><li data-check="0">แก้ login</li></ul>'), '☑ ส่ง build\n☐ แก้ login');
 });
+
+test('links: http(s) kept with their address, anything else dropped to plain text', () => {
+  assert.equal(S.sanitizeHtml('<p><a href="https://figma.com/file/x" onclick="x()" class="y">Login v3</a></p>'),
+    '<p><a href="https://figma.com/file/x">Login v3</a></p>');
+  assert.equal(S.sanitizeHtml('<a href="javascript:alert(1)">bad</a>'), 'bad');
+  assert.equal(S.sanitizeHtml('<a>no address</a>'), 'no address');
+  assert.equal(S.sanitizeHtml('<a href="https://a.co/?q=&quot;x&quot;&amp;y=1">q</a>'), '<a href="https://a.co/?q=&quot;x&quot;&amp;y=1">q</a>');
+  assert.equal(S.sanitizeHtml('<a href=\'https://a.co/"onmouseover="x\'>q</a>'), '<a href="https://a.co/&quot;onmouseover=&quot;x">q</a>');
+  assert.equal(S.sanitizeHtml('x</a>y'), 'xy');
+});
+test('linkify turns bare addresses in plain text into links', () => {
+  assert.equal(S.linkify('ดู https://jira.co/browse/APP-1 แล้ว'), 'ดู <a href="https://jira.co/browse/APP-1">https://jira.co/browse/APP-1</a> แล้ว');
+  assert.equal(S.linkify('a <b> & c'), 'a &lt;b&gt; &amp; c');
+  assert.equal(S.linkify('end https://x.co/a.'), 'end <a href="https://x.co/a">https://x.co/a</a>.');
+});

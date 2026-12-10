@@ -9,6 +9,7 @@ const WDStorage = (() => {
 
   let handle = null;
   let lastKnown = null;
+  let base = null; // the data as this page last read or wrote the file: what both machines agreed on
   let demoData = null;
 
   // ---- IndexedDB helpers
@@ -40,9 +41,11 @@ const WDStorage = (() => {
   // ---- file helpers
   async function writeFile(data) {
     const w = await handle.createWritable();
-    await w.write(JSON.stringify(data, null, 1));
+    const text = JSON.stringify(data, null, 1);
+    await w.write(text);
     await w.close();
     lastKnown = (await handle.getFile()).lastModified;
+    base = JSON.parse(text);
   }
   const parse = (text) => M.parseData(text);
   async function snapshot(data) {
@@ -86,6 +89,7 @@ const WDStorage = (() => {
     const file = await handle.getFile();
     const data = parse(await file.text());
     lastKnown = file.lastModified;
+    base = JSON.parse(JSON.stringify(data));
     snapshot(data);
     return data;
   }
@@ -103,6 +107,20 @@ const WDStorage = (() => {
   async function forceSave(data) {
     if (demo) { demoData = JSON.parse(JSON.stringify(data)); return { ok: true }; }
     try { await writeFile(data); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
+  }
+  // the file changed on the other machine: join both sides' work and write the result back
+  async function mergeAndSave(local) {
+    if (demo) return { ok: true, data: local, clashes: 0 };
+    try {
+      const file = await handle.getFile();
+      const remote = parse(await file.text());
+      const { data, clashes } = WDMerge.mergeData(M.normalizeData(local), remote, base);
+      const merged = M.normalizeData(data);
+      await writeFile(merged);
+      return { ok: true, data: merged, clashes };
+    } catch (e) {
+      return { ok: false, error: e && e.message ? e.message : String(e) };
+    }
   }
   async function checkExternalChange(dirty) {
     if (demo || !handle) return 'none';
@@ -182,7 +200,7 @@ const WDStorage = (() => {
   }
 
   return {
-    init, createFile, openFile, grantPermission, load, save, forceSave, checkExternalChange,
+    init, createFile, openFile, grantPermission, load, save, forceSave, mergeAndSave, checkExternalChange,
     listBackups, readBackup, downloadCopy, importFile, fileName, isDemo,
   };
 })();

@@ -7,7 +7,7 @@ const WDSanitize = (() => {
     b: 'strong', strong: 'strong',
     h1: 'h3', h2: 'h3', h3: 'h3', h4: 'h3', h5: 'h3', h6: 'h3',
     p: 'p', div: 'p',
-    ul: 'ul', ol: 'ol', li: 'li', br: 'br',
+    ul: 'ul', ol: 'ol', li: 'li', br: 'br', a: 'a',
   };
 
   function tokens(html) {
@@ -20,15 +20,23 @@ const WDSanitize = (() => {
       if (m.index > last) out.push({ text: src.slice(last, m.index) });
       // the only attribute kept anywhere: a checklist mark on li, exactly "0" or "1"
       const check = /\sdata-check\s*=\s*["']?([01])["']?(?=[\s>/])/i.exec(m[0]);
-      out.push({ close: m[1] === '/', name: m[2].toLowerCase(), check: check ? check[1] : null });
+      // and on a, its address
+      const href = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[0]);
+      out.push({ close: m[1] === '/', name: m[2].toLowerCase(), check: check ? check[1] : null, href: href ? (href[1] ?? href[2] ?? href[3]) : null });
       last = TAG.lastIndex;
     }
     if (last < src.length) out.push({ text: src.slice(last) });
     return out;
   }
 
+  // only web addresses become links; the address is written back escaped
+  const safeHref = (raw) => {
+    const url = decode(String(raw || '')).trim();
+    return /^https?:\/\/[^\s]+$/i.test(url) ? url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : null;
+  };
   function sanitizeHtml(html) {
     let out = '';
+    let openA = 0;
     for (const t of tokens(html)) {
       if (t.text !== undefined) {
         out += t.text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -37,10 +45,16 @@ const WDSanitize = (() => {
       const tag = MAP[t.name];
       if (!tag) continue;
       if (tag === 'br') { if (!t.close) out += '<br>'; continue; }
+      if (tag === 'a') {
+        if (t.close) { if (openA) { out += '</a>'; openA--; } continue; }
+        const href = safeHref(t.href);
+        if (href && !openA) { out += '<a href="' + href + '">'; openA++; }
+        continue;
+      }
       if (tag === 'li' && !t.close && t.check) { out += '<li data-check="' + t.check + '">'; continue; }
       out += t.close ? '</' + tag + '>' : '<' + tag + '>';
     }
-    return out;
+    return out + "</a>".repeat(openA);
   }
 
   function decode(s) {
@@ -92,6 +106,20 @@ const WDSanitize = (() => {
     }
     return items;
   }
+  // plain text with bare web addresses made into links (for pasting and typing)
+  const URL_RE = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]']/g;
+  function linkify(text) {
+    let out = '', last = 0, m;
+    URL_RE.lastIndex = 0;
+    const src = String(text);
+    while ((m = URL_RE.exec(src))) {
+      out += escapeText(src.slice(last, m.index));
+      const href = safeHref(m[0]);
+      out += href ? '<a href="' + href + '">' + escapeText(m[0]) + '</a>' : escapeText(m[0]);
+      last = m.index + m[0].length;
+    }
+    return out + escapeText(src.slice(last));
+  }
   function escapeText(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -100,6 +128,6 @@ const WDSanitize = (() => {
     return htmlToText(html).trim() === '';
   }
 
-  return { sanitizeHtml, htmlToText, isEmptyHtml, checklist, escapeText };
+  return { sanitizeHtml, htmlToText, isEmptyHtml, checklist, escapeText, linkify };
 })();
 if (typeof module !== 'undefined') module.exports = WDSanitize;

@@ -86,9 +86,24 @@ const WDApp = (() => {
     render(opts);
   }
 
-  // ---------- conflict
+  // ---------- the file changed on the other machine while this page had unsaved work: join both
+  let merging = false;
+  async function askConflict() {
+    if (merging) return;
+    merging = true;
+    setSaveState('saving');
+    const res = await WDStorage.mergeAndSave(state.data);
+    merging = false;
+    if (!res.ok) { pickSide(); return; }
+    state.data = res.data;
+    state.rev = (state.rev || 0) + 1;
+    saver.markSaved(); state.dirty = false; setSaveState('saved');
+    render({ external: true });
+    toast(res.clashes ? 'รวมข้อมูลจากอีกเครื่องแล้ว มีโน้ต ' + res.clashes + ' ช่องที่เขียนทั้งสองเครื่อง เก็บไว้ทั้งคู่' : 'รวมข้อมูลจากอีกเครื่องแล้ว');
+  }
+  // fallback when the join itself fails: choose which side to keep
   let conflictOpen = false;
-  function askConflict() {
+  function pickSide() {
     if (conflictOpen) return;
     conflictOpen = true;
     const dlg = h('dialog', { class: 'dialog', 'aria-labelledby': 'conflict-title' },
@@ -130,19 +145,46 @@ const WDApp = (() => {
     const decision = await WDStorage.checkExternalChange(state.dirty);
     if (decision === 'reload') {
       try { state.data = await WDStorage.load(); } catch (e) { toast(e.message); return; }
+      state.rev = (state.rev || 0) + 1;
       render({ external: true });
-      toast('อัปเดตข้อมูลจากไฟล์ล่าสุดแล้ว');
+      toast('อัปเดตข้อมูลจากอีกเครื่องแล้ว');
     } else if (decision === 'ask') {
       askConflict();
     }
   }
+  // both machines may sit open all day: look at the file every 20 seconds while this tab is on screen
+  setInterval(() => { if (document.visibilityState === 'visible' && !merging) onVisible(); }, 20000);
 
   // ---------- toast
-  function toast(msg) {
-    toastEl.textContent = msg;
+  // opts.undo: a "ย้อนกลับ" button stays for 5 seconds, a bar shrinking under it shows the time left
+  const UNDO_MS = 5000;
+  function toast(msg, opts = {}) {
+    clear(toastEl);
+    toastEl.append(h('span', { text: msg }));
+    toastEl.classList.toggle('has-undo', !!opts.undo);
+    if (opts.undo) {
+      toastEl.append(h('button', { type: 'button', class: 'toast-undo', text: 'ย้อนกลับ', onclick: () => {
+        clearTimeout(toast.t);
+        toastEl.classList.remove('is-on');
+        opts.undo();
+      } }), h('span', { class: 'toast-timer', 'aria-hidden': 'true' }));
+      WDDom.replay(toastEl, 'is-timing', UNDO_MS + 400);
+    }
     toastEl.classList.add('is-on');
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => toastEl.classList.remove('is-on'), 2400);
+    toast.t = setTimeout(() => toastEl.classList.remove('is-on'), opts.undo ? UNDO_MS : 2400);
+  }
+  // a change that can be taken back from the toast for a few seconds
+  function undoable(msg, fn, opts = {}) {
+    const before = JSON.parse(JSON.stringify(state.data));
+    mutate(fn, opts);
+    toast(msg, { undo: () => {
+      state.data = M.normalizeData(before);
+      state.rev = (state.rev || 0) + 1;
+      scheduleSave();
+      render();
+      toast('ย้อนกลับแล้ว');
+    } });
   }
 
   // ---------- navigation
@@ -265,6 +307,13 @@ const WDApp = (() => {
     renderShell();
     lastTab = null;
     render();
+    // links in read-only notes (the weekly summary) open in a new tab, never in place of the diary
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('.rich a[href]');
+      if (!a) return;
+      e.preventDefault();
+      window.open(a.href, '_blank', 'noopener');
+    });
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
     window.addEventListener('beforeunload', (e) => {
@@ -272,7 +321,7 @@ const WDApp = (() => {
     });
   }
 
-  const api = { state, mutate, flush, render, setTab, goToDate, openTask, toast, setSelected, boot,
+  const api = { state, mutate, undoable, flush, render, setTab, goToDate, openTask, toast, setSelected, boot,
     replaceData(data) { state.data = M.normalizeData(data); scheduleSave(); lastTab = null; render(); } };
   document.addEventListener('DOMContentLoaded', boot);
   return api;

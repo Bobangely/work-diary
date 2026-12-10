@@ -326,6 +326,11 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .rte-body p { margin: 0; }
 .rte-body ul, .rte-body ol, .rich ul, .rich ol { margin: var(--space-2xs) 0; padding-left: 1.4em; }
 .rte-body li::marker, .rich li::marker { color: var(--color-accent-2); }
+/* links in notes: blue, underlined, an arrow-out mark after; work tools (Figma, GitHub, Jira, Google docs) sit in a small pill */
+.rte-body a, .rich a { color: var(--color-accent-2); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; overflow-wrap: anywhere; cursor: pointer; border-radius: 6px; transition: background-color var(--dur-micro) var(--ease-out); }
+.rte-body a::after, .rich a::after { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 0.2em; vertical-align: -0.05em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.rte-body a:hover, .rich a:hover { background: color-mix(in oklab, var(--color-accent-2) 12%, transparent); }
+:is(.rte-body, .rich) a:is([href*="figma.com"], [href*="github.com"], [href*="atlassian.net"], [href*="jira"], [href*="docs.google.com"], [href*="drive.google.com"]) { display: inline-block; max-width: 100%; padding: 0 var(--space-xs); text-decoration: none; background: color-mix(in oklab, var(--color-accent-2) 12%, var(--color-card)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-accent-2) 30%, transparent); border-radius: 999px; line-height: 1.6; }
 /* a list line starts with a plain "-", the same as one typed by hand */
 .rte-body ul > li:not([data-check])::marker, .rich ul > li:not([data-check])::marker { content: "-  "; color: inherit; font-weight: inherit; }
 .rte-body li[data-check]::marker, .rich li[data-check]::marker { content: none; }
@@ -483,6 +488,13 @@ input.search-input { width: 100%; border-radius: 99px; padding-left: var(--space
 
 /* ---------- toast + dialog */
 .toast { position: fixed; left: 50%; bottom: var(--space-lg); z-index: var(--z-toast); transform: translate(-50%, 24px) rotate(-2deg); opacity: 0; pointer-events: none; background: var(--grain), var(--color-ink); color: var(--color-knockout); padding: var(--space-xs) var(--space-md); border-radius: 14px; font-size: var(--text-sm); font-weight: 700; box-shadow: 0 4px 0 var(--color-ink-edge), var(--shadow-lift); transition: opacity var(--dur-short) var(--ease-in), transform var(--dur-short) var(--ease-in); }
+.toast.has-undo { display: flex; align-items: center; gap: var(--space-sm); pointer-events: auto; padding-right: var(--space-xs); }
+.toast-undo { height: 30px; padding: 0 var(--space-sm); border: 0; border-radius: 9px; background: var(--color-accent); color: var(--color-accent-ink); font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 2px 0 var(--color-accent-deep); transition: translate var(--dur-micro) var(--ease-snap); }
+.toast-undo:hover { translate: 0 -1px; }
+.toast-undo:active { translate: 0 2px; box-shadow: none; }
+.toast-timer { position: absolute; left: var(--space-md); right: var(--space-md); bottom: 5px; height: 3px; border-radius: 2px; background: var(--color-accent); transform-origin: left; }
+.toast.is-timing .toast-timer { animation: toast-time 5s linear forwards; }
+@keyframes toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0) rotate(-1deg); transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-long) var(--ease-spring); }
 .dialog { border: 0; border-radius: var(--radius-card); background: var(--grain), var(--color-card); color: var(--color-ink); padding: var(--space-lg); max-width: 480px; box-shadow: var(--shadow-lift); }
 .dialog::backdrop { background: color-mix(in oklab, var(--color-ink) 40%, transparent); }

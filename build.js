@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const SCRIPT_ORDER = [
-  'src/dates.js', 'src/holidays.js', 'src/sanitize.js', 'src/model.js',
+  'src/dates.js', 'src/holidays.js', 'src/sanitize.js', 'src/model.js', 'src/merge.js',
   'src/summary.js', 'src/search.js', 'src/syncLogic.js', 'src/storage.js',
   'src/editor.js', 'src/ui/dom.js', 'src/ui/datepicker.js', 'src/ui/calendar.js', 'src/ui/dayPanel.js',
   'src/ui/taskDetail.js', 'src/ui/tasksView.js', 'src/ui/summaryView.js',

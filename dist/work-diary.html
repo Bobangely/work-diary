@@ -335,6 +335,11 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .rte-body p { margin: 0; }
 .rte-body ul, .rte-body ol, .rich ul, .rich ol { margin: var(--space-2xs) 0; padding-left: 1.4em; }
 .rte-body li::marker, .rich li::marker { color: var(--color-accent-2); }
+/* links in notes: blue, underlined, an arrow-out mark after; work tools (Figma, GitHub, Jira, Google docs) sit in a small pill */
+.rte-body a, .rich a { color: var(--color-accent-2); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; overflow-wrap: anywhere; cursor: pointer; border-radius: 6px; transition: background-color var(--dur-micro) var(--ease-out); }
+.rte-body a::after, .rich a::after { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 0.2em; vertical-align: -0.05em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.rte-body a:hover, .rich a:hover { background: color-mix(in oklab, var(--color-accent-2) 12%, transparent); }
+:is(.rte-body, .rich) a:is([href*="figma.com"], [href*="github.com"], [href*="atlassian.net"], [href*="jira"], [href*="docs.google.com"], [href*="drive.google.com"]) { display: inline-block; max-width: 100%; padding: 0 var(--space-xs); text-decoration: none; background: color-mix(in oklab, var(--color-accent-2) 12%, var(--color-card)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-accent-2) 30%, transparent); border-radius: 999px; line-height: 1.6; }
 /* a list line starts with a plain "-", the same as one typed by hand */
 .rte-body ul > li:not([data-check])::marker, .rich ul > li:not([data-check])::marker { content: "-  "; color: inherit; font-weight: inherit; }
 .rte-body li[data-check]::marker, .rich li[data-check]::marker { content: none; }
@@ -492,6 +497,13 @@ input.search-input { width: 100%; border-radius: 99px; padding-left: var(--space
 
 /* ---------- toast + dialog */
 .toast { position: fixed; left: 50%; bottom: var(--space-lg); z-index: var(--z-toast); transform: translate(-50%, 24px) rotate(-2deg); opacity: 0; pointer-events: none; background: var(--grain), var(--color-ink); color: var(--color-knockout); padding: var(--space-xs) var(--space-md); border-radius: 14px; font-size: var(--text-sm); font-weight: 700; box-shadow: 0 4px 0 var(--color-ink-edge), var(--shadow-lift); transition: opacity var(--dur-short) var(--ease-in), transform var(--dur-short) var(--ease-in); }
+.toast.has-undo { display: flex; align-items: center; gap: var(--space-sm); pointer-events: auto; padding-right: var(--space-xs); }
+.toast-undo { height: 30px; padding: 0 var(--space-sm); border: 0; border-radius: 9px; background: var(--color-accent); color: var(--color-accent-ink); font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 2px 0 var(--color-accent-deep); transition: translate var(--dur-micro) var(--ease-snap); }
+.toast-undo:hover { translate: 0 -1px; }
+.toast-undo:active { translate: 0 2px; box-shadow: none; }
+.toast-timer { position: absolute; left: var(--space-md); right: var(--space-md); bottom: 5px; height: 3px; border-radius: 2px; background: var(--color-accent); transform-origin: left; }
+.toast.is-timing .toast-timer { animation: toast-time 5s linear forwards; }
+@keyframes toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0) rotate(-1deg); transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-long) var(--ease-spring); }
 .dialog { border: 0; border-radius: var(--radius-card); background: var(--grain), var(--color-card); color: var(--color-ink); padding: var(--space-lg); max-width: 480px; box-shadow: var(--shadow-lift); }
 .dialog::backdrop { background: color-mix(in oklab, var(--color-ink) 40%, transparent); }
@@ -1187,7 +1199,7 @@ const WDSanitize = (() => {
     b: 'strong', strong: 'strong',
     h1: 'h3', h2: 'h3', h3: 'h3', h4: 'h3', h5: 'h3', h6: 'h3',
     p: 'p', div: 'p',
-    ul: 'ul', ol: 'ol', li: 'li', br: 'br',
+    ul: 'ul', ol: 'ol', li: 'li', br: 'br', a: 'a',
   };
 
   function tokens(html) {
@@ -1200,15 +1212,23 @@ const WDSanitize = (() => {
       if (m.index > last) out.push({ text: src.slice(last, m.index) });
       // the only attribute kept anywhere: a checklist mark on li, exactly "0" or "1"
       const check = /\sdata-check\s*=\s*["']?([01])["']?(?=[\s>/])/i.exec(m[0]);
-      out.push({ close: m[1] === '/', name: m[2].toLowerCase(), check: check ? check[1] : null });
+      // and on a, its address
+      const href = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[0]);
+      out.push({ close: m[1] === '/', name: m[2].toLowerCase(), check: check ? check[1] : null, href: href ? (href[1] ?? href[2] ?? href[3]) : null });
       last = TAG.lastIndex;
     }
     if (last < src.length) out.push({ text: src.slice(last) });
     return out;
   }
 
+  // only web addresses become links; the address is written back escaped
+  const safeHref = (raw) => {
+    const url = decode(String(raw || '')).trim();
+    return /^https?:\/\/[^\s]+$/i.test(url) ? url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : null;
+  };
   function sanitizeHtml(html) {
     let out = '';
+    let openA = 0;
     for (const t of tokens(html)) {
       if (t.text !== undefined) {
         out += t.text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1217,10 +1237,16 @@ const WDSanitize = (() => {
       const tag = MAP[t.name];
       if (!tag) continue;
       if (tag === 'br') { if (!t.close) out += '<br>'; continue; }
+      if (tag === 'a') {
+        if (t.close) { if (openA) { out += '</a>'; openA--; } continue; }
+        const href = safeHref(t.href);
+        if (href && !openA) { out += '<a href="' + href + '">'; openA++; }
+        continue;
+      }
       if (tag === 'li' && !t.close && t.check) { out += '<li data-check="' + t.check + '">'; continue; }
       out += t.close ? '</' + tag + '>' : '<' + tag + '>';
     }
-    return out;
+    return out + "</a>".repeat(openA);
   }
 
   function decode(s) {
@@ -1272,6 +1298,20 @@ const WDSanitize = (() => {
     }
     return items;
   }
+  // plain text with bare web addresses made into links (for pasting and typing)
+  const URL_RE = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]']/g;
+  function linkify(text) {
+    let out = '', last = 0, m;
+    URL_RE.lastIndex = 0;
+    const src = String(text);
+    while ((m = URL_RE.exec(src))) {
+      out += escapeText(src.slice(last, m.index));
+      const href = safeHref(m[0]);
+      out += href ? '<a href="' + href + '">' + escapeText(m[0]) + '</a>' : escapeText(m[0]);
+      last = m.index + m[0].length;
+    }
+    return out + escapeText(src.slice(last));
+  }
   function escapeText(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -1280,7 +1320,7 @@ const WDSanitize = (() => {
     return htmlToText(html).trim() === '';
   }
 
-  return { sanitizeHtml, htmlToText, isEmptyHtml, checklist, escapeText };
+  return { sanitizeHtml, htmlToText, isEmptyHtml, checklist, escapeText, linkify };
 })();
 if (typeof module !== 'undefined') module.exports = WDSanitize;
 
@@ -1601,6 +1641,88 @@ const WDModel = (() => {
 if (typeof module !== 'undefined') module.exports = WDModel;
 
 ;
+// ---- src/merge.js
+// WDMerge — joins this machine's data with the file another machine wrote, so neither side's work is lost.
+// Three-way: `base` is the data both sides last agreed on (the file as this page last read or wrote it).
+const WDMerge = (() => {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const copy = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
+  const SLOTS = ['morning', 'afternoon'];
+  const MARK = '<p><strong>— จากอีกเครื่อง —</strong></p>';
+
+  // one value changed on one side only: take that side; on both: ask `both`
+  function pick(b, l, r, both) {
+    if (same(l, r)) return copy(l);
+    if (b !== undefined && same(l, b)) return copy(r);
+    if (b !== undefined && same(r, b)) return copy(l);
+    return both(l, r);
+  }
+
+  function mergeTasks(base, local, remote) {
+    const byId = (list) => new Map((list || []).map((t) => [t.id, t]));
+    const B = byId(base && base.tasks), L = byId(local.tasks), R = byId(remote.tasks);
+    const out = [];
+    const ids = [...new Set([...L.keys(), ...R.keys()])];
+    for (const id of ids) {
+      const b = B.get(id), l = L.get(id), r = R.get(id);
+      if (l && r) { out.push(pick(b, l, r, (x, y) => copy((x.updatedAt || '') >= (y.updatedAt || '') ? x : y))); continue; }
+      const only = l || r;
+      // on one side only: new there (keep), or deleted on the other (drop, unless it was changed since)
+      if (!b || !same(only, b)) out.push(copy(only));
+    }
+    return out;
+  }
+
+  function mergeIds(b, l, r) {
+    const out = [];
+    for (const id of [...l, ...r]) {
+      if (out.includes(id)) continue;
+      const inL = l.includes(id), inR = r.includes(id), inB = b ? b.includes(id) : false;
+      if (inL && inR) out.push(id);
+      else if (!inB) out.push(id); // added on one side
+      // else: was there and one side removed it
+    }
+    return out;
+  }
+
+  function mergeData(local, remote, base) {
+    let clashes = 0;
+    const data = copy(local);
+    data.tasks = mergeTasks(base, local, remote);
+    const dates = new Set([...Object.keys(local.days || {}), ...Object.keys(remote.days || {})]);
+    const empty = { notesHtml: '', linkedTaskIds: [] };
+    data.days = {};
+    for (const iso of dates) {
+      const day = {};
+      for (const s of SLOTS) {
+        const l = (local.days[iso] && local.days[iso][s]) || empty;
+        const r = (remote.days[iso] && remote.days[iso][s]) || empty;
+        const b = base ? ((base.days[iso] && base.days[iso][s]) || empty) : undefined;
+        const notesHtml = pick(b && b.notesHtml, l.notesHtml, r.notesHtml, (x, y) => {
+          if (!x) return y;
+          if (!y) return x;
+          clashes++;
+          return x + MARK + y;
+        });
+        day[s] = { notesHtml, linkedTaskIds: mergeIds(b && b.linkedTaskIds, l.linkedTaskIds, r.linkedTaskIds) };
+      }
+      data.days[iso] = day;
+    }
+    // drop links to tasks that no longer exist
+    const alive = new Set(data.tasks.map((t) => t.id));
+    for (const day of Object.values(data.days)) for (const s of SLOTS) day[s].linkedTaskIds = day[s].linkedTaskIds.filter((id) => alive.has(id));
+    // settings: this machine's, with holidays from both
+    const hol = new Map();
+    for (const h of [...(remote.settings.customHolidays || []), ...(local.settings.customHolidays || [])]) hol.set(h.date, h);
+    data.settings = Object.assign({}, remote.settings, local.settings, { customHolidays: [...hol.values()] });
+    return { data, clashes };
+  }
+
+  return { mergeData };
+})();
+if (typeof module !== 'undefined') module.exports = WDMerge;
+
+;
 // ---- src/summary.js
 // WDSummary — weekly summary (status as of week end) and plain-text export.
 const WDSummary = (() => {
@@ -1793,6 +1915,7 @@ const WDStorage = (() => {
 
   let handle = null;
   let lastKnown = null;
+  let base = null; // the data as this page last read or wrote the file: what both machines agreed on
   let demoData = null;
 
   // ---- IndexedDB helpers
@@ -1824,9 +1947,11 @@ const WDStorage = (() => {
   // ---- file helpers
   async function writeFile(data) {
     const w = await handle.createWritable();
-    await w.write(JSON.stringify(data, null, 1));
+    const text = JSON.stringify(data, null, 1);
+    await w.write(text);
     await w.close();
     lastKnown = (await handle.getFile()).lastModified;
+    base = JSON.parse(text);
   }
   const parse = (text) => M.parseData(text);
   async function snapshot(data) {
@@ -1870,6 +1995,7 @@ const WDStorage = (() => {
     const file = await handle.getFile();
     const data = parse(await file.text());
     lastKnown = file.lastModified;
+    base = JSON.parse(JSON.stringify(data));
     snapshot(data);
     return data;
   }
@@ -1887,6 +2013,20 @@ const WDStorage = (() => {
   async function forceSave(data) {
     if (demo) { demoData = JSON.parse(JSON.stringify(data)); return { ok: true }; }
     try { await writeFile(data); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
+  }
+  // the file changed on the other machine: join both sides' work and write the result back
+  async function mergeAndSave(local) {
+    if (demo) return { ok: true, data: local, clashes: 0 };
+    try {
+      const file = await handle.getFile();
+      const remote = parse(await file.text());
+      const { data, clashes } = WDMerge.mergeData(M.normalizeData(local), remote, base);
+      const merged = M.normalizeData(data);
+      await writeFile(merged);
+      return { ok: true, data: merged, clashes };
+    } catch (e) {
+      return { ok: false, error: e && e.message ? e.message : String(e) };
+    }
   }
   async function checkExternalChange(dirty) {
     if (demo || !handle) return 'none';
@@ -1966,7 +2106,7 @@ const WDStorage = (() => {
   }
 
   return {
-    init, createFile, openFile, grantPermission, load, save, forceSave, checkExternalChange,
+    init, createFile, openFile, grantPermission, load, save, forceSave, mergeAndSave, checkExternalChange,
     listBackups, readBackup, downloadCopy, importFile, fileName, isDemo,
   };
 })();
@@ -2335,6 +2475,7 @@ const WDEditor = (() => {
     el.addEventListener('keydown', (e) => {
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); run('bold'); return; }
+      if ((e.key === ' ' || e.key === 'Enter') && !mod) autolink();
       if (e.key === ' ' && !mod && shortcut()) { e.preventDefault(); emit(); return; }
       if (e.key === 'Enter' && !e.shiftKey) {
         const block = currentBlock(el);
@@ -2364,6 +2505,33 @@ const WDEditor = (() => {
         setTimeout(() => { const b = currentBlock(el); if (b && b !== block && b.nodeName === 'LI') b.setAttribute('data-check', '0'); emit(); }, 0);
       }
     });
+    // a web address typed and followed by a space or Enter becomes a link
+    function autolink() {
+      const sel = window.getSelection();
+      if (!sel.rangeCount || !sel.isCollapsed) return;
+      const node = sel.anchorNode;
+      if (!node || node.nodeType !== 3 || !el.contains(node) || (node.parentNode.closest && node.parentNode.closest('a'))) return;
+      const m = /(https?:\/\/[^\s<>"]+)$/.exec(node.nodeValue.slice(0, sel.anchorOffset));
+      if (!m) return;
+      const url = m[1].replace(/[.,;:!?)\]']+$/, '');
+      const start = sel.anchorOffset - m[1].length;
+      const r = document.createRange();
+      r.setStart(node, start); r.setEnd(node, start + url.length);
+      const a = document.createElement('a');
+      a.href = url;
+      r.surroundContents(a);
+      const after = document.createRange();
+      after.setStartAfter(a); after.collapse(true);
+      sel.removeAllRanges(); sel.addRange(after);
+      emit();
+    }
+    // a link opens in a new tab on click; the text stays editable from the keyboard
+    el.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a || !el.contains(a) || !window.getSelection().isCollapsed) return;
+      e.preventDefault();
+      window.open(a.href, '_blank', 'noopener');
+    });
     el.addEventListener('paste', (e) => {
       e.preventDefault();
       const cd = e.clipboardData;
@@ -2371,7 +2539,7 @@ const WDEditor = (() => {
       const text = cd.getData('text/plain');
       const clean = html
         ? S.sanitizeHtml(html)
-        : text.split(/\r?\n/).map((l) => l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')).join('<br>');
+        : text.split(/\r?\n/).map((l) => S.linkify(l)).join('<br>');
       document.execCommand('insertHTML', false, clean);
       emit();
     });
@@ -3186,18 +3354,15 @@ const WDDayPanel = (() => {
         // a task received here is deleted for good (it only lives here); one just attached is only taken off this day
         received ? h('button', { type: 'button', class: 'row-del linked-del', 'aria-label': 'ลบงาน ' + M.taskLabel(t), title: 'ลบงานนี้',
           onclick: () => {
-            if (!confirm('ลบงาน "' + M.taskLabel(t) + '" ใช่ไหม? งานนี้จะหายจากตารางงานด้วย')) return;
             const go = () => {
-              WDApp.mutate((d) => M.deleteTask(d, t.id));
               if (WDApp.state.openTaskId === t.id) WDApp.state.openTaskId = null;
               delete prompts[t.id];
-              WDApp.render();
-              WDApp.toast('ลบงานแล้ว');
+              WDApp.undoable('ลบงาน "' + M.taskLabel(t) + '" แล้ว', (d) => M.deleteTask(d, t.id));
             };
             if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { card.classList.add('is-leaving'); setTimeout(go, 260); } else go();
           } }, h('span', { 'aria-hidden': 'true', text: '×' }))
           : h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'เอางาน ' + M.taskLabel(t) + ' ออกจากวันนี้', text: '×',
-          onclick: () => WDApp.mutate((d) => M.unlinkTask(d, date, slot, t.id)) })),
+          onclick: () => WDApp.undoable('เอางานออกจากวันนี้แล้ว', (d) => M.unlinkTask(d, date, slot, t.id)) })),
       WDDom.progressBar(p.done, p.total));
     card.append(taskNotes(t, card));
     if (ask) card.append(ask);
@@ -3485,13 +3650,10 @@ const WDTasksView = (() => {
       h('td', { class: 'col-del' }, h('button', { type: 'button', class: 'row-del', 'aria-label': 'ลบงาน ' + M.taskLabel(t), title: 'ลบงานนี้',
         onclick: (e) => {
           e.stopPropagation();
-          if (!confirm('ลบงาน "' + M.taskLabel(t) + '" ใช่ไหม? บันทึกรายวันที่แนบงานนี้ไว้จะยังอยู่ แต่จะไม่มีงานนี้แล้ว')) return;
           const tr = e.currentTarget.closest('tr');
           const go = () => {
-            WDApp.mutate((d) => M.deleteTask(d, t.id));
             if (state.openTaskId === t.id) state.openTaskId = null;
-            WDApp.render();
-            WDApp.toast('ลบงานแล้ว');
+            WDApp.undoable('ลบงาน "' + M.taskLabel(t) + '" แล้ว', (d) => M.deleteTask(d, t.id));
           };
           if (tr && !matchMedia('(prefers-reduced-motion: reduce)').matches) { tr.classList.add('is-leaving'); setTimeout(go, 260); } else go();
         } }, h('span', { 'aria-hidden': 'true', text: '×' }))));
@@ -4019,9 +4181,24 @@ const WDApp = (() => {
     render(opts);
   }
 
-  // ---------- conflict
+  // ---------- the file changed on the other machine while this page had unsaved work: join both
+  let merging = false;
+  async function askConflict() {
+    if (merging) return;
+    merging = true;
+    setSaveState('saving');
+    const res = await WDStorage.mergeAndSave(state.data);
+    merging = false;
+    if (!res.ok) { pickSide(); return; }
+    state.data = res.data;
+    state.rev = (state.rev || 0) + 1;
+    saver.markSaved(); state.dirty = false; setSaveState('saved');
+    render({ external: true });
+    toast(res.clashes ? 'รวมข้อมูลจากอีกเครื่องแล้ว มีโน้ต ' + res.clashes + ' ช่องที่เขียนทั้งสองเครื่อง เก็บไว้ทั้งคู่' : 'รวมข้อมูลจากอีกเครื่องแล้ว');
+  }
+  // fallback when the join itself fails: choose which side to keep
   let conflictOpen = false;
-  function askConflict() {
+  function pickSide() {
     if (conflictOpen) return;
     conflictOpen = true;
     const dlg = h('dialog', { class: 'dialog', 'aria-labelledby': 'conflict-title' },
@@ -4063,19 +4240,46 @@ const WDApp = (() => {
     const decision = await WDStorage.checkExternalChange(state.dirty);
     if (decision === 'reload') {
       try { state.data = await WDStorage.load(); } catch (e) { toast(e.message); return; }
+      state.rev = (state.rev || 0) + 1;
       render({ external: true });
-      toast('อัปเดตข้อมูลจากไฟล์ล่าสุดแล้ว');
+      toast('อัปเดตข้อมูลจากอีกเครื่องแล้ว');
     } else if (decision === 'ask') {
       askConflict();
     }
   }
+  // both machines may sit open all day: look at the file every 20 seconds while this tab is on screen
+  setInterval(() => { if (document.visibilityState === 'visible' && !merging) onVisible(); }, 20000);
 
   // ---------- toast
-  function toast(msg) {
-    toastEl.textContent = msg;
+  // opts.undo: a "ย้อนกลับ" button stays for 5 seconds, a bar shrinking under it shows the time left
+  const UNDO_MS = 5000;
+  function toast(msg, opts = {}) {
+    clear(toastEl);
+    toastEl.append(h('span', { text: msg }));
+    toastEl.classList.toggle('has-undo', !!opts.undo);
+    if (opts.undo) {
+      toastEl.append(h('button', { type: 'button', class: 'toast-undo', text: 'ย้อนกลับ', onclick: () => {
+        clearTimeout(toast.t);
+        toastEl.classList.remove('is-on');
+        opts.undo();
+      } }), h('span', { class: 'toast-timer', 'aria-hidden': 'true' }));
+      WDDom.replay(toastEl, 'is-timing', UNDO_MS + 400);
+    }
     toastEl.classList.add('is-on');
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => toastEl.classList.remove('is-on'), 2400);
+    toast.t = setTimeout(() => toastEl.classList.remove('is-on'), opts.undo ? UNDO_MS : 2400);
+  }
+  // a change that can be taken back from the toast for a few seconds
+  function undoable(msg, fn, opts = {}) {
+    const before = JSON.parse(JSON.stringify(state.data));
+    mutate(fn, opts);
+    toast(msg, { undo: () => {
+      state.data = M.normalizeData(before);
+      state.rev = (state.rev || 0) + 1;
+      scheduleSave();
+      render();
+      toast('ย้อนกลับแล้ว');
+    } });
   }
 
   // ---------- navigation
@@ -4198,6 +4402,13 @@ const WDApp = (() => {
     renderShell();
     lastTab = null;
     render();
+    // links in read-only notes (the weekly summary) open in a new tab, never in place of the diary
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('.rich a[href]');
+      if (!a) return;
+      e.preventDefault();
+      window.open(a.href, '_blank', 'noopener');
+    });
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
     window.addEventListener('beforeunload', (e) => {
@@ -4205,7 +4416,7 @@ const WDApp = (() => {
     });
   }
 
-  const api = { state, mutate, flush, render, setTab, goToDate, openTask, toast, setSelected, boot,
+  const api = { state, mutate, undoable, flush, render, setTab, goToDate, openTask, toast, setSelected, boot,
     replaceData(data) { state.data = M.normalizeData(data); scheduleSave(); lastTab = null; render(); } };
   document.addEventListener('DOMContentLoaded', boot);
   return api;
