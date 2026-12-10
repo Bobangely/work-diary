@@ -331,7 +331,8 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .rte-body p { margin: 0; }
 .rte-body ul, .rte-body ol, .rich ul, .rich ol { margin: var(--space-2xs) 0; padding-left: 1.4em; }
 .rte-body li::marker, .rich li::marker { color: var(--color-accent-2); }
-.rte-body ul > li:not([data-check])::marker, .rich ul > li:not([data-check])::marker { content: "–  "; font-weight: 700; }
+/* a list line starts with a plain "-", the same as one typed by hand */
+.rte-body ul > li:not([data-check])::marker, .rich ul > li:not([data-check])::marker { content: "-  "; color: inherit; font-weight: inherit; }
 .rte-body li[data-check]::marker, .rich li[data-check]::marker { content: none; }
 /* format buttons share one square; each acts out its job on hover: H grows over a marker line, B thickens, the dash hops, numbers become a list */
 .rte-tool:has(> .rte-face) { width: 34px; min-width: 0; padding: 0; }
@@ -1988,7 +1989,7 @@ const WDEditor = (() => {
     const t = (line || '').trim().replace(/^[•\-*]\s*|^\d+\.\s*/, '').slice(0, 42) || 'ตัวอย่างข้อความ';
     const el = document.createElement('span');
     el.className = 'rte-tip-sample is-' + cmd;
-    el.textContent = cmd === 'insertUnorderedList' ? '– ' + t : cmd === 'insertOrderedList' ? '1. ' + t : cmd === 'checklist' ? '☐ ' + t : t;
+    el.textContent = cmd === 'insertUnorderedList' ? '- ' + t : cmd === 'insertOrderedList' ? '1. ' + t : cmd === 'checklist' ? '☐ ' + t : t;
     return el;
   }
 

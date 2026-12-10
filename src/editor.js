@@ -30,7 +30,7 @@ const WDEditor = (() => {
     const t = (line || '').trim().replace(/^[•\-*]\s*|^\d+\.\s*/, '').slice(0, 42) || 'ตัวอย่างข้อความ';
     const el = document.createElement('span');
     el.className = 'rte-tip-sample is-' + cmd;
-    el.textContent = cmd === 'insertUnorderedList' ? '– ' + t : cmd === 'insertOrderedList' ? '1. ' + t : cmd === 'checklist' ? '☐ ' + t : t;
+    el.textContent = cmd === 'insertUnorderedList' ? '- ' + t : cmd === 'insertOrderedList' ? '1. ' + t : cmd === 'checklist' ? '☐ ' + t : t;
     return el;
   }
 
