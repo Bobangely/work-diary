@@ -66,14 +66,30 @@ const WDSummaryView = (() => {
     const custom = state.data.settings.customHolidays;
     const written = M.weekWritten(state.data, sum.start, (iso) => !D.isWeekend(iso) && !WDHolidays.forRange(iso, iso, custom)[iso]);
     const ticks = sum.inProgress.reduce((n, x) => n + x.ticked.length, 0) + sum.done.reduce((n, x) => n + M.progress(x.task).done, 0);
-    const line = (label, n, tail) => h('div', { class: 'rc-line' }, h('span', { text: label }), h('b', { class: 'num' }, h('span', { class: 'sum-figure-num', 'data-to': String(n), text: String(n) }), tail || ''));
+    // A: point at a line and the foot of the receipt lists what it counts; B: a "checked" stamp lands on hover
+    const footText = sum.done.length ? 'ขอบคุณที่ตั้งใจ' : 'สัปดาห์หน้าสู้ต่อ';
+    let footEl = null;
+    const tell = (label, names) => ({
+      onmouseenter: () => { footEl.textContent = names.length ? label + ': ' + names.join(', ') : 'ยังไม่มี' + label; footEl.classList.add('is-listing'); },
+      onmouseleave: () => { footEl.textContent = footText; footEl.classList.remove('is-listing'); },
+      onfocus: () => { footEl.textContent = names.length ? label + ': ' + names.join(', ') : 'ยังไม่มี' + label; footEl.classList.add('is-listing'); },
+      onblur: () => { footEl.textContent = footText; footEl.classList.remove('is-listing'); },
+    });
+    const line = (label, n, names, tail) => h('div', Object.assign({ class: 'rc-line', tabindex: '0' }, tell(label, names)),
+      h('span', { text: label }), h('b', { class: 'num' }, h('span', { class: 'sum-figure-num', 'data-to': String(n), text: String(n) }), tail || ''));
     receiptEl = h('div', { class: 'receipt is-printing', 'aria-label': 'ตัวเลขของสัปดาห์' },
       h('p', { class: 'rc-head', text: 'ใบสรุปงาน' }),
       h('p', { class: 'rc-sub num', text: D.formatThaiRange(sum.start, sum.end) }),
-      line('งานเสร็จ', sum.done.length), line('กำลังทำ', sum.inProgress.length), line('รอหลังบ้าน', sum.waiting.length),
-      line('งานใหม่', sum.received.length), line('ติ๊กเช็กลิสต์', ticks, ' ข้อ'),
-      h('div', { class: 'rc-line' }, h('span', { text: 'จดบันทึก' }), h('b', { class: 'num', text: written.done + '/' + written.total + ' วัน' })),
-      h('p', { class: 'rc-foot', text: sum.done.length ? 'ขอบคุณที่ตั้งใจ' : 'สัปดาห์หน้าสู้ต่อ' }));
+      line('งานเสร็จ', sum.done.length, sum.done.map((x) => M.taskLabel(x.task))),
+      line('กำลังทำ', sum.inProgress.length, sum.inProgress.map((x) => M.taskLabel(x.task))),
+      line('รอหลังบ้าน', sum.waiting.length, sum.waiting.map((x) => M.taskLabel(x.task))),
+      line('งานใหม่', sum.received.length, sum.received.map((t) => M.taskLabel(t))),
+      line('ติ๊กเช็กลิสต์', ticks, sum.inProgress.filter((x) => x.ticked.length).map((x) => M.taskLabel(x.task) + ' ' + x.ticked.length + ' ข้อ')
+        .concat(sum.done.filter((x) => M.progress(x.task).done).map((x) => M.taskLabel(x.task) + ' ' + M.progress(x.task).done + ' ข้อ')), ' ข้อ'),
+      h('div', Object.assign({ class: 'rc-line', tabindex: '0' }, tell('วันที่จด', written.days.filter((x) => x.written).map((x) => D.formatThai(x.iso, { weekday: true })))),
+        h('span', { text: 'จดบันทึก' }), h('b', { class: 'num', text: written.done + '/' + written.total + ' วัน' })),
+      footEl = h('p', { class: 'rc-foot', text: footText }),
+      h('span', { class: 'rc-stamp', 'aria-hidden': 'true', text: 'ตรวจแล้ว' }));
     // S3: each task as a bar across the week
     const lanes = W.weekTimeline(state.data, sum.start);
     const DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
@@ -125,7 +141,6 @@ const WDSummaryView = (() => {
       parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
         h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }))));
     countUp(main);
-    WDDom.tilt(main, '.receipt', 6);
   }
 
   // the print dialog names the PDF after the week, then the tab title goes back
