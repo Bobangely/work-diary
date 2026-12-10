@@ -460,7 +460,7 @@ span.history-date { cursor: default; text-decoration: none; color: var(--color-m
 /* ---------- weekly summary: the counts on one pear sheet, torn along its foot */
 .summary-sheet { max-width: 980px; margin-inline: auto; padding: 0 0 var(--space-xl); background: none; box-shadow: none; }
 .summary-sheet > :not(.sum-band) { margin-inline: 0; }
-.sum-band { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-lg); align-items: end; padding: var(--space-xl) var(--space-xl) var(--space-2xl); background: var(--grain), var(--fibre), var(--color-accent); color: var(--color-accent-ink); clip-path: var(--torn); }
+.sum-band { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-lg); align-items: center; padding: var(--space-lg) var(--space-xl) var(--space-xl); background: var(--grain), var(--fibre), var(--color-accent); color: var(--color-accent-ink); clip-path: var(--torn); }
 .sum-when { font-size: var(--text-sm); font-weight: 700; margin-bottom: var(--space-2xs); }
 .sum-heading { font-size: var(--text-3xl); line-height: 1.25; font-weight: 600; }
 .sum-heading .num { font-weight: 400; }
@@ -1130,13 +1130,14 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 .group-row.is-done { --tape: color-mix(in oklab, var(--color-mint) 55%, var(--color-card)); }
 
 /* ---------- S1: the week's numbers on a receipt with a torn foot */
-.receipt { width: 250px; padding: var(--space-md) var(--space-md) var(--space-lg); background: var(--grain), var(--color-card); color: var(--color-ink); font-size: var(--text-sm); rotate: 1.5deg; filter: drop-shadow(0 6px 0 var(--shade-15)); clip-path: polygon(0 0, 100% 0, 100% 95%, 95% 100%, 90% 95%, 85% 100%, 80% 95%, 75% 100%, 70% 95%, 65% 100%, 60% 95%, 55% 100%, 50% 95%, 45% 100%, 40% 95%, 35% 100%, 30% 95%, 25% 100%, 20% 95%, 15% 100%, 10% 95%, 5% 100%, 0 95%); }
+.receipt { width: 340px; padding: var(--space-sm) var(--space-md) var(--space-md); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-md); background: var(--grain), var(--color-card); color: var(--color-ink); font-size: var(--text-sm); rotate: 1.5deg; filter: drop-shadow(0 6px 0 var(--shade-15)); clip-path: polygon(0 0, 100% 0, 100% 95%, 95% 100%, 90% 95%, 85% 100%, 80% 95%, 75% 100%, 70% 95%, 65% 100%, 60% 95%, 55% 100%, 50% 95%, 45% 100%, 40% 95%, 35% 100%, 30% 95%, 25% 100%, 20% 95%, 15% 100%, 10% 95%, 5% 100%, 0 95%); }
+.rc-head, .rc-sub, .rc-foot { grid-column: 1 / -1; }
 .rc-head { text-align: center; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; }
-.rc-sub { text-align: center; color: var(--color-ink-2); margin-bottom: var(--space-xs); }
+.rc-sub { text-align: center; color: var(--color-ink-2); margin-bottom: var(--space-2xs); }
 .rc-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); padding: var(--space-3xs) 0; border-bottom: 1.5px dashed var(--color-rule); }
-.rc-line b { font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); }
+.rc-line b { font-family: var(--font-display); font-weight: 600; font-size: var(--text-md); }
 .rc-line .sum-figure-num { font-size: inherit; line-height: inherit; }
-.rc-foot { margin-top: var(--space-sm); text-align: center; font-weight: 700; }
+.rc-foot { margin-top: var(--space-xs); text-align: center; font-weight: 700; }
 
 /* ---------- S3: the week as lanes of bars */
 .timeline { display: grid; gap: var(--space-2xs); }
@@ -1159,7 +1160,9 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 /* ---------- S4: highlight, next week, and the message as a chat bubble */
 .mentor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
 .mentor-fields { display: grid; gap: var(--space-sm); }
-.week-field { width: 100%; resize: vertical; min-height: 64px; }
+.week-field { width: 100%; resize: vertical; min-height: 64px; padding: var(--space-xs) var(--space-sm); border: 0; border-radius: 16px; background: var(--color-card); color: var(--color-ink); line-height: 1.6; box-shadow: inset 0 0 0 1.5px var(--color-rule), 0 3px 0 var(--color-edge); transition: box-shadow var(--dur-short) var(--ease-out); }
+.week-field:hover { box-shadow: inset 0 0 0 1.5px var(--color-edge), 0 3px 0 var(--color-edge); }
+.week-field:focus-visible { outline: 2px solid var(--color-accent-2); outline-offset: 1px; }
 .idea-chips { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
 .idea-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 28px; padding: 0 var(--space-sm); border: 0; border-radius: 99px; background: var(--color-paper-3); color: var(--color-ink-2); font: inherit; font-size: var(--text-xs); cursor: pointer; transition: translate var(--dur-micro) var(--ease-snap), background-color var(--dur-short) var(--ease-out); }
 .idea-chip:hover { translate: 0 -1px; background: color-mix(in oklab, var(--color-accent) 45%, var(--color-card)); color: var(--color-ink); }
