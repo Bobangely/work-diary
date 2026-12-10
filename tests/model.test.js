@@ -222,3 +222,23 @@ test('sortTasks puts starred tasks first, then by due date (no due date last)', 
   assert.equal(M.normalizeData({ tasks: [{ id: 'x', title: 'X', receivedDate: '2026-12-01', receivedSlot: 'morning', starred: 'yes' }] }).tasks[0].starred, true);
   assert.equal(M.normalizeData({ tasks: [{ id: 'y', title: 'Y', receivedDate: '2026-12-01', receivedSlot: 'morning' }] }).tasks[0].starred, false);
 });
+
+test('weekWritten: this week\'s working days, which have notes, nothing carried from last week', () => {
+  const d = M.emptyData();
+  const work = (iso) => ![0, 6].includes(new Date(iso + 'T00:00:00').getDay());
+  M.ensureDay(d, '2026-12-07').morning.notesHtml = '<p>mon</p>';   // Monday
+  M.ensureDay(d, '2026-12-09').afternoon.notesHtml = '<p>wed</p>'; // Wednesday
+  M.ensureDay(d, '2026-12-13').morning.notesHtml = '<p>sun</p>';   // Sunday: written, not a working day
+  M.ensureDay(d, '2026-12-04').morning.notesHtml = '<p>last fri</p>';
+  const w = M.weekWritten(d, '2026-12-10', work);
+  assert.equal(w.total, 5);
+  assert.equal(w.done, 2);
+  assert.deepEqual(w.days.filter((x) => x.workday).map((x) => x.written), [true, false, true, false, false]);
+});
+test('totalWritten counts every day with notes and never drops for a gap', () => {
+  const d = M.emptyData();
+  M.ensureDay(d, '2026-11-02').morning.notesHtml = '<p>a</p>';
+  M.ensureDay(d, '2026-12-01').afternoon.notesHtml = '<p>b</p>';
+  M.ensureDay(d, '2026-12-02');
+  assert.equal(M.totalWritten(d), 2);
+});

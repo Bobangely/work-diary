@@ -208,7 +208,7 @@ const WDCalendarView = (() => {
         h('div', {},
           h('div', { class: 'weekbox-titlerow' },
             h('h2', { class: 'weekbox-title' }, 'กล่องสัปดาห์ ', h('span', { class: 'num muted', text: D.formatThaiRange(start, end) })),
-            streakBadge()),
+            writeMeter(start)),
           h('p', { class: 'pill-legend' },
             h('span', {}, h('i', { class: 'pill pill-note', 'aria-hidden': 'true' }), 'จดบันทึก (1 เม็ดต่อช่วง)'),
             h('span', {}, h('i', { class: 'pill pill-task', 'aria-hidden': 'true' }), 'ได้รับงาน'),
@@ -221,20 +221,33 @@ const WDCalendarView = (() => {
     lastSel = sel;
   }
 
-  // C1: working days in a row with something written; the flame grows with the run
-  let lastStreak = null;
-  function streakBadge() {
+  // A+B: this week's working days as pills to fill (starts fresh every Monday, so a missed day costs nothing later),
+  // and a jar of every day ever written that only fills up, with a sticker at each milestone
+  const MILESTONES = [10, 30, 60, 100, 150, 200, 300];
+  let lastTotal = null;
+  function writeMeter(start) {
     const { state } = WDApp;
     const custom = state.data.settings.customHolidays;
     const workday = (iso) => !D.isWeekend(iso) && !WDHolidays.forRange(iso, iso, custom)[iso];
-    const n = M.streak(state.data, D.today(), workday);
-    const grew = lastStreak !== null && n > lastStreak;
-    lastStreak = n;
-    const size = Math.min(1 + n * 0.04, 1.6);
-    return h('span', { class: 'streak' + (n ? '' : ' is-zero') + (grew ? ' is-growing' : ''), title: 'จดบันทึกต่อเนื่องกี่วันทำงาน (ไม่นับวันหยุด)', style: '--flame:' + size.toFixed(2) },
-      h('span', { class: 'streak-flame', 'aria-hidden': 'true', html: FLAME }),
-      h('span', { class: 'num streak-n', text: String(n) }),
-      h('span', { class: 'streak-label', text: n ? 'วันจดต่อเนื่อง' : 'เริ่มจดวันนี้' }));
+    const w = M.weekWritten(state.data, start, workday);
+    const total = M.totalWritten(state.data);
+    const grew = lastTotal !== null && total > lastTotal;
+    lastTotal = total;
+    const next = MILESTONES.find((m) => m > total) || total + 100;
+    const prev = [0].concat(MILESTONES).filter((m) => m <= total).pop();
+    const fill = Math.round(((total - prev) / (next - prev)) * 100);
+    const reached = MILESTONES.filter((m) => m <= total).pop();
+    const full = w.total > 0 && w.done === w.total;
+    return h('div', { class: 'meter' },
+      h('span', { class: 'week-pills' + (full ? ' is-full' : ''), title: 'วันทำงานสัปดาห์นี้ที่จดแล้ว เริ่มนับใหม่ทุกวันจันทร์' },
+        h('span', { class: 'week-pills-row', 'aria-hidden': 'true' }, w.days.filter((x) => x.workday).map((x) =>
+          h('i', { class: 'wp' + (x.written ? ' is-on' : '') + (x.iso === D.today() ? ' is-today' : ''), style: '--c: var(--day-' + ((D.parseISO(x.iso).getDay() + 6) % 7) + ')' }))),
+        h('span', { class: 'week-pills-text' }, full ? 'ครบทุกวัน ' : 'จดแล้ว ', h('b', { class: 'num', text: w.done + '/' + w.total }), ' วัน')),
+      h('span', { class: 'jar' + (grew ? ' is-growing' : ''), title: 'วันที่จดมาแล้วทั้งหมด ตัวเลขนี้ไม่มีวันลดลง', style: '--fill:' + fill + '%' },
+        h('span', { class: 'jar-glass', 'aria-hidden': 'true' }, h('span', { class: 'jar-lid' }), h('span', { class: 'jar-level' })),
+        h('span', { class: 'jar-text' }, h('b', { class: 'num', text: String(total) }), ' วันที่จดมา'),
+        reached ? h('span', { class: 'jar-sticker num', text: reached + '!' , title: 'จดครบ ' + reached + ' วันแล้ว' }) : null,
+        h('span', { class: 'visually-hidden', text: 'อีก ' + (next - total) + ' วันถึง ' + next })));
   }
 
   // C2: on Monday, last week's summary is ready; one bar offers to copy it, until it is put away for the day
@@ -262,7 +275,6 @@ const WDCalendarView = (() => {
   }
 
   // lucide flame, bell, star (ISC licence)
-  const FLAME = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
   const BELL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>';
   const STAR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>';
 

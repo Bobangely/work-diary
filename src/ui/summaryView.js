@@ -69,11 +69,22 @@ const WDSummaryView = (() => {
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ก่อน', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => go(-1) }),
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => go(1) }),
           h('button', { type: 'button', class: 'btn', text: 'คัดลอกเป็นข้อความ', onclick: copy }),
-          h('button', { type: 'button', class: 'btn btn-primary', text: 'พิมพ์ / PDF', onclick: () => window.print() }))),
+          h('button', { type: 'button', class: 'btn btn-primary', text: 'ส่งออก PDF', title: 'เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์', onclick: () => exportPdf(sum) }))),
+      h('p', { class: 'print-only print-foot', text: 'พิมพ์จากบันทึกฝึกงาน เมื่อ ' + D.formatThai(D.today()) }),
       parts.length ? parts : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
         h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }))));
     countUp(main);
     WDDom.tilt(main, '.sum-figure', 10);
+  }
+
+  // the print dialog names the PDF after the week, then the tab title goes back
+  function exportPdf(sum) {
+    const was = document.title;
+    document.title = 'สรุปงาน ' + D.formatThaiRange(sum.start, sum.end);
+    const back = () => { document.title = was; window.removeEventListener('afterprint', back); };
+    window.addEventListener('afterprint', back);
+    window.print();
+    setTimeout(back, 1000);
   }
 
   // the counts run up from zero once when the summary opens

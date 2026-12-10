@@ -276,6 +276,17 @@ const WDModel = (() => {
     }
     return n;
   }
+  // A: the week as pills, Monday to Sunday; only working days are pills to fill, and every Monday starts fresh
+  function weekWritten(data, anyIso, isWorkday) {
+    const written = (iso) => SLOTS.some((s) => slotHasContent(getDay(data, iso)[s]));
+    const days = D.weekRange(anyIso).days.map((iso) => ({ iso, workday: isWorkday(iso), written: written(iso) }));
+    const work = days.filter((x) => x.workday);
+    return { days, total: work.length, done: work.filter((x) => x.written).length };
+  }
+  // B: every day ever written, a count that only grows
+  function totalWritten(data) {
+    return Object.values(data.days).filter((day) => SLOTS.some((s) => slotHasContent(day[s]))).length;
+  }
   // starred first, then by due date (no due date last), then by received date
   function sortTasks(tasks) {
     return tasks.slice().sort((a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0)
@@ -306,7 +317,7 @@ const WDModel = (() => {
     STATUSES, STATUS_LABEL, SLOTS, SLOT_LABEL, newId, emptyData, normalizeData, parseData, findTask,
     createTask, updateTask, setStatus, statusAsOf, lateness,
     checklist, setDetail, deleteTask,
-    getDay, ensureDay, receivedOn, linkTask, unlinkTask, linkedTasks, dueOn, hasEntry, daySnapshot, dayDigest, dateIndex, streak, sortTasks, slotHasContent,
+    getDay, ensureDay, receivedOn, linkTask, unlinkTask, linkedTasks, dueOn, hasEntry, daySnapshot, dayDigest, dateIndex, streak, weekWritten, totalWritten, sortTasks, slotHasContent,
     distinctValues, taskLabel, progress, daysLinking,
   };
 })();
