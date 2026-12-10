@@ -111,8 +111,22 @@ const WDApp = (() => {
     dlg.showModal();
   }
 
+  // left open past midnight: move a page that showed "today" on to the new day, and redraw the today marks
+  let knownToday = D.today();
+  function checkDay() {
+    const now = D.today();
+    if (now === knownToday || !state.data) return;
+    const next = WDSync.rollDay(state.selectedDate, knownToday, now);
+    knownToday = now;
+    if (next !== state.selectedDate) setSelected(next);
+    state.rev = (state.rev || 0) + 1;
+    render();
+  }
+  setInterval(checkDay, 60000);
+
   async function onVisible() {
     if (document.visibilityState !== 'visible' || !state.data) return;
+    checkDay();
     const decision = await WDStorage.checkExternalChange(state.dirty);
     if (decision === 'reload') {
       try { state.data = await WDStorage.load(); } catch (e) { toast(e.message); return; }

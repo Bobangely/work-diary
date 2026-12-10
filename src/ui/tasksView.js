@@ -10,6 +10,7 @@ const WDTasksView = (() => {
     { id: 'done', label: 'เสร็จ', test: (t) => t.status === 'done' },
     { id: 'all', label: 'ทั้งหมด', test: () => true },
   ];
+  const PAGE = 50;
   let layout = null, tableEl = null, detailEl = null, justDone = null, lastOpen = null, rowEls = new Map();
 
   function render(main, opts = {}) {
@@ -43,7 +44,7 @@ const WDTasksView = (() => {
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'กรองตามสถานะ' },
       FILTERS.map((f) => h('button', {
         type: 'button', class: 'chip', 'aria-pressed': f.id === filter.id ? 'true' : 'false',
-        onclick: () => { state.taskFilter = f.id; renderTable(); WDDom.replay(tableEl.querySelector('tbody'), 'is-dealing'); },
+        onclick: () => { state.taskFilter = f.id; state.taskLimit = PAGE; renderTable(); WDDom.replay(tableEl.querySelector('tbody'), 'is-dealing'); },
       }, f.label, ' ', h('span', { class: 'num chip-count', text: String(counts[f.id]) }))));
 
     const addBtn = h('button', { type: 'button', class: 'btn btn-primary', text: '+ เพิ่มงาน', onclick: () => {
@@ -65,7 +66,10 @@ const WDTasksView = (() => {
     justDone = null;
     rowEls = new Map();
     const rows = [];
-    tasks.forEach((t, i) => {
+    // draw 50 at a time; an open task further down still shows
+    const openAt = tasks.findIndex((t) => t.id === state.openTaskId);
+    const limit = Math.max(state.taskLimit || PAGE, openAt + 1);
+    tasks.slice(0, limit).forEach((t, i) => {
       const tr = buildRow(t, i, stamped);
       rowEls.set(t.id, tr);
       rows.push(tr);
@@ -79,7 +83,14 @@ const WDTasksView = (() => {
       : h('div', { class: 'empty empty-search' }, q
         ? h('p', {}, 'ไม่พบงานที่มีคำว่า ', h('mark', { text: q }), filter.id === 'all' ? '' : ' ในสถานะ "' + filter.label + '"')
         : h('p', { text: 'ไม่มีงานในสถานะ "' + filter.label + '"' }));
-    fill(tableEl, head, chips, table);
+    const left = tasks.length - limit;
+    const more = left > 0 ? h('button', { type: 'button', class: 'btn show-more', onclick: () => {
+      state.taskLimit = limit + PAGE;
+      renderTable();
+      const rowsNow = tableEl.querySelectorAll('.task-row');
+      rowsNow.forEach((r, i) => { if (i >= limit) { r.style.setProperty('--i', String(Math.min(i - limit, 12))); r.classList.add('is-new'); } });
+    } }, 'แสดงเพิ่มอีก ', h('span', { class: 'num', text: String(Math.min(PAGE, left)) }), ' งาน', h('span', { class: 'muted small', text: ' (เหลือ ' + left + ')' })) : null;
+    fill(tableEl, head, chips, table, more);
   }
 
   function refreshRow(id) {
@@ -161,6 +172,7 @@ const WDTasksView = (() => {
     let timer = null;
     const apply = (v) => {
       state.taskQuery = v.trim();
+      state.taskLimit = PAGE;
       renderTable();
       const body = tableEl.querySelector('tbody');
       if (body) WDDom.replay(body, 'is-dealing', 600);

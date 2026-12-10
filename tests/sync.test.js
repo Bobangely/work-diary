@@ -43,3 +43,15 @@ test('createSaver: stays dirty when the write fails', async () => {
   assert.equal(r.ok, false);
   assert.equal(saver.isDirty(), true);
 });
+
+test('shouldSnapshot keeps the first copy of the day and never overwrites it', () => {
+  assert.equal(Y.shouldSnapshot(['2026-12-08', '2026-12-09'], '2026-12-10'), true);
+  assert.equal(Y.shouldSnapshot(['2026-12-09', '2026-12-10'], '2026-12-10'), false);
+  assert.equal(Y.shouldSnapshot([], '2026-12-10'), true);
+});
+
+test('rollDay moves the page to the new day only if it was showing the old today', () => {
+  assert.equal(Y.rollDay('2026-12-09', '2026-12-09', '2026-12-10'), '2026-12-10');
+  assert.equal(Y.rollDay('2026-12-03', '2026-12-09', '2026-12-10'), '2026-12-03');
+  assert.equal(Y.rollDay('2026-12-10', '2026-12-10', '2026-12-10'), '2026-12-10');
+});

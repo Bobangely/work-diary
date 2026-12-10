@@ -28,6 +28,10 @@ const WDSync = (() => {
     }
     return { changed: () => { version++; }, flush, isDirty, markSaved: () => { savedVersion = version; } };
   }
-  return { decideOnFocus, decideBeforeWrite, pruneBackups, createSaver };
+  // a day's backup is taken the first time the file opens that day, so a bad file pushed from the other machine later cannot replace it
+  function shouldSnapshot(keys, today) { return !keys.includes(today); }
+  // after midnight, a page still showing yesterday-as-today moves to the new day; a page showing some other day stays put
+  function rollDay(selected, prevToday, nowToday) { return selected === prevToday && prevToday !== nowToday ? nowToday : selected; }
+  return { decideOnFocus, decideBeforeWrite, pruneBackups, createSaver, shouldSnapshot, rollDay };
 })();
 if (typeof module !== 'undefined') module.exports = WDSync;

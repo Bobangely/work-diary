@@ -47,6 +47,8 @@ const WDStorage = (() => {
   const parse = (text) => M.parseData(text);
   async function snapshot(data) {
     try {
+      const keys = (await idbKeys('backups')) || [];
+      if (!Y.shouldSnapshot(keys, D.today())) return;
       await idbPut('backups', D.today(), JSON.stringify(data));
       const old = Y.pruneBackups(await idbKeys('backups'));
       for (const k of old) await idbDel('backups', k);

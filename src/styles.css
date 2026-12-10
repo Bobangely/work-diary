@@ -657,6 +657,20 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 .empty-search { padding: var(--space-lg) 0; text-align: center; }
 @media (max-width: 60rem) { .tasks-head { flex-wrap: wrap; } .task-search { order: 3; flex-basis: 100%; max-width: none; } }
 
+/* ---------- week box text: heavier and darker so it reads at a glance */
+.pill-legend { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-2); }
+.weekbox-title .num { font-weight: 500; color: var(--color-ink-2); }
+.pod-date { font-weight: 600; font-size: var(--text-lg); }
+.pod-label ul { font-size: var(--text-md); }
+.pod-label li { font-weight: 500; }
+.pod-label li.is-no { color: var(--color-ink-2); font-weight: 400; }
+.pod-note li { font-weight: 400; color: var(--color-ink); }
+.pod-label-head > span:first-child { font-weight: 600; }
+
+/* ---------- show more tasks */
+.show-more { display: flex; margin: var(--space-md) auto 0; gap: var(--space-2xs); }
+.show-more .muted { font-family: var(--font-body); }
+
 /* ---------- motion: plays when something changes, once */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes rise { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
@@ -702,6 +716,7 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   .rte-body li[data-check="1"]:hover::before { animation: box-wiggle 420ms var(--ease-out); }
   .task-search-count.is-popping { animation: pill-drop 360ms var(--ease-out); }
   .empty-search mark { display: inline-block; animation: badge-pop 480ms var(--ease-out) both; }
+  .task-row.is-new { animation: rise var(--dur-long) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
   /* the week box: pick a day, its lid swings open and the label springs up with its stamp */
   .is-popping .pod.is-open .pod-lid { animation: lid-open 520ms var(--ease-out) both; }
   .is-popping .pod.is-open { animation: sink 420ms var(--ease-out) both; }
