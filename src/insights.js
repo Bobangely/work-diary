@@ -75,6 +75,21 @@ const WDInsights = (() => {
     };
   }
 
-  return { internship, dueTone, dayLevel, wrapped, workdaysBetween };
+  // whole days since the task was last changed; finished work is never idle
+  function idleDays(task, today) {
+    if (task.status === 'done' || !task.updatedAt) return 0;
+    const at = new Date(task.updatedAt);
+    if (isNaN(at)) return 0;
+    return Math.max(0, D.diffDays(D.toISO(at), today));
+  }
+  // the table's groups: over, due within a week, later, no due date, done
+  function dueGroup(task, today) {
+    if (task.status === 'done') return 'done';
+    if (!task.dueDate) return 'none';
+    const d = D.diffDays(today, task.dueDate);
+    return d < 0 ? 'over' : d <= 7 ? 'week' : 'later';
+  }
+
+  return { internship, dueTone, dayLevel, wrapped, workdaysBetween, idleDays, dueGroup };
 })();
 if (typeof module !== 'undefined') module.exports = WDInsights;

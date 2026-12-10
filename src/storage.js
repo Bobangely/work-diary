@@ -181,6 +181,7 @@ const WDStorage = (() => {
     const param = mk({ title: 'ต่อพารามนอกแอป', assignedBy: 'หัวหน้าแผนก', receivedDate: day(-6), receivedSlot: 'morning' });
     M.setStatus(param, 'in_progress', day(-6));
     M.setStatus(param, 'waiting_backend', day(-5), 'หลังบ้านพี่เมฆ');
+    param.updatedAt = new Date(Date.now() - 6 * 864e5).toISOString(); // untouched for a while: shows the idle tag
     const driver = mk({ app: 'quizapp', title: 'อัปเดตชุด SDK', assignedBy: 'พี่เมฆ', receivedDate: day(-2), receivedSlot: 'morning', dueDate: day(3) }, sdk, 2);
     M.setStatus(driver, 'in_progress', day(-1));
     const gold = mk({ app: 'stockapp', title: 'เพิ่มกราฟคำนวณจาก ตลาดหุ้น', assignedBy: 'พี่เมฆ', receivedDate: day(-1), receivedSlot: 'afternoon', dueDate: day(-1) }, ['เพิ่มกราฟ คำนวณจาก ตลาดหุ้น', 'ปรับ ui หน้าเว็บ'], 1);
@@ -197,6 +198,7 @@ const WDStorage = (() => {
     note(-5, 'afternoon', '<p>ส่ง param ให้หลังบ้าน รอพี่เมฆทำ API</p>', [param]);
     note(-1, 'morning', '<p>quizapp: เพิ่ม topic push</p>', [driver]);
     note(0, 'morning', '<p>ประชุมทีมตอนเช้า รับงาน EV</p>', [driver]);
+    d.weeks[D.weekStart(day(-7))] = { highlight: 'แก้ปุ่ม login ที่กดแล้วค้างได้', next: 'ต่อ API พารามกับพี่เมฆ' };
     return d;
   }
 

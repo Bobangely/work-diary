@@ -64,6 +64,16 @@ const WDMerge = (() => {
       }
       data.days[iso] = day;
     }
+    // weekly highlight and plan, field by field
+    data.weeks = {};
+    const lw = local.weeks || {}, rw = remote.weeks || {}, bw = base ? base.weeks || {} : null;
+    for (const iso of new Set([...Object.keys(lw), ...Object.keys(rw)])) {
+      const l = lw[iso] || { highlight: '', next: '' }, r = rw[iso] || { highlight: '', next: '' };
+      const b = bw ? bw[iso] || { highlight: '', next: '' } : undefined;
+      const w = {};
+      for (const k of ['highlight', 'next']) w[k] = pick(b && b[k], l[k] || '', r[k] || '', (x, y) => (!x ? y : !y ? x : x + ' / ' + y));
+      data.weeks[iso] = w;
+    }
     // drop links to tasks that no longer exist
     const alive = new Set(data.tasks.map((t) => t.id));
     for (const day of Object.values(data.days)) for (const s of SLOTS) day[s].linkedTaskIds = day[s].linkedTaskIds.filter((id) => alive.has(id));

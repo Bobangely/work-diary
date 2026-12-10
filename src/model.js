@@ -22,7 +22,7 @@ const WDModel = (() => {
   const emptySlot = () => ({ notesHtml: '', linkedTaskIds: [] });
   const emptyDay = () => ({ morning: emptySlot(), afternoon: emptySlot() });
   function emptyData() {
-    return { version: 1, tasks: [], days: {}, settings: { customHolidays: [] } };
+    return { version: 1, tasks: [], days: {}, weeks: {}, settings: { customHolidays: [] } };
   }
 
   function normalizeSubtask(s) {
@@ -92,6 +92,12 @@ const WDModel = (() => {
     for (const [iso, day] of Object.entries(days)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue;
       data.days[iso] = { morning: normalizeSlot(day && day.morning), afternoon: normalizeSlot(day && day.afternoon) };
+    }
+    // per week (keyed by its Monday): the highlight and the plan for the week after
+    const weeks = r.weeks && typeof r.weeks === 'object' ? r.weeks : {};
+    for (const [iso, w] of Object.entries(weeks)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !w || typeof w !== 'object') continue;
+      data.weeks[iso] = { highlight: typeof w.highlight === 'string' ? w.highlight : '', next: typeof w.next === 'string' ? w.next : '' };
     }
     const settings = r.settings && typeof r.settings === 'object' ? r.settings : {};
     data.settings = Object.assign({}, settings, {

@@ -832,6 +832,11 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 
 /* ---------- motion: plays when something changes, once */
 @media (prefers-reduced-motion: no-preference) {
+  .receipt.is-printing { animation: rc-print 1400ms var(--ease-out) both; }
+  @keyframes rc-print { 0% { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); transform: translateY(-24px); } 100% { transform: none; } }
+  .tl-bar { animation: tl-grow 700ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms + 200ms); }
+  @keyframes tl-grow { from { transform: scaleX(0); } }
+  .week-field.is-filled { animation: tick-pop 360ms var(--ease-out); }
   .rail .rail-done { transition: transform 1400ms var(--ease-out); }
   .rail .rail-run { transition: transform 1400ms var(--ease-out); }
   .rail:not(.is-running) .rail-done { transform: scaleX(0); }
@@ -1099,6 +1104,74 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
   .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ---------- T1: a ring to close a task in one click; a quiet tag on work nobody has touched for days */
+.done-ring { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: var(--space-2xs); vertical-align: -5px; border: 0; border-radius: 50%; background: var(--color-card); box-shadow: inset 0 0 0 2px var(--color-muted); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-spring); }
+.done-ring::after { content: ""; width: 5px; height: 10px; translate: 0 -2px; border: solid var(--color-accent-ink); border-width: 0 2.5px 2.5px 0; rotate: 45deg; transform: scale(0); transition: transform var(--dur-short) var(--ease-spring); }
+.done-ring:hover { transform: scale(1.12); box-shadow: inset 0 0 0 2px var(--color-mint-deep); background: color-mix(in oklab, var(--color-mint) 30%, var(--color-card)); }
+.done-ring:hover::after { transform: scale(0.75); opacity: 0.5; }
+.done-ring.is-done { background: var(--color-mint); box-shadow: inset 0 0 0 2px var(--color-mint-deep); }
+.done-ring.is-done::after { transform: scale(1); opacity: 1; }
+.task-row:has(.done-ring.is-done) .row-title { color: var(--color-muted); text-decoration: line-through; text-decoration-color: var(--color-mint-deep); text-decoration-thickness: 2px; }
+.tasks-table td.col-title .row-title { display: inline-block; vertical-align: top; max-width: calc(100% - 64px); }
+.tasks-table td.col-title .block:not(.row-title), .tasks-table td.col-title .idle-tag { margin-left: 60px; }
+.idle-tag { display: inline-block; margin-top: var(--space-3xs); padding: 0 var(--space-xs); border-radius: 99px; background: var(--color-paper-3); color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 500; }
+
+/* ---------- T2: tape headers over each due group; click to fold */
+.group-row td { padding: var(--space-sm) 0 var(--space-2xs); background: none !important; box-shadow: none !important; }
+.group-tape { display: inline-flex; align-items: center; gap: var(--space-2xs); padding: var(--space-3xs) var(--space-sm); border: 0; border-radius: 4px; font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer; rotate: -1.5deg; background: var(--tape, var(--color-paper-3)); color: var(--color-ink); box-shadow: 0 2px 0 var(--shade-15); transition: rotate var(--dur-short) var(--ease-spring), translate var(--dur-micro) var(--ease-snap); }
+.group-tape:hover { rotate: 1deg; translate: 0 -1px; }
+.group-n { padding: 0 var(--space-2xs); border-radius: 6px; background: var(--shade-8); }
+.group-caret { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid currentColor; transition: transform var(--dur-short) var(--ease-spring); }
+.group-tape[aria-expanded="false"] .group-caret { transform: rotate(-90deg); }
+.group-row.is-over { --tape: color-mix(in oklab, var(--color-accent-3) 45%, var(--color-card)); }
+.group-row.is-week { --tape: color-mix(in oklab, var(--day-3) 60%, var(--color-card)); }
+.group-row.is-later { --tape: color-mix(in oklab, var(--day-4) 55%, var(--color-card)); }
+.group-row.is-none { --tape: var(--color-paper-3); }
+.group-row.is-done { --tape: color-mix(in oklab, var(--color-mint) 55%, var(--color-card)); }
+
+/* ---------- S1: the week's numbers on a receipt with a torn foot */
+.receipt { width: 250px; padding: var(--space-md) var(--space-md) var(--space-lg); background: var(--grain), var(--color-card); color: var(--color-ink); font-size: var(--text-sm); rotate: 1.5deg; filter: drop-shadow(0 6px 0 var(--shade-15)); clip-path: polygon(0 0, 100% 0, 100% 95%, 95% 100%, 90% 95%, 85% 100%, 80% 95%, 75% 100%, 70% 95%, 65% 100%, 60% 95%, 55% 100%, 50% 95%, 45% 100%, 40% 95%, 35% 100%, 30% 95%, 25% 100%, 20% 95%, 15% 100%, 10% 95%, 5% 100%, 0 95%); }
+.rc-head { text-align: center; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; }
+.rc-sub { text-align: center; color: var(--color-ink-2); margin-bottom: var(--space-xs); }
+.rc-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); padding: var(--space-3xs) 0; border-bottom: 1.5px dashed var(--color-rule); }
+.rc-line b { font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); }
+.rc-line .sum-figure-num { font-size: inherit; line-height: inherit; }
+.rc-foot { margin-top: var(--space-sm); text-align: center; font-weight: 700; }
+
+/* ---------- S3: the week as lanes of bars */
+.timeline { display: grid; gap: var(--space-2xs); }
+.tl-row { display: grid; grid-template-columns: minmax(8em, 13em) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); align-items: center; gap: var(--space-3xs); }
+.tl-head { font-size: var(--text-xs); font-weight: 700; color: var(--color-ink-2); }
+.tl-day { display: grid; justify-items: center; padding: var(--space-3xs) 0; border-radius: 8px; background: var(--color-paper-2); }
+.tl-day small { font-weight: 500; color: var(--color-muted); }
+.tl-day.is-weekend { background: transparent; color: var(--color-muted); }
+.tl-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; padding: 0 var(--space-2xs) 0 0; color: var(--color-ink); font: inherit; font-size: var(--text-sm); font-weight: 500; text-align: left; cursor: pointer; }
+.tl-label:hover { color: var(--color-accent-2); }
+.tl-bar { height: 16px; border-radius: 8px; transform-origin: left; box-shadow: inset 0 -3px 0 var(--shade-15); }
+.tl-bar.is-done { background: var(--color-mint); }
+.tl-bar.is-open { background: var(--pill-note); }
+.tl-bar.is-over { background: var(--color-accent-3); }
+.tl-bar.is-continued { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.tl-legend { display: flex; align-items: center; gap: var(--space-2xs); margin-top: var(--space-2xs); }
+.tl-key { display: inline-block; width: 18px; height: 8px; border-radius: 4px; margin-left: var(--space-xs); }
+.tl-key.is-done { background: var(--color-mint); } .tl-key.is-open { background: var(--pill-note); } .tl-key.is-over { background: var(--color-accent-3); }
+
+/* ---------- S4: highlight, next week, and the message as a chat bubble */
+.mentor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+.mentor-fields { display: grid; gap: var(--space-sm); }
+.week-field { width: 100%; resize: vertical; min-height: 64px; }
+.idea-chips { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.idea-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 28px; padding: 0 var(--space-sm); border: 0; border-radius: 99px; background: var(--color-paper-3); color: var(--color-ink-2); font: inherit; font-size: var(--text-xs); cursor: pointer; transition: translate var(--dur-micro) var(--ease-snap), background-color var(--dur-short) var(--ease-out); }
+.idea-chip:hover { translate: 0 -1px; background: color-mix(in oklab, var(--color-accent) 45%, var(--color-card)); color: var(--color-ink); }
+.mentor-preview { display: grid; justify-items: start; gap: var(--space-sm); }
+.chat-bubble { max-width: 100%; max-height: 22em; overflow: hidden; padding: var(--space-sm) var(--space-md); border-radius: 18px 18px 4px 18px; background: color-mix(in oklab, var(--color-mint) 55%, var(--color-card)); color: var(--color-ink); white-space: pre-wrap; font-size: var(--text-sm); line-height: 1.7; box-shadow: 0 3px 0 color-mix(in oklab, var(--color-mint-deep) 50%, transparent); justify-self: end; }
+.monday-plan { margin-top: var(--space-3xs); font-weight: 500; }
+
+@media (max-width: 60rem) {
+  .mentor-grid { grid-template-columns: minmax(0, 1fr); }
+  .tl-row { grid-template-columns: minmax(6em, 9em) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); }
+}
+
 .print-only { display: none; }
 /* the weekly summary as one tidy A4 report: no paper grain or tinted fills, cards never split across pages */
 @page { size: A4; margin: 14mm 14mm 16mm; }
@@ -1113,6 +1186,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
   .sum-title { break-after: avoid; }
   .sum-day { background: none !important; box-shadow: inset 0 0 0 1px var(--color-rule) !important; }
   .rich a::after, .rte-body a::after { display: none; }
+  .receipt { rotate: none; filter: none; box-shadow: inset 0 0 0 1px var(--color-rule); clip-path: none; }
+  .tl-bar, .tl-key, .tl-day { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .print-foot { margin-top: var(--space-lg); font-size: 9pt; color: var(--color-muted); }
   .main { padding: 0; }
   .sheet { box-shadow: none; }
@@ -1503,7 +1578,7 @@ const WDModel = (() => {
   const emptySlot = () => ({ notesHtml: '', linkedTaskIds: [] });
   const emptyDay = () => ({ morning: emptySlot(), afternoon: emptySlot() });
   function emptyData() {
-    return { version: 1, tasks: [], days: {}, settings: { customHolidays: [] } };
+    return { version: 1, tasks: [], days: {}, weeks: {}, settings: { customHolidays: [] } };
   }
 
   function normalizeSubtask(s) {
@@ -1573,6 +1648,12 @@ const WDModel = (() => {
     for (const [iso, day] of Object.entries(days)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue;
       data.days[iso] = { morning: normalizeSlot(day && day.morning), afternoon: normalizeSlot(day && day.afternoon) };
+    }
+    // per week (keyed by its Monday): the highlight and the plan for the week after
+    const weeks = r.weeks && typeof r.weeks === 'object' ? r.weeks : {};
+    for (const [iso, w] of Object.entries(weeks)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !w || typeof w !== 'object') continue;
+      data.weeks[iso] = { highlight: typeof w.highlight === 'string' ? w.highlight : '', next: typeof w.next === 'string' ? w.next : '' };
     }
     const settings = r.settings && typeof r.settings === 'object' ? r.settings : {};
     data.settings = Object.assign({}, settings, {
@@ -1872,6 +1953,16 @@ const WDMerge = (() => {
       }
       data.days[iso] = day;
     }
+    // weekly highlight and plan, field by field
+    data.weeks = {};
+    const lw = local.weeks || {}, rw = remote.weeks || {}, bw = base ? base.weeks || {} : null;
+    for (const iso of new Set([...Object.keys(lw), ...Object.keys(rw)])) {
+      const l = lw[iso] || { highlight: '', next: '' }, r = rw[iso] || { highlight: '', next: '' };
+      const b = bw ? bw[iso] || { highlight: '', next: '' } : undefined;
+      const w = {};
+      for (const k of ['highlight', 'next']) w[k] = pick(b && b[k], l[k] || '', r[k] || '', (x, y) => (!x ? y : !y ? x : x + ' / ' + y));
+      data.weeks[iso] = w;
+    }
     // drop links to tasks that no longer exist
     const alive = new Set(data.tasks.map((t) => t.id));
     for (const day of Object.values(data.days)) for (const s of SLOTS) day[s].linkedTaskIds = day[s].linkedTaskIds.filter((id) => alive.has(id));
@@ -1965,7 +2056,22 @@ const WDInsights = (() => {
     };
   }
 
-  return { internship, dueTone, dayLevel, wrapped, workdaysBetween };
+  // whole days since the task was last changed; finished work is never idle
+  function idleDays(task, today) {
+    if (task.status === 'done' || !task.updatedAt) return 0;
+    const at = new Date(task.updatedAt);
+    if (isNaN(at)) return 0;
+    return Math.max(0, D.diffDays(D.toISO(at), today));
+  }
+  // the table's groups: over, due within a week, later, no due date, done
+  function dueGroup(task, today) {
+    if (task.status === 'done') return 'done';
+    if (!task.dueDate) return 'none';
+    const d = D.diffDays(today, task.dueDate);
+    return d < 0 ? 'over' : d <= 7 ? 'week' : 'later';
+  }
+
+  return { internship, dueTone, dayLevel, wrapped, workdaysBetween, idleDays, dueGroup };
 })();
 if (typeof module !== 'undefined') module.exports = WDInsights;
 
@@ -2049,7 +2155,41 @@ const WDSummary = (() => {
     return blocks.join('\n\n');
   }
 
-  return { buildWeek, toText, latenessText };
+  // one bar per task alive in the week: from the day it came in (or Monday) to the day it finished (or Sunday)
+  function weekTimeline(data, anyIsoInWeek) {
+    const { start, end, days } = D.weekRange(anyIsoInWeek);
+    const at = (iso) => Math.max(0, Math.min(6, D.diffDays(start, iso)));
+    const rows = [];
+    for (const task of data.tasks) {
+      if (task.receivedDate > end) continue;
+      if (task.status === 'done' && task.completedDate && task.completedDate < start) continue;
+      const st = M.statusAsOf(task, end);
+      const done = st && st.status === 'done';
+      const state = done ? 'done' : task.dueDate && task.dueDate < end ? 'over' : 'open';
+      rows.push({ task, from: at(task.receivedDate), to: done ? at(task.completedDate) : 6, state, continues: task.receivedDate < start });
+    }
+    rows.sort((a, b) => a.from - b.from || a.to - b.to || M.taskLabel(a.task).localeCompare(M.taskLabel(b.task), 'th'));
+    return rows;
+  }
+
+  // a chat message for the mentor: short (one line a group) or long (the full summary), with the week's highlight and plan
+  function toMessage(summary, extra = {}, mode = 'short') {
+    const tail = [];
+    if (extra.highlight && extra.highlight.trim()) tail.push('ไฮไลต์: ' + extra.highlight.trim());
+    if (extra.next && extra.next.trim()) tail.push('สัปดาห์หน้า: ' + extra.next.trim());
+    if (mode === 'long') return [toText(summary)].concat(tail.length ? [tail.join('\n')] : []).join('\n\n');
+    const lines = ['สรุปงานสัปดาห์ ' + D.formatThaiRange(summary.start, summary.end)];
+    if (summary.done.length) lines.push('เสร็จ: ' + summary.done.map((x) => M.taskLabel(x.task)).join(', '));
+    if (summary.inProgress.length) lines.push('กำลังทำ: ' + summary.inProgress.map((x) => {
+      const p = M.progress(x.task);
+      return M.taskLabel(x.task) + (p.total ? ' (' + p.done + '/' + p.total + ')' : '');
+    }).join(', '));
+    if (summary.waiting.length) lines.push('รอหลังบ้าน: ' + summary.waiting.map((x) => M.taskLabel(x.task) + (x.waitingOn ? ' (รอ ' + x.waitingOn + ')' : '')).join(', '));
+    if (summary.received.length) lines.push('งานใหม่: ' + summary.received.length + ' งาน');
+    return lines.concat(tail).join('\n');
+  }
+
+  return { buildWeek, toText, latenessText, weekTimeline, toMessage };
 })();
 if (typeof module !== 'undefined') module.exports = WDSummary;
 
@@ -2334,6 +2474,7 @@ const WDStorage = (() => {
     const param = mk({ title: 'ต่อพารามนอกแอป', assignedBy: 'หัวหน้าแผนก', receivedDate: day(-6), receivedSlot: 'morning' });
     M.setStatus(param, 'in_progress', day(-6));
     M.setStatus(param, 'waiting_backend', day(-5), 'หลังบ้านพี่เมฆ');
+    param.updatedAt = new Date(Date.now() - 6 * 864e5).toISOString(); // untouched for a while: shows the idle tag
     const driver = mk({ app: 'quizapp', title: 'อัปเดตชุด SDK', assignedBy: 'พี่เมฆ', receivedDate: day(-2), receivedSlot: 'morning', dueDate: day(3) }, sdk, 2);
     M.setStatus(driver, 'in_progress', day(-1));
     const gold = mk({ app: 'stockapp', title: 'เพิ่มกราฟคำนวณจาก ตลาดหุ้น', assignedBy: 'พี่เมฆ', receivedDate: day(-1), receivedSlot: 'afternoon', dueDate: day(-1) }, ['เพิ่มกราฟ คำนวณจาก ตลาดหุ้น', 'ปรับ ui หน้าเว็บ'], 1);
@@ -2350,6 +2491,7 @@ const WDStorage = (() => {
     note(-5, 'afternoon', '<p>ส่ง param ให้หลังบ้าน รอพี่เมฆทำ API</p>', [param]);
     note(-1, 'morning', '<p>quizapp: เพิ่ม topic push</p>', [driver]);
     note(0, 'morning', '<p>ประชุมทีมตอนเช้า รับงาน EV</p>', [driver]);
+    d.weeks[D.weekStart(day(-7))] = { highlight: 'แก้ปุ่ม login ที่กดแล้วค้างได้', next: 'ต่อ API พารามกับพี่เมฆ' };
     return d;
   }
 
@@ -3617,9 +3759,10 @@ const WDCalendarView = (() => {
     const put = () => { try { localStorage.setItem('wd-monday-dismiss', today); } catch (e) { /* not remembered */ } bannerEl.classList.add('is-leaving'); setTimeout(() => { fill(bannerEl); bannerEl.classList.remove('is-leaving'); }, 260); };
     fill(bannerEl, h('div', { class: 'monday', role: 'status' },
       h('span', { class: 'monday-icon', 'aria-hidden': 'true', html: BELL }),
-      h('span', { class: 'monday-text' }, h('b', { text: 'วันจันทร์แล้ว' }), ' สรุปสัปดาห์ที่แล้ว (' + D.formatThaiRange(sum.start, sum.end) + ') พร้อมส่งพี่เลี้ยง'),
+      h('span', { class: 'monday-text' }, h('b', { text: 'วันจันทร์แล้ว' }), ' สรุปสัปดาห์ที่แล้ว (' + D.formatThaiRange(sum.start, sum.end) + ') พร้อมส่งพี่เลี้ยง',
+        (WDApp.state.data.weeks[lastWeek] || {}).next ? h('span', { class: 'monday-plan block' }, 'สัปดาห์นี้ตั้งใจจะ: ', h('b', { text: WDApp.state.data.weeks[lastWeek].next })) : null),
       h('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'คัดลอกสรุป', onclick: async (e) => {
-        try { await navigator.clipboard.writeText(WDSummary.toText(sum)); WDApp.toast('คัดลอกสรุปแล้ว วางในแชตได้เลย'); } catch (err) { WDApp.toast('คัดลอกไม่ได้ ลองเปิดหน้าสรุปแทน'); }
+        try { await navigator.clipboard.writeText(WDSummary.toMessage(sum, WDApp.state.data.weeks[lastWeek] || {}, 'short')); WDApp.toast('คัดลอกสรุปแล้ว วางในแชตได้เลย'); } catch (err) { WDApp.toast('คัดลอกไม่ได้ ลองเปิดหน้าสรุปแทน'); }
         WDDom.celebrate(e.currentTarget, 'คัดลอกแล้ว');
       } }),
       h('button', { type: 'button', class: 'btn btn-small', text: 'เปิดดู', onclick: () => { WDApp.state.summaryWeek = lastWeek; WDApp.setTab('summary'); } }),
@@ -4023,7 +4166,11 @@ const WDTasksView = (() => {
     const q = state.taskQuery || '';
     const found = state.data.tasks.filter((t) => WDSearch.taskMatches(t, q));
     const counts = Object.fromEntries(FILTERS.map((f) => [f.id, found.filter(f.test).length]));
-    const tasks = M.sortTasks(found.filter(filter.test));
+    // T2: grouped by how soon each is due, most urgent first; within a group, starred then by date
+    const GROUPS = [['over', 'เลยกำหนด'], ['week', 'ภายใน 7 วัน'], ['later', 'ภายหลัง'], ['none', 'ไม่กำหนดวันส่ง'], ['done', 'เสร็จแล้ว']];
+    const sorted = M.sortTasks(found.filter(filter.test));
+    const groupOf = (t) => WDInsights.dueGroup(t, today);
+    const tasks = GROUPS.flatMap(([g]) => sorted.filter((t) => groupOf(t) === g));
 
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'กรองตามสถานะ' },
       FILTERS.map((f) => h('button', {
@@ -4057,7 +4204,22 @@ const WDTasksView = (() => {
     // draw 50 at a time; an open task further down still shows
     const openAt = tasks.findIndex((t) => t.id === state.openTaskId);
     const limit = Math.max(state.taskLimit || PAGE, openAt + 1);
+    const shut = state.shutGroups || (state.shutGroups = new Set());
+    let lastGroup = null;
     tasks.slice(0, limit).forEach((t, i) => {
+      const g = groupOf(t);
+      if (g !== lastGroup) {
+        lastGroup = g;
+        const label = GROUPS.find((x) => x[0] === g)[1];
+        const n = tasks.filter((x) => groupOf(x) === g).length;
+        const closed = shut.has(g) && !(state.openTaskId && tasks.some((x) => x.id === state.openTaskId && groupOf(x) === g));
+        rows.push(h('tr', { class: 'group-row is-' + g }, h('td', { colspan: '7' },
+          h('button', { type: 'button', class: 'group-tape', 'aria-expanded': closed ? 'false' : 'true', onclick: () => {
+            if (shut.has(g)) shut.delete(g); else shut.add(g);
+            renderTable();
+          } }, h('span', { class: 'group-caret', 'aria-hidden': 'true' }), label, ' ', h('span', { class: 'num group-n', text: String(n) })))));
+      }
+      if (shut.has(g) && t.id !== state.openTaskId) return;
       const tr = buildRow(t, i, stamped);
       rowEls.set(t.id, tr);
       rows.push(tr);
@@ -4145,6 +4307,7 @@ const WDTasksView = (() => {
     const today = D.today();
     {
       const p = M.progress(t);
+      const idle = WDInsights.idleDays(t, today);
       const select = h('select', { class: 'select status-select', 'aria-label': 'สถานะของ ' + M.taskLabel(t),
         onclick: (e) => e.stopPropagation(),
         onchange: (e) => {
@@ -4171,6 +4334,23 @@ const WDTasksView = (() => {
       },
       // one cell for the task (app over title), one for its dates, so the table fits its card
       h('td', { class: 'col-title' },
+        // T1: one click closes the task (or opens it again)
+        h('button', { type: 'button', class: 'done-ring' + (t.status === 'done' ? ' is-done' : ''), 'aria-pressed': t.status === 'done' ? 'true' : 'false',
+          'aria-label': (t.status === 'done' ? 'เปิดงานอีกครั้ง: ' : 'ทำเครื่องหมายว่าเสร็จ: ') + M.taskLabel(t), title: t.status === 'done' ? 'กดเพื่อเปิดงานอีกครั้ง' : 'กดเมื่องานเสร็จ',
+          onclick: (e) => {
+            e.stopPropagation();
+            if (t.status === 'done') {
+              const back = t.statusHistory.slice().reverse().find((x) => x.status !== 'done');
+              WDApp.mutate((d) => M.updateTask(d, t.id, { status: back ? back.status : 'in_progress' }, D.today()));
+              WDApp.toast('เปิดงาน "' + M.taskLabel(t) + '" อีกครั้ง');
+              return;
+            }
+            justDone = t.id;
+            const tr = e.currentTarget.closest('tr');
+            e.currentTarget.classList.add('is-done');
+            WDDom.celebrate(tr);
+            setTimeout(() => WDApp.undoable('ปิดงาน "' + M.taskLabel(t) + '" แล้ว', (d) => M.updateTask(d, t.id, { status: 'done' }, D.today())), 420);
+          } }),
         h('button', { type: 'button', class: 'star-btn' + (t.starred ? ' is-on' : ''), 'aria-pressed': t.starred ? 'true' : 'false',
           'aria-label': (t.starred ? 'เอาดาวออกจาก ' : 'ปักดาว ') + M.taskLabel(t), title: t.starred ? 'เอาดาวออก' : 'ปักดาว ให้ขึ้นบนสุด',
           html: WDCalendarView.STAR, onclick: (e) => {
@@ -4180,7 +4360,8 @@ const WDTasksView = (() => {
             if (on) { const b = tableEl.querySelector('.task-row[data-id="' + t.id + '"] .star-btn'); if (b) WDDom.replay(b, 'is-popping', 600); }
           } }),
         h('span', { class: 'row-title block' }, highlight(M.taskLabel(t) || '(ยังไม่มีชื่องาน)', WDApp.state.taskQuery)),
-        t.status === 'waiting_backend' && t.waitingOn ? h('span', { class: 'muted small block', text: 'รอ: ' + t.waitingOn }) : null),
+        t.status === 'waiting_backend' && t.waitingOn ? h('span', { class: 'muted small block', text: 'รอ: ' + t.waitingOn }) : null,
+        idle >= 5 ? h('span', { class: 'idle-tag', title: 'แก้ครั้งล่าสุด ' + idle + ' วันก่อน', text: 'ไม่ได้แตะ ' + idle + ' วัน' }) : null),
       h('td', { class: 'col-subs' }, WDDom.progressBar(p.done, p.total)),
       h('td', { class: 'col-who', text: t.assignedBy || '–' }),
       h('td', { class: 'col-dates num' },
@@ -4277,15 +4458,22 @@ const WDSummaryView = (() => {
   const { h, clear, fill } = WDDom;
   const D = WDDates, M = WDModel, W = WDSummary, S = WDSanitize;
 
-  function render(main) {
+  let previewEl = null, receiptEl = null;
+  const weekNote = (start) => WDApp.state.data.weeks[start] || { highlight: '', next: '' };
+  const message = (sum) => W.toMessage(sum, weekNote(sum.start), WDApp.state.msgMode || 'short');
+
+  function render(main, opts = {}) {
     const { state } = WDApp;
     const sum = W.buildWeek(state.data, state.summaryWeek);
+    // typing the highlight or the plan: only the message preview changes, the fields keep focus
+    if (opts.fromWeekNote && previewEl && previewEl.isConnected) { previewEl.textContent = message(sum); return; }
     const go = (n) => { state.summaryWeek = D.addDays(state.summaryWeek, n * 7); WDApp.render(); };
     const isLastWeek = state.summaryWeek === D.weekStart(D.addDays(D.today(), -7));
     const isThisWeek = state.summaryWeek === D.weekStart(D.today());
 
     const copy = async () => {
-      const text = W.toText(sum);
+      const text = message(sum);
+      if (receiptEl) WDDom.replay(receiptEl, 'is-printing', 1600);
       try { await navigator.clipboard.writeText(text); WDApp.toast('คัดลอกแล้ว วางในแชตหรืออีเมลได้เลย'); }
       catch (e) {
         const ta = h('textarea', { class: 'visually-hidden' }); ta.value = text; document.body.appendChild(ta);
@@ -4329,15 +4517,59 @@ const WDSummaryView = (() => {
           })))))));
     }
 
-    const figure = (n, label) => h('div', { class: 'sum-figure' }, h('span', { class: 'sum-figure-num num', 'data-to': String(n), text: String(n) }), h('span', { class: 'sum-figure-label', text: label }));
+    // S1: the week's numbers as a receipt that prints out of the band
+    const custom = state.data.settings.customHolidays;
+    const written = M.weekWritten(state.data, sum.start, (iso) => !D.isWeekend(iso) && !WDHolidays.forRange(iso, iso, custom)[iso]);
+    const ticks = sum.inProgress.reduce((n, x) => n + x.ticked.length, 0) + sum.done.reduce((n, x) => n + M.progress(x.task).done, 0);
+    const line = (label, n, tail) => h('div', { class: 'rc-line' }, h('span', { text: label }), h('b', { class: 'num' }, h('span', { class: 'sum-figure-num', 'data-to': String(n), text: String(n) }), tail || ''));
+    receiptEl = h('div', { class: 'receipt is-printing', 'aria-label': 'ตัวเลขของสัปดาห์' },
+      h('p', { class: 'rc-head', text: 'ใบสรุปงาน' }),
+      h('p', { class: 'rc-sub num', text: D.formatThaiRange(sum.start, sum.end) }),
+      line('งานเสร็จ', sum.done.length), line('กำลังทำ', sum.inProgress.length), line('รอหลังบ้าน', sum.waiting.length),
+      line('งานใหม่', sum.received.length), line('ติ๊กเช็กลิสต์', ticks, ' ข้อ'),
+      h('div', { class: 'rc-line' }, h('span', { text: 'จดบันทึก' }), h('b', { class: 'num', text: written.done + '/' + written.total + ' วัน' })),
+      h('p', { class: 'rc-foot', text: sum.done.length ? 'ขอบคุณที่ตั้งใจ' : 'สัปดาห์หน้าสู้ต่อ' }));
+    // S3: each task as a bar across the week
+    const lanes = W.weekTimeline(state.data, sum.start);
+    const DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+    const timeline = lanes.length ? h('section', { class: 'sum-section timeline-section' },
+      h('h3', { class: 'sum-title', text: 'เส้นเวลาของงาน' }),
+      h('div', { class: 'timeline', role: 'list' },
+        h('div', { class: 'tl-row tl-head', 'aria-hidden': 'true' }, h('span'), DAYS.map((d, i) => h('span', { class: 'tl-day' + (i > 4 ? ' is-weekend' : '') }, d, h('small', { class: 'num', text: String(D.parseISO(D.addDays(sum.start, i)).getDate()) })))),
+        lanes.map((x, i) => h('div', { class: 'tl-row', role: 'listitem' },
+          h('button', { type: 'button', class: 'tl-label', text: M.taskLabel(x.task), title: M.taskLabel(x.task), onclick: () => WDApp.openTask(x.task.id) }),
+          h('span', { class: 'tl-bar is-' + x.state + (x.continues ? ' is-continued' : ''), style: 'grid-column:' + (x.from + 2) + ' / ' + (x.to + 3) + ';--i:' + Math.min(i, 10),
+            title: (x.state === 'done' ? 'เสร็จ ' : x.state === 'over' ? 'เลยกำหนด ' : 'กำลังทำ ') + M.taskLabel(x.task) }))),
+        h('p', { class: 'tl-legend muted small' }, h('i', { class: 'tl-key is-done' }), 'เสร็จ', h('i', { class: 'tl-key is-open' }), 'ยังทำอยู่', h('i', { class: 'tl-key is-over' }), 'เลยกำหนด'))) : null;
+    // S4: the week's highlight and next week's plan, and the message they make
+    const note = weekNote(sum.start);
+    const saveNote = (k, v) => WDApp.mutate((d) => { d.weeks[sum.start] = Object.assign({ highlight: '', next: '' }, d.weeks[sum.start], { [k]: v }); }, { fromWeekNote: true });
+    const hlField = h('textarea', { class: 'input week-field', rows: '2', placeholder: 'เรื่องที่ภูมิใจที่สุดของสัปดาห์', 'aria-label': 'ไฮไลต์ของสัปดาห์', value: note.highlight, oninput: (e) => saveNote('highlight', e.target.value) });
+    const nextField = h('textarea', { class: 'input week-field', rows: '2', placeholder: 'สัปดาห์หน้าตั้งใจจะทำอะไร', 'aria-label': 'สัปดาห์หน้า', value: note.next, oninput: (e) => saveNote('next', e.target.value) });
+    const ideas = [...new Set(sum.days.flatMap((d) => M.SLOTS.flatMap((s) => S.htmlToText(d[s].notesHtml).split('\n'))).map((l) => l.replace(/^[•☐☑\d.\-]+\s*/, '').trim()).filter((l) => l.length > 3))].slice(0, 5);
+    previewEl = h('p', { class: 'chat-bubble', text: message(sum) });
+    const mode = state.msgMode || 'short';
+    const mentor = h('section', { class: 'sum-section mentor no-print' },
+      h('h3', { class: 'sum-title', text: 'ส่งพี่เลี้ยง' }),
+      h('div', { class: 'mentor-grid' },
+        h('div', { class: 'mentor-fields' },
+          h('label', { class: 'field' }, h('span', { text: 'ไฮไลต์ของสัปดาห์' }), hlField),
+          ideas.length ? h('div', { class: 'idea-chips', 'aria-label': 'หยิบจากบันทึก' }, ideas.map((t) => h('button', { type: 'button', class: 'idea-chip', text: t,
+            onclick: () => { hlField.value = t; saveNote('highlight', t); WDDom.replay(hlField, 'is-filled', 500); } }))) : null,
+          h('label', { class: 'field' }, h('span', { text: 'สัปดาห์หน้า (จะขึ้นในแถบวันจันทร์)' }), nextField)),
+        h('div', { class: 'mentor-preview' },
+          h('div', { class: 'view-switch', role: 'group', 'aria-label': 'ความยาวข้อความ' },
+            [['short', 'สั้น'], ['long', 'ละเอียด']].map(([id, label]) => h('button', { type: 'button', class: 'view-btn', 'aria-pressed': mode === id ? 'true' : 'false', text: label,
+              onclick: () => { state.msgMode = id; previewEl.textContent = message(sum); [...e_switch().querySelectorAll('.view-btn')].forEach((b) => b.setAttribute('aria-pressed', b.textContent === label ? 'true' : 'false')); } }))),
+          previewEl,
+          h('button', { type: 'button', class: 'btn btn-primary', text: 'คัดลอกข้อความนี้', onclick: copy }))));
+    const e_switch = () => mentor.querySelector('.mentor-preview .view-switch');
     fill(main, h('section', { class: 'sheet summary-sheet' },
       h('div', { class: 'sum-band' },
         h('div', { class: 'sum-band-text' },
           h('p', { class: 'sum-when', text: isLastWeek ? 'สัปดาห์ที่แล้ว' : isThisWeek ? 'สัปดาห์นี้' : 'สถานะงานนับ ณ วันอาทิตย์ของสัปดาห์นั้น' }),
           h('h2', { class: 'sum-heading' }, 'สรุปสัปดาห์ ', h('span', { class: 'num', text: D.formatThaiRange(sum.start, sum.end) }))),
-        h('div', { class: 'sum-figures' },
-          figure(sum.done.length, 'เสร็จ'), figure(sum.inProgress.length, 'กำลังทำ'),
-          figure(sum.waiting.length, 'รอหลังบ้าน'), figure(sum.received.length, 'งานใหม่'))),
+        receiptEl),
       h('div', { class: 'sheet-head sum-head no-print' },
         h('div', { class: 'cal-nav no-print' },
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ก่อน', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => go(-1) }),
@@ -4345,10 +4577,10 @@ const WDSummaryView = (() => {
           h('button', { type: 'button', class: 'btn', text: 'คัดลอกเป็นข้อความ', onclick: copy }),
           h('button', { type: 'button', class: 'btn btn-primary', text: 'ส่งออก PDF', title: 'เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์', onclick: () => exportPdf(sum) }))),
       h('p', { class: 'print-only print-foot', text: 'พิมพ์จากบันทึกฝึกงาน เมื่อ ' + D.formatThai(D.today()) }),
-      parts.length ? parts : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
+      parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
         h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }))));
     countUp(main);
-    WDDom.tilt(main, '.sum-figure', 10);
+    WDDom.tilt(main, '.receipt', 6);
   }
 
   // the print dialog names the PDF after the week, then the tab title goes back

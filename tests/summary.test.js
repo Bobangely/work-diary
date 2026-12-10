@@ -78,3 +78,38 @@ test('toText in-progress and late', () => {
   assert.match(txt, /⏳ กำลังทำ \(1\)\n• prayapp – SDK \(1\/2\)\n  ✓ x/);
   assert.match(txt, /📥 งานใหม่ที่ได้รับ \(1\)\n• A/);
 });
+
+test('weekTimeline: a bar per task, from the day it came in (or Monday) to the day it finished (or Sunday)', () => {
+  const d = M.emptyData();
+  const a = M.createTask(d, { title: 'A', receivedDate: '2026-12-01' }); // came before the week
+  M.setStatus(a, 'done', '2026-12-08');
+  const b = M.createTask(d, { title: 'B', receivedDate: '2026-12-09', dueDate: '2026-12-10' });
+  M.setStatus(b, 'in_progress', '2026-12-09');
+  const c = M.createTask(d, { title: 'C', receivedDate: '2026-12-15' }); // after the week
+  const old = M.createTask(d, { title: 'old', receivedDate: '2026-11-01' });
+  M.setStatus(old, 'done', '2026-11-05');
+  const rows = W.weekTimeline(d, '2026-12-10');
+  assert.deepEqual(rows.map((r) => r.task.title), ['A', 'B']);
+  assert.deepEqual([rows[0].from, rows[0].to, rows[0].state, rows[0].continues], [0, 1, 'done', true]);
+  assert.deepEqual([rows[1].from, rows[1].to, rows[1].state], [2, 6, 'over']);
+  assert.ok(!rows.some((r) => r.task === c));
+});
+test('toMessage: a short chat message for the mentor, with highlight and next week', () => {
+  const d = M.emptyData();
+  const a = M.createTask(d, { title: 'fuelapp – SDK', receivedDate: '2026-12-07' });
+  M.setStatus(a, 'done', '2026-12-08');
+  const b = M.createTask(d, { title: 'quizapp – SDK', receivedDate: '2026-12-07' });
+  b.detailHtml = '<ul><li data-check="1">x</li><li data-check="0">y</li></ul>';
+  M.setStatus(b, 'in_progress', '2026-12-08');
+  const sum = W.buildWeek(d, '2026-12-10');
+  const short = W.toMessage(sum, { highlight: 'แก้ปุ่ม login ได้', next: 'ต่อ API' }, 'short');
+  assert.ok(short.startsWith('สรุปงานสัปดาห์ 7 – 13 ธ.ค. 2569'));
+  assert.ok(short.includes('เสร็จ: fuelapp – SDK'));
+  assert.ok(short.includes('กำลังทำ: quizapp – SDK (1/2)'));
+  assert.ok(short.includes('ไฮไลต์: แก้ปุ่ม login ได้'));
+  assert.ok(short.includes('สัปดาห์หน้า: ต่อ API'));
+  const plain = W.toMessage(sum, {}, 'short');
+  assert.ok(!plain.includes('ไฮไลต์'));
+  const long = W.toMessage(sum, { highlight: 'h' }, 'long');
+  assert.ok(long.includes('ไฮไลต์: h') && long.includes(W.toText(sum)));
+});

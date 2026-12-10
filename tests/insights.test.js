@@ -71,3 +71,19 @@ test('wrapped sums up the internship so far', () => {
   assert.equal(w.busiest.date, '2026-12-02');
   assert.equal(w.lines, 4);
 });
+
+test('idleDays: whole days since a task was last touched; finished work is never idle', () => {
+  const t = { status: 'in_progress', updatedAt: '2026-12-04T09:00:00.000Z' };
+  assert.equal(I.idleDays(t, '2026-12-10'), 6);
+  assert.equal(I.idleDays(Object.assign({}, t, { status: 'done' }), '2026-12-10'), 0);
+  assert.equal(I.idleDays({ status: 'not_started' }, '2026-12-10'), 0);
+});
+test('dueGroup sorts work into over / this week / later / no date / done', () => {
+  const g = (dueDate, status = 'in_progress') => I.dueGroup({ dueDate, status }, '2026-12-10');
+  assert.equal(g('2026-12-08'), 'over');
+  assert.equal(g('2026-12-10'), 'week');
+  assert.equal(g('2026-12-17'), 'week');
+  assert.equal(g('2026-12-18'), 'later');
+  assert.equal(g(null), 'none');
+  assert.equal(g('2026-12-08', 'done'), 'done');
+});

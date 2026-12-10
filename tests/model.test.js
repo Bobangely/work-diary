@@ -242,3 +242,9 @@ test('totalWritten counts every day with notes and never drops for a gap', () =>
   M.ensureDay(d, '2026-12-02');
   assert.equal(M.totalWritten(d), 2);
 });
+
+test('weeks: per-week highlight and plan are kept through normalize', () => {
+  const d = M.normalizeData({ weeks: { '2026-12-07': { highlight: 'h', next: 'n', junk: 1 }, bad: {} } });
+  assert.deepEqual(d.weeks, { '2026-12-07': { highlight: 'h', next: 'n' } });
+  assert.deepEqual(M.emptyData().weeks, {});
+});

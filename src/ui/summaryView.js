@@ -3,15 +3,22 @@ const WDSummaryView = (() => {
   const { h, clear, fill } = WDDom;
   const D = WDDates, M = WDModel, W = WDSummary, S = WDSanitize;
 
-  function render(main) {
+  let previewEl = null, receiptEl = null;
+  const weekNote = (start) => WDApp.state.data.weeks[start] || { highlight: '', next: '' };
+  const message = (sum) => W.toMessage(sum, weekNote(sum.start), WDApp.state.msgMode || 'short');
+
+  function render(main, opts = {}) {
     const { state } = WDApp;
     const sum = W.buildWeek(state.data, state.summaryWeek);
+    // typing the highlight or the plan: only the message preview changes, the fields keep focus
+    if (opts.fromWeekNote && previewEl && previewEl.isConnected) { previewEl.textContent = message(sum); return; }
     const go = (n) => { state.summaryWeek = D.addDays(state.summaryWeek, n * 7); WDApp.render(); };
     const isLastWeek = state.summaryWeek === D.weekStart(D.addDays(D.today(), -7));
     const isThisWeek = state.summaryWeek === D.weekStart(D.today());
 
     const copy = async () => {
-      const text = W.toText(sum);
+      const text = message(sum);
+      if (receiptEl) WDDom.replay(receiptEl, 'is-printing', 1600);
       try { await navigator.clipboard.writeText(text); WDApp.toast('คัดลอกแล้ว วางในแชตหรืออีเมลได้เลย'); }
       catch (e) {
         const ta = h('textarea', { class: 'visually-hidden' }); ta.value = text; document.body.appendChild(ta);
@@ -55,15 +62,59 @@ const WDSummaryView = (() => {
           })))))));
     }
 
-    const figure = (n, label) => h('div', { class: 'sum-figure' }, h('span', { class: 'sum-figure-num num', 'data-to': String(n), text: String(n) }), h('span', { class: 'sum-figure-label', text: label }));
+    // S1: the week's numbers as a receipt that prints out of the band
+    const custom = state.data.settings.customHolidays;
+    const written = M.weekWritten(state.data, sum.start, (iso) => !D.isWeekend(iso) && !WDHolidays.forRange(iso, iso, custom)[iso]);
+    const ticks = sum.inProgress.reduce((n, x) => n + x.ticked.length, 0) + sum.done.reduce((n, x) => n + M.progress(x.task).done, 0);
+    const line = (label, n, tail) => h('div', { class: 'rc-line' }, h('span', { text: label }), h('b', { class: 'num' }, h('span', { class: 'sum-figure-num', 'data-to': String(n), text: String(n) }), tail || ''));
+    receiptEl = h('div', { class: 'receipt is-printing', 'aria-label': 'ตัวเลขของสัปดาห์' },
+      h('p', { class: 'rc-head', text: 'ใบสรุปงาน' }),
+      h('p', { class: 'rc-sub num', text: D.formatThaiRange(sum.start, sum.end) }),
+      line('งานเสร็จ', sum.done.length), line('กำลังทำ', sum.inProgress.length), line('รอหลังบ้าน', sum.waiting.length),
+      line('งานใหม่', sum.received.length), line('ติ๊กเช็กลิสต์', ticks, ' ข้อ'),
+      h('div', { class: 'rc-line' }, h('span', { text: 'จดบันทึก' }), h('b', { class: 'num', text: written.done + '/' + written.total + ' วัน' })),
+      h('p', { class: 'rc-foot', text: sum.done.length ? 'ขอบคุณที่ตั้งใจ' : 'สัปดาห์หน้าสู้ต่อ' }));
+    // S3: each task as a bar across the week
+    const lanes = W.weekTimeline(state.data, sum.start);
+    const DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+    const timeline = lanes.length ? h('section', { class: 'sum-section timeline-section' },
+      h('h3', { class: 'sum-title', text: 'เส้นเวลาของงาน' }),
+      h('div', { class: 'timeline', role: 'list' },
+        h('div', { class: 'tl-row tl-head', 'aria-hidden': 'true' }, h('span'), DAYS.map((d, i) => h('span', { class: 'tl-day' + (i > 4 ? ' is-weekend' : '') }, d, h('small', { class: 'num', text: String(D.parseISO(D.addDays(sum.start, i)).getDate()) })))),
+        lanes.map((x, i) => h('div', { class: 'tl-row', role: 'listitem' },
+          h('button', { type: 'button', class: 'tl-label', text: M.taskLabel(x.task), title: M.taskLabel(x.task), onclick: () => WDApp.openTask(x.task.id) }),
+          h('span', { class: 'tl-bar is-' + x.state + (x.continues ? ' is-continued' : ''), style: 'grid-column:' + (x.from + 2) + ' / ' + (x.to + 3) + ';--i:' + Math.min(i, 10),
+            title: (x.state === 'done' ? 'เสร็จ ' : x.state === 'over' ? 'เลยกำหนด ' : 'กำลังทำ ') + M.taskLabel(x.task) }))),
+        h('p', { class: 'tl-legend muted small' }, h('i', { class: 'tl-key is-done' }), 'เสร็จ', h('i', { class: 'tl-key is-open' }), 'ยังทำอยู่', h('i', { class: 'tl-key is-over' }), 'เลยกำหนด'))) : null;
+    // S4: the week's highlight and next week's plan, and the message they make
+    const note = weekNote(sum.start);
+    const saveNote = (k, v) => WDApp.mutate((d) => { d.weeks[sum.start] = Object.assign({ highlight: '', next: '' }, d.weeks[sum.start], { [k]: v }); }, { fromWeekNote: true });
+    const hlField = h('textarea', { class: 'input week-field', rows: '2', placeholder: 'เรื่องที่ภูมิใจที่สุดของสัปดาห์', 'aria-label': 'ไฮไลต์ของสัปดาห์', value: note.highlight, oninput: (e) => saveNote('highlight', e.target.value) });
+    const nextField = h('textarea', { class: 'input week-field', rows: '2', placeholder: 'สัปดาห์หน้าตั้งใจจะทำอะไร', 'aria-label': 'สัปดาห์หน้า', value: note.next, oninput: (e) => saveNote('next', e.target.value) });
+    const ideas = [...new Set(sum.days.flatMap((d) => M.SLOTS.flatMap((s) => S.htmlToText(d[s].notesHtml).split('\n'))).map((l) => l.replace(/^[•☐☑\d.\-]+\s*/, '').trim()).filter((l) => l.length > 3))].slice(0, 5);
+    previewEl = h('p', { class: 'chat-bubble', text: message(sum) });
+    const mode = state.msgMode || 'short';
+    const mentor = h('section', { class: 'sum-section mentor no-print' },
+      h('h3', { class: 'sum-title', text: 'ส่งพี่เลี้ยง' }),
+      h('div', { class: 'mentor-grid' },
+        h('div', { class: 'mentor-fields' },
+          h('label', { class: 'field' }, h('span', { text: 'ไฮไลต์ของสัปดาห์' }), hlField),
+          ideas.length ? h('div', { class: 'idea-chips', 'aria-label': 'หยิบจากบันทึก' }, ideas.map((t) => h('button', { type: 'button', class: 'idea-chip', text: t,
+            onclick: () => { hlField.value = t; saveNote('highlight', t); WDDom.replay(hlField, 'is-filled', 500); } }))) : null,
+          h('label', { class: 'field' }, h('span', { text: 'สัปดาห์หน้า (จะขึ้นในแถบวันจันทร์)' }), nextField)),
+        h('div', { class: 'mentor-preview' },
+          h('div', { class: 'view-switch', role: 'group', 'aria-label': 'ความยาวข้อความ' },
+            [['short', 'สั้น'], ['long', 'ละเอียด']].map(([id, label]) => h('button', { type: 'button', class: 'view-btn', 'aria-pressed': mode === id ? 'true' : 'false', text: label,
+              onclick: () => { state.msgMode = id; previewEl.textContent = message(sum); [...e_switch().querySelectorAll('.view-btn')].forEach((b) => b.setAttribute('aria-pressed', b.textContent === label ? 'true' : 'false')); } }))),
+          previewEl,
+          h('button', { type: 'button', class: 'btn btn-primary', text: 'คัดลอกข้อความนี้', onclick: copy }))));
+    const e_switch = () => mentor.querySelector('.mentor-preview .view-switch');
     fill(main, h('section', { class: 'sheet summary-sheet' },
       h('div', { class: 'sum-band' },
         h('div', { class: 'sum-band-text' },
           h('p', { class: 'sum-when', text: isLastWeek ? 'สัปดาห์ที่แล้ว' : isThisWeek ? 'สัปดาห์นี้' : 'สถานะงานนับ ณ วันอาทิตย์ของสัปดาห์นั้น' }),
           h('h2', { class: 'sum-heading' }, 'สรุปสัปดาห์ ', h('span', { class: 'num', text: D.formatThaiRange(sum.start, sum.end) }))),
-        h('div', { class: 'sum-figures' },
-          figure(sum.done.length, 'เสร็จ'), figure(sum.inProgress.length, 'กำลังทำ'),
-          figure(sum.waiting.length, 'รอหลังบ้าน'), figure(sum.received.length, 'งานใหม่'))),
+        receiptEl),
       h('div', { class: 'sheet-head sum-head no-print' },
         h('div', { class: 'cal-nav no-print' },
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ก่อน', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => go(-1) }),
@@ -71,10 +122,10 @@ const WDSummaryView = (() => {
           h('button', { type: 'button', class: 'btn', text: 'คัดลอกเป็นข้อความ', onclick: copy }),
           h('button', { type: 'button', class: 'btn btn-primary', text: 'ส่งออก PDF', title: 'เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์', onclick: () => exportPdf(sum) }))),
       h('p', { class: 'print-only print-foot', text: 'พิมพ์จากบันทึกฝึกงาน เมื่อ ' + D.formatThai(D.today()) }),
-      parts.length ? parts : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
+      parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
         h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }))));
     countUp(main);
-    WDDom.tilt(main, '.sum-figure', 10);
+    WDDom.tilt(main, '.receipt', 6);
   }
 
   // the print dialog names the PDF after the week, then the tab title goes back

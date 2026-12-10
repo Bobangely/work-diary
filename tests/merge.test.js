@@ -73,3 +73,13 @@ test('with no base, nothing is lost: a union of both sides', () => {
   const { data } = G.mergeData(local, remote, null);
   assert.equal(data.tasks.length, 3);
 });
+
+test('weekly notes merge per week like day notes', () => {
+  const b = base(); b.weeks = { '2026-12-07': { highlight: 'a', next: '' } };
+  const local = clone(b), remote = clone(b);
+  remote.weeks['2026-12-07'].next = 'plan from mac';
+  local.weeks['2026-12-14'] = { highlight: 'win', next: '' };
+  const { data } = G.mergeData(local, remote, b);
+  assert.equal(data.weeks['2026-12-07'].next, 'plan from mac');
+  assert.equal(data.weeks['2026-12-14'].highlight, 'win');
+});

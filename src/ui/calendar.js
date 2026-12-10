@@ -277,9 +277,10 @@ const WDCalendarView = (() => {
     const put = () => { try { localStorage.setItem('wd-monday-dismiss', today); } catch (e) { /* not remembered */ } bannerEl.classList.add('is-leaving'); setTimeout(() => { fill(bannerEl); bannerEl.classList.remove('is-leaving'); }, 260); };
     fill(bannerEl, h('div', { class: 'monday', role: 'status' },
       h('span', { class: 'monday-icon', 'aria-hidden': 'true', html: BELL }),
-      h('span', { class: 'monday-text' }, h('b', { text: 'วันจันทร์แล้ว' }), ' สรุปสัปดาห์ที่แล้ว (' + D.formatThaiRange(sum.start, sum.end) + ') พร้อมส่งพี่เลี้ยง'),
+      h('span', { class: 'monday-text' }, h('b', { text: 'วันจันทร์แล้ว' }), ' สรุปสัปดาห์ที่แล้ว (' + D.formatThaiRange(sum.start, sum.end) + ') พร้อมส่งพี่เลี้ยง',
+        (WDApp.state.data.weeks[lastWeek] || {}).next ? h('span', { class: 'monday-plan block' }, 'สัปดาห์นี้ตั้งใจจะ: ', h('b', { text: WDApp.state.data.weeks[lastWeek].next })) : null),
       h('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'คัดลอกสรุป', onclick: async (e) => {
-        try { await navigator.clipboard.writeText(WDSummary.toText(sum)); WDApp.toast('คัดลอกสรุปแล้ว วางในแชตได้เลย'); } catch (err) { WDApp.toast('คัดลอกไม่ได้ ลองเปิดหน้าสรุปแทน'); }
+        try { await navigator.clipboard.writeText(WDSummary.toMessage(sum, WDApp.state.data.weeks[lastWeek] || {}, 'short')); WDApp.toast('คัดลอกสรุปแล้ว วางในแชตได้เลย'); } catch (err) { WDApp.toast('คัดลอกไม่ได้ ลองเปิดหน้าสรุปแทน'); }
         WDDom.celebrate(e.currentTarget, 'คัดลอกแล้ว');
       } }),
       h('button', { type: 'button', class: 'btn btn-small', text: 'เปิดดู', onclick: () => { WDApp.state.summaryWeek = lastWeek; WDApp.setTab('summary'); } }),

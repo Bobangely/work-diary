@@ -76,6 +76,40 @@ const WDSummary = (() => {
     return blocks.join('\n\n');
   }
 
-  return { buildWeek, toText, latenessText };
+  // one bar per task alive in the week: from the day it came in (or Monday) to the day it finished (or Sunday)
+  function weekTimeline(data, anyIsoInWeek) {
+    const { start, end, days } = D.weekRange(anyIsoInWeek);
+    const at = (iso) => Math.max(0, Math.min(6, D.diffDays(start, iso)));
+    const rows = [];
+    for (const task of data.tasks) {
+      if (task.receivedDate > end) continue;
+      if (task.status === 'done' && task.completedDate && task.completedDate < start) continue;
+      const st = M.statusAsOf(task, end);
+      const done = st && st.status === 'done';
+      const state = done ? 'done' : task.dueDate && task.dueDate < end ? 'over' : 'open';
+      rows.push({ task, from: at(task.receivedDate), to: done ? at(task.completedDate) : 6, state, continues: task.receivedDate < start });
+    }
+    rows.sort((a, b) => a.from - b.from || a.to - b.to || M.taskLabel(a.task).localeCompare(M.taskLabel(b.task), 'th'));
+    return rows;
+  }
+
+  // a chat message for the mentor: short (one line a group) or long (the full summary), with the week's highlight and plan
+  function toMessage(summary, extra = {}, mode = 'short') {
+    const tail = [];
+    if (extra.highlight && extra.highlight.trim()) tail.push('ไฮไลต์: ' + extra.highlight.trim());
+    if (extra.next && extra.next.trim()) tail.push('สัปดาห์หน้า: ' + extra.next.trim());
+    if (mode === 'long') return [toText(summary)].concat(tail.length ? [tail.join('\n')] : []).join('\n\n');
+    const lines = ['สรุปงานสัปดาห์ ' + D.formatThaiRange(summary.start, summary.end)];
+    if (summary.done.length) lines.push('เสร็จ: ' + summary.done.map((x) => M.taskLabel(x.task)).join(', '));
+    if (summary.inProgress.length) lines.push('กำลังทำ: ' + summary.inProgress.map((x) => {
+      const p = M.progress(x.task);
+      return M.taskLabel(x.task) + (p.total ? ' (' + p.done + '/' + p.total + ')' : '');
+    }).join(', '));
+    if (summary.waiting.length) lines.push('รอหลังบ้าน: ' + summary.waiting.map((x) => M.taskLabel(x.task) + (x.waitingOn ? ' (รอ ' + x.waitingOn + ')' : '')).join(', '));
+    if (summary.received.length) lines.push('งานใหม่: ' + summary.received.length + ' งาน');
+    return lines.concat(tail).join('\n');
+  }
+
+  return { buildWeek, toText, latenessText, weekTimeline, toMessage };
 })();
 if (typeof module !== 'undefined') module.exports = WDSummary;

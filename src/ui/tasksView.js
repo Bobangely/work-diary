@@ -38,7 +38,11 @@ const WDTasksView = (() => {
     const q = state.taskQuery || '';
     const found = state.data.tasks.filter((t) => WDSearch.taskMatches(t, q));
     const counts = Object.fromEntries(FILTERS.map((f) => [f.id, found.filter(f.test).length]));
-    const tasks = M.sortTasks(found.filter(filter.test));
+    // T2: grouped by how soon each is due, most urgent first; within a group, starred then by date
+    const GROUPS = [['over', 'เลยกำหนด'], ['week', 'ภายใน 7 วัน'], ['later', 'ภายหลัง'], ['none', 'ไม่กำหนดวันส่ง'], ['done', 'เสร็จแล้ว']];
+    const sorted = M.sortTasks(found.filter(filter.test));
+    const groupOf = (t) => WDInsights.dueGroup(t, today);
+    const tasks = GROUPS.flatMap(([g]) => sorted.filter((t) => groupOf(t) === g));
 
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'กรองตามสถานะ' },
       FILTERS.map((f) => h('button', {
@@ -72,7 +76,22 @@ const WDTasksView = (() => {
     // draw 50 at a time; an open task further down still shows
     const openAt = tasks.findIndex((t) => t.id === state.openTaskId);
     const limit = Math.max(state.taskLimit || PAGE, openAt + 1);
+    const shut = state.shutGroups || (state.shutGroups = new Set());
+    let lastGroup = null;
     tasks.slice(0, limit).forEach((t, i) => {
+      const g = groupOf(t);
+      if (g !== lastGroup) {
+        lastGroup = g;
+        const label = GROUPS.find((x) => x[0] === g)[1];
+        const n = tasks.filter((x) => groupOf(x) === g).length;
+        const closed = shut.has(g) && !(state.openTaskId && tasks.some((x) => x.id === state.openTaskId && groupOf(x) === g));
+        rows.push(h('tr', { class: 'group-row is-' + g }, h('td', { colspan: '7' },
+          h('button', { type: 'button', class: 'group-tape', 'aria-expanded': closed ? 'false' : 'true', onclick: () => {
+            if (shut.has(g)) shut.delete(g); else shut.add(g);
+            renderTable();
+          } }, h('span', { class: 'group-caret', 'aria-hidden': 'true' }), label, ' ', h('span', { class: 'num group-n', text: String(n) })))));
+      }
+      if (shut.has(g) && t.id !== state.openTaskId) return;
       const tr = buildRow(t, i, stamped);
       rowEls.set(t.id, tr);
       rows.push(tr);
@@ -160,6 +179,7 @@ const WDTasksView = (() => {
     const today = D.today();
     {
       const p = M.progress(t);
+      const idle = WDInsights.idleDays(t, today);
       const select = h('select', { class: 'select status-select', 'aria-label': 'สถานะของ ' + M.taskLabel(t),
         onclick: (e) => e.stopPropagation(),
         onchange: (e) => {
@@ -186,6 +206,23 @@ const WDTasksView = (() => {
       },
       // one cell for the task (app over title), one for its dates, so the table fits its card
       h('td', { class: 'col-title' },
+        // T1: one click closes the task (or opens it again)
+        h('button', { type: 'button', class: 'done-ring' + (t.status === 'done' ? ' is-done' : ''), 'aria-pressed': t.status === 'done' ? 'true' : 'false',
+          'aria-label': (t.status === 'done' ? 'เปิดงานอีกครั้ง: ' : 'ทำเครื่องหมายว่าเสร็จ: ') + M.taskLabel(t), title: t.status === 'done' ? 'กดเพื่อเปิดงานอีกครั้ง' : 'กดเมื่องานเสร็จ',
+          onclick: (e) => {
+            e.stopPropagation();
+            if (t.status === 'done') {
+              const back = t.statusHistory.slice().reverse().find((x) => x.status !== 'done');
+              WDApp.mutate((d) => M.updateTask(d, t.id, { status: back ? back.status : 'in_progress' }, D.today()));
+              WDApp.toast('เปิดงาน "' + M.taskLabel(t) + '" อีกครั้ง');
+              return;
+            }
+            justDone = t.id;
+            const tr = e.currentTarget.closest('tr');
+            e.currentTarget.classList.add('is-done');
+            WDDom.celebrate(tr);
+            setTimeout(() => WDApp.undoable('ปิดงาน "' + M.taskLabel(t) + '" แล้ว', (d) => M.updateTask(d, t.id, { status: 'done' }, D.today())), 420);
+          } }),
         h('button', { type: 'button', class: 'star-btn' + (t.starred ? ' is-on' : ''), 'aria-pressed': t.starred ? 'true' : 'false',
           'aria-label': (t.starred ? 'เอาดาวออกจาก ' : 'ปักดาว ') + M.taskLabel(t), title: t.starred ? 'เอาดาวออก' : 'ปักดาว ให้ขึ้นบนสุด',
           html: WDCalendarView.STAR, onclick: (e) => {
@@ -195,7 +232,8 @@ const WDTasksView = (() => {
             if (on) { const b = tableEl.querySelector('.task-row[data-id="' + t.id + '"] .star-btn'); if (b) WDDom.replay(b, 'is-popping', 600); }
           } }),
         h('span', { class: 'row-title block' }, highlight(M.taskLabel(t) || '(ยังไม่มีชื่องาน)', WDApp.state.taskQuery)),
-        t.status === 'waiting_backend' && t.waitingOn ? h('span', { class: 'muted small block', text: 'รอ: ' + t.waitingOn }) : null),
+        t.status === 'waiting_backend' && t.waitingOn ? h('span', { class: 'muted small block', text: 'รอ: ' + t.waitingOn }) : null,
+        idle >= 5 ? h('span', { class: 'idle-tag', title: 'แก้ครั้งล่าสุด ' + idle + ' วันก่อน', text: 'ไม่ได้แตะ ' + idle + ' วัน' }) : null),
       h('td', { class: 'col-subs' }, WDDom.progressBar(p.done, p.total)),
       h('td', { class: 'col-who', text: t.assignedBy || '–' }),
       h('td', { class: 'col-dates num' },
