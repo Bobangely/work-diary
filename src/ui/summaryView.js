@@ -141,6 +141,8 @@ const WDSummaryView = (() => {
       parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
         h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }))));
     countUp(main);
+    // like the week box: the receipt leans toward the pointer and a gloss follows it
+    WDDom.tilt(main, '.receipt', 12);
   }
 
   // the print dialog names the PDF after the week, then the tab title goes back
