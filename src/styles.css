@@ -310,7 +310,7 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .rte { position: relative; }
 .rte-bar { display: flex; gap: var(--space-2xs); margin-bottom: var(--space-xs); opacity: 0.6; transition: opacity var(--dur-short) var(--ease-out); }
 .rte.is-focused .rte-bar, .rte:hover .rte-bar { opacity: 1; }
-.rte-tool { min-width: 32px; height: 30px; border: 0; border-radius: 9px; background: var(--color-card); color: var(--color-ink); cursor: pointer; font-size: var(--text-sm); font-weight: 700; box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge); margin-bottom: var(--space-2xs); transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap); }
+.rte-tool { min-width: 32px; height: 32px; border: 0; border-radius: 9px; background: var(--color-card); color: var(--color-ink); cursor: pointer; font-size: var(--text-sm); font-weight: 700; box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge); margin-bottom: var(--space-2xs); transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap); }
 .rte-tool:hover { translate: 0 -1px; box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge); }
 .rte-tool:active { translate: 0 3px; box-shadow: inset 0 0 0 1px var(--color-rule), 0 0 0 var(--color-edge); background: var(--color-accent); }
 .rte-bold { font-weight: 800; }
@@ -324,25 +324,28 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .rte-body li::marker, .rich li::marker { color: var(--color-accent-2); }
 .rte-body ul > li:not([data-check])::marker, .rich ul > li:not([data-check])::marker { content: "–  "; font-weight: 700; }
 .rte-body li[data-check]::marker, .rich li[data-check]::marker { content: none; }
-/* each toolbar button acts out its job on hover: H grows, B thickens, lists slide in */
+/* format buttons share one square; each acts out its job on hover: H grows over a marker line, B thickens, the dash hops, numbers become a list */
+.rte-tool:has(> .rte-face) { width: 34px; min-width: 0; padding: 0; }
 .rte-face { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
-.rte-tool:has(> .rte-face) { padding: 0; }
 .rte-face > span { grid-area: 1 / 1; display: block; line-height: 1; transition: transform var(--dur-short) var(--ease-spring), opacity var(--dur-short) var(--ease-out); }
-.rte-heading .f-small { font-size: var(--text-xs); }
-.rte-heading .f-big { font-size: var(--text-lg); transform: translateY(32px); }
-.rte-heading:hover .f-small, .rte-heading:focus-visible .f-small, .rte-heading.is-on .f-small { transform: translateY(-32px); opacity: 0; }
-.rte-heading:hover .f-big, .rte-heading:focus-visible .f-big, .rte-heading.is-on .f-big { transform: none; }
+.rte-heading .f-bar { align-self: end; width: 16px; height: 3px; margin-bottom: var(--space-2xs); border-radius: 2px; background: var(--color-accent-deep); transform: scaleX(0); }
+.rte-heading:is(:hover, :focus-visible, .is-on) .f-icon { transform: scale(1.3) translateY(-2px); }
+.rte-heading:is(:hover, :focus-visible, .is-on) .f-bar { transform: scaleX(1); }
+.rte-heading.is-on .f-bar { background: var(--color-ink); }
 .rte-bold:hover .f-icon, .rte-bold:focus-visible .f-icon { animation: tool-thick 520ms var(--ease-out) both; }
 .rte-bold.is-on .f-icon { scale: 1.15; text-shadow: 0.6px 0 0 currentColor, -0.6px 0 0 currentColor; }
 @keyframes tool-thick { 0% { scale: 1; } 40% { scale: 1.3; text-shadow: 0.6px 0 0 currentColor, -0.6px 0 0 currentColor, 0 0.6px 0 currentColor; } 100% { scale: 1.15; text-shadow: 0.6px 0 0 currentColor, -0.6px 0 0 currentColor, 0 0.6px 0 currentColor; } }
-.rte-tool:is(.rte-insertUnorderedList, .rte-insertOrderedList) { min-width: 38px; }
-.rte-face .f-mini { display: flex; flex-direction: column; justify-content: center; gap: 1px; width: 100%; padding: 0 var(--space-3xs); }
-.f-mini i { display: flex; align-items: center; gap: var(--space-3xs); font-style: normal; font-size: 9px; line-height: 8px; transform: translateX(-140%); transition: transform 300ms var(--ease-spring); }
+.rte-insertUnorderedList .f-icon { font-size: var(--text-md); }
+.rte-insertUnorderedList:hover .f-icon, .rte-insertUnorderedList:focus-visible .f-icon { animation: tool-hop 600ms var(--ease-out); }
+.rte-insertUnorderedList.is-on .f-icon { scale: 1.3; }
+@keyframes tool-hop { 0%, 100% { translate: 0; } 30% { translate: -5px 0; } 60% { translate: 4px 0; } }
+.rte-face .f-mini { display: flex; flex-direction: column; justify-content: center; gap: var(--space-3xs); width: 100%; height: 100%; padding: var(--space-2xs) var(--space-xs); }
+.f-mini i { display: flex; align-items: center; gap: var(--space-3xs); height: 6px; font-style: normal; font-size: 8px; font-weight: 700; line-height: 1; transform: translateX(-160%); transition: transform 300ms var(--ease-spring); }
 .f-mini i::after { content: ""; flex: 1; height: 2px; border-radius: 1px; background: var(--color-muted); }
 .f-mini i:nth-child(2) { transition-delay: 70ms; }
 .f-mini i:nth-child(3) { transition-delay: 140ms; }
-:is(.rte-insertUnorderedList, .rte-insertOrderedList):is(:hover, :focus-visible, .is-on) .f-icon { opacity: 0; transform: scale(0.4); }
-:is(.rte-insertUnorderedList, .rte-insertOrderedList):is(:hover, :focus-visible, .is-on) .f-mini i { transform: none; }
+.rte-insertOrderedList:is(:hover, :focus-visible, .is-on) .f-icon { opacity: 0; transform: scale(0.4); }
+.rte-insertOrderedList:is(:hover, :focus-visible, .is-on) .f-mini i { transform: none; }
 /* the checklist button shows the same box as a line in the note, and ticks itself on hover */
 .rte-box { position: relative; display: inline-block; width: 16px; height: 16px; vertical-align: middle; border-radius: 5px; background: var(--color-card); box-shadow: inset 0 0 0 1.5px var(--color-muted), 0 2px 0 var(--color-edge); transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
 .rte-box::after { content: ""; position: absolute; left: 5px; top: 2px; width: 4px; height: 8px; border: solid var(--color-accent-ink); border-width: 0 2.5px 2.5px 0; rotate: 45deg; scale: 0; transition: scale var(--dur-short) var(--ease-spring); }

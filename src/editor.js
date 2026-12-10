@@ -17,11 +17,11 @@ const WDEditor = (() => {
     f.setAttribute('aria-hidden', 'true');
     const add = (cls, text) => { const x = document.createElement('span'); x.className = cls; if (text) x.textContent = text; f.appendChild(x); return x; };
     if (t.cmd === 'checklist') add('rte-box');
-    else if (t.cmd === 'heading') { add('f-small', 'H'); add('f-big', 'H'); }
-    else if (t.cmd === 'insertUnorderedList' || t.cmd === 'insertOrderedList') {
+    else if (t.cmd === 'heading') { add('f-icon', 'H'); add('f-bar'); }
+    else if (t.cmd === 'insertOrderedList') {
       add('f-icon', t.text);
       const mini = add('f-mini');
-      for (const m of (t.cmd === 'insertOrderedList' ? ['1', '2', '3'] : ['–', '–', '–'])) { const i = document.createElement('i'); i.textContent = m; mini.appendChild(i); }
+      for (const m of ['1', '2', '3']) { const i = document.createElement('i'); i.textContent = m; mini.appendChild(i); }
     } else add('f-icon', t.text);
     return f;
   }
