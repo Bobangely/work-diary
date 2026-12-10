@@ -125,8 +125,6 @@ const WDDom = (() => {
       const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
       card.style.setProperty('--ry', (px * max).toFixed(2) + 'deg');
       card.style.setProperty('--rx', (-py * max).toFixed(2) + 'deg');
-      card.style.setProperty('--gx', ((px + 0.5) * 100).toFixed(0) + '%');
-      card.style.setProperty('--gy', ((py + 0.5) * 100).toFixed(0) + '%');
     });
     container.addEventListener('pointerout', (e) => {
       const card = e.target.closest && e.target.closest(selector);

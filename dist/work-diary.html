@@ -1130,7 +1130,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 .group-row.is-done { --tape: color-mix(in oklab, var(--color-mint) 55%, var(--color-card)); }
 
 /* ---------- S1: the week's numbers on a receipt with a torn foot */
-.receipt { position: relative; width: 360px; padding: var(--space-sm) var(--space-md) var(--space-md); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-md); background: var(--grain), var(--color-card); color: var(--color-ink); font-size: var(--text-md); font-weight: 600; rotate: 1.5deg; transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform var(--dur-short) var(--ease-out), rotate var(--dur-long) var(--ease-spring), translate var(--dur-long) var(--ease-spring), scale var(--dur-long) var(--ease-spring); filter: drop-shadow(0 6px 0 var(--shade-15)); clip-path: polygon(0 0, 100% 0, 100% 95%, 95% 100%, 90% 95%, 85% 100%, 80% 95%, 75% 100%, 70% 95%, 65% 100%, 60% 95%, 55% 100%, 50% 95%, 45% 100%, 40% 95%, 35% 100%, 30% 95%, 25% 100%, 20% 95%, 15% 100%, 10% 95%, 5% 100%, 0 95%); }
+.receipt { position: relative; width: 360px; padding: var(--space-sm) var(--space-md) var(--space-md); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-md); background: var(--grain), var(--color-card); color: var(--color-ink); font-size: var(--text-md); font-weight: 600; rotate: 1.5deg; transform-origin: 50% 0; transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotateZ(var(--sway, 0deg)); transition: transform var(--dur-long) var(--ease-spring), rotate var(--dur-long) var(--ease-spring), translate var(--dur-long) var(--ease-spring), scale var(--dur-long) var(--ease-spring); filter: drop-shadow(0 6px 0 var(--shade-15)); clip-path: polygon(0 0, 100% 0, 100% 95%, 95% 100%, 90% 95%, 85% 100%, 80% 95%, 75% 100%, 70% 95%, 65% 100%, 60% 95%, 55% 100%, 50% 95%, 45% 100%, 40% 95%, 35% 100%, 30% 95%, 25% 100%, 20% 95%, 15% 100%, 10% 95%, 5% 100%, 0 95%); }
 .rc-head, .rc-sub, .rc-foot { grid-column: 1 / -1; }
 .rc-head { text-align: center; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; }
 .rc-sub { text-align: center; color: var(--color-ink-2); font-size: var(--text-sm); margin-bottom: var(--space-2xs); }
@@ -1140,8 +1140,6 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 .rc-line:hover, .rc-line:focus-visible { background: color-mix(in oklab, var(--color-accent) 45%, var(--color-card)); outline: none; }
 .rc-line:hover b, .rc-line:focus-visible b { transform: scale(1.3); color: var(--color-accent-ink); }
 .receipt:hover { rotate: -2deg; translate: 0 -6px; scale: 1.03; }
-.receipt::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), color-mix(in oklab, var(--color-glint) 85%, transparent), transparent 55%); opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }
-.receipt:hover::after { opacity: 0.9; }
 .rc-foot.is-listing { font-weight: 600; font-size: var(--text-sm); text-align: left; color: var(--color-ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .rc-stamp { position: absolute; right: var(--space-sm); top: var(--space-sm); padding: 0 var(--space-xs); border: 2.5px solid var(--color-mint-deep); border-radius: 8px; color: var(--color-mint-deep); font-family: var(--font-display); font-size: var(--text-md); font-weight: 700; pointer-events: none; transform: rotate(-14deg) scale(0); transition: transform 320ms var(--ease-spring); }
 .receipt:hover .rc-stamp { transform: rotate(-14deg) scale(1); animation: stamp-slam 320ms var(--ease-out); }
@@ -3185,8 +3183,6 @@ const WDDom = (() => {
       const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
       card.style.setProperty('--ry', (px * max).toFixed(2) + 'deg');
       card.style.setProperty('--rx', (-py * max).toFixed(2) + 'deg');
-      card.style.setProperty('--gx', ((px + 0.5) * 100).toFixed(0) + '%');
-      card.style.setProperty('--gy', ((py + 0.5) * 100).toFixed(0) + '%');
     });
     container.addEventListener('pointerout', (e) => {
       const card = e.target.closest && e.target.closest(selector);
@@ -4611,8 +4607,19 @@ const WDSummaryView = (() => {
       parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
         h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }))));
     countUp(main);
-    // like the week box: the receipt leans toward the pointer and a gloss follows it
+    // like the week box: the receipt leans toward the pointer, and swings like paper hung at the top when the pointer sweeps across
     WDDom.tilt(main, '.receipt', 12);
+    if (receiptEl && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let settle = null;
+      receiptEl.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const sway = Math.max(-7, Math.min(7, -e.movementX * 0.5));
+        receiptEl.style.setProperty('--sway', sway.toFixed(2) + 'deg');
+        clearTimeout(settle);
+        settle = setTimeout(() => receiptEl.style.setProperty('--sway', '0deg'), 90);
+      });
+      receiptEl.addEventListener('pointerleave', () => { clearTimeout(settle); receiptEl.style.setProperty('--sway', '0deg'); });
+    }
   }
 
   // the print dialog names the PDF after the week, then the tab title goes back

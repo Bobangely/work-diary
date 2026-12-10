@@ -141,8 +141,19 @@ const WDSummaryView = (() => {
       parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
         h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }))));
     countUp(main);
-    // like the week box: the receipt leans toward the pointer and a gloss follows it
+    // like the week box: the receipt leans toward the pointer, and swings like paper hung at the top when the pointer sweeps across
     WDDom.tilt(main, '.receipt', 12);
+    if (receiptEl && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let settle = null;
+      receiptEl.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const sway = Math.max(-7, Math.min(7, -e.movementX * 0.5));
+        receiptEl.style.setProperty('--sway', sway.toFixed(2) + 'deg');
+        clearTimeout(settle);
+        settle = setTimeout(() => receiptEl.style.setProperty('--sway', '0deg'), 90);
+      });
+      receiptEl.addEventListener('pointerleave', () => { clearTimeout(settle); receiptEl.style.setProperty('--sway', '0deg'); });
+    }
   }
 
   // the print dialog names the PDF after the week, then the tab title goes back
