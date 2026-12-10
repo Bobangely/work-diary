@@ -37,6 +37,7 @@ const WDTaskDetail = (() => {
         WDDom.setProgress(cur.progressEl, M.progress(M.findTask(state.data, t.id)));
         if (res.autoStarted) { WDApp.toast('ติ๊กข้อแรกแล้ว เปลี่ยนสถานะเป็น "กำลังทำ"'); renderMeta(M.findTask(state.data, t.id)); }
         if (res.allDone && confirm('ติ๊กครบทุกข้อแล้ว ทำเครื่องหมายว่าเสร็จทั้งงาน?')) {
+          WDDom.celebrate(cur.el);
           WDApp.mutate((d) => M.setStatus(M.findTask(d, t.id), 'done', D.today()));
         }
       },
@@ -72,6 +73,7 @@ const WDTaskDetail = (() => {
     const keepFocus = cur.metaEl.contains(document.activeElement) && document.activeElement.id === 'f-waiting';
     if (keepFocus) return;
     const status = h('select', { id: 'f-status', onchange: (e) => {
+      if (e.target.value === 'done') WDDom.celebrate(cur.el);
       WDApp.mutate((d) => M.updateTask(d, t.id, { status: e.target.value }, today), { fromDetail: true });
       renderMeta(M.findTask(WDApp.state.data, t.id));
       if (e.target.value === 'waiting_backend') setTimeout(() => { const w = document.getElementById('f-waiting'); if (w) w.focus(); }, 0);

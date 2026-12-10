@@ -220,6 +220,71 @@ const WDEditor = (() => {
       emit();
     });
 
+    // C3: ready-made outlines for a day's note, dropped in at the caret
+    if (opts.templates) {
+      const TEMPLATES = [
+        { name: 'Standup', hint: 'เมื่อวาน วันนี้ ติดอะไร', html: '<h3>เมื่อวานทำ</h3><ul><li><br></li></ul><h3>วันนี้จะทำ</h3><ul><li data-check="0"><br></li></ul><h3>ติดอะไร / ต้องถามใคร</h3><ul><li><br></li></ul>' },
+        { name: 'สรุปงาน', hint: 'เสร็จ กำลังทำ ส่งต่อ', html: '<h3>ทำเสร็จ</h3><ul><li data-check="1"><br></li></ul><h3>กำลังทำ</h3><ul><li data-check="0"><br></li></ul><h3>ส่งต่อ / รอคนอื่น</h3><ul><li><br></li></ul>' },
+        { name: 'ประชุม', hint: 'หัวข้อ ข้อสรุป สิ่งที่ต้องทำ', html: '<h3>ประชุมเรื่อง</h3><p><br></p><h3>ข้อสรุป</h3><ul><li><br></li></ul><h3>สิ่งที่ต้องทำ</h3><ul><li data-check="0"><br></li></ul>' },
+        { name: 'แก้บัค', hint: 'อาการ สาเหตุ วิธีแก้', html: '<h3>อาการ</h3><p><br></p><h3>สาเหตุ</h3><p><br></p><h3>วิธีแก้</h3><ul><li data-check="0"><br></li></ul>' },
+      ];
+      const menu = document.createElement('div');
+      menu.className = 'tpl-menu';
+      menu.hidden = true;
+      menu.setAttribute('role', 'menu');
+      const tbtn = document.createElement('button');
+      tbtn.type = 'button';
+      tbtn.className = 'rte-tool rte-tpl';
+      tbtn.textContent = 'แม่แบบ';
+      tbtn.setAttribute('aria-haspopup', 'menu');
+      tbtn.setAttribute('aria-expanded', 'false');
+      let caret = null;
+      const close = () => { menu.hidden = true; tbtn.setAttribute('aria-expanded', 'false'); };
+      tbtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const sel = window.getSelection();
+        caret = sel.rangeCount && el.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+      });
+      tbtn.addEventListener('click', () => {
+        menu.hidden = !menu.hidden;
+        tbtn.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+        if (!menu.hidden) menu.querySelector('button').focus();
+      });
+      for (const t of TEMPLATES) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'tpl-item';
+        item.setAttribute('role', 'menuitem');
+        const n = document.createElement('b'); n.textContent = t.name;
+        const d = document.createElement('span'); d.textContent = t.hint;
+        item.append(n, d);
+        item.addEventListener('mousedown', (e) => e.preventDefault());
+        item.addEventListener('click', () => {
+          el.focus();
+          const sel = window.getSelection();
+          if (caret) { sel.removeAllRanges(); sel.addRange(caret); }
+          else { const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); sel.removeAllRanges(); sel.addRange(r); }
+          if (S.isEmptyHtml(el.innerHTML)) el.innerHTML = '';
+          document.execCommand('insertHTML', false, t.html);
+          emit();
+          close();
+          wrap.classList.remove('is-templated'); void wrap.offsetWidth; wrap.classList.add('is-templated');
+        });
+        menu.appendChild(item);
+      }
+      menu.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { close(); tbtn.focus(); }
+        const items = [...menu.querySelectorAll('button')], i = items.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      });
+      document.addEventListener('mousedown', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== tbtn) close(); });
+      const holder = document.createElement('span');
+      holder.className = 'tpl-holder';
+      holder.append(tbtn, menu);
+      bar.appendChild(holder);
+    }
+
     wrap.appendChild(bar);
     wrap.appendChild(el);
     container.appendChild(wrap);

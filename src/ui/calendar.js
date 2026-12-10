@@ -4,6 +4,7 @@ const WDCalendarView = (() => {
   const D = WDDates, M = WDModel;
   let layout = null, calEl = null, dayEl = null, upcomingEl = null, weekEl = null, turn = null;
   const THAI_DAY = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+  let bannerEl = null, droppedOn = null;
   let lastSel = null, refreshTimer = null, monthKey = null, monthData = null, upKey = null, upData = null;
 
   function render(main, opts) {
@@ -13,13 +14,15 @@ const WDCalendarView = (() => {
       dayEl = h('section', { class: 'sheet day', 'aria-live': 'off' });
       weekEl = h('section', { class: 'weekbox', 'aria-label': 'กล่องสัปดาห์' });
       layout = h('div', { class: 'cal-layout' }, h('div', { class: 'cal-col' }, weekEl, calEl, upcomingEl), dayEl);
-      clear(main).appendChild(layout);
+      bannerEl = h('div', { class: 'monday-slot' });
+      clear(main).append(bannerEl, layout);
+      WDDom.tilt(weekEl, '.pod, .pod-label');
       monthKey = upKey = null;
     }
     // a keystroke in a note only needs the diary; the week box and the month catch up when typing pauses
     clearTimeout(refreshTimer);
     if (opts.fromEditor) refreshTimer = setTimeout(() => { if (layout && layout.isConnected) { renderWeek(); renderMonth(); } }, 600);
-    else { renderWeek(); renderMonth(); renderUpcoming(); }
+    else { renderWeek(); renderMonth(); renderUpcoming(); renderMonday(); }
     WDDayPanel.render(dayEl, opts);
   }
 
@@ -64,12 +67,24 @@ const WDCalendarView = (() => {
       return h('button', {
         type: 'button',
         class: ['cal-cell', out && 'is-out', D.isWeekend(iso) && 'is-weekend', hol && 'is-holiday',
-          iso === today && 'is-today', entry && 'has-entry'].filter(Boolean).join(' '),
+          iso === today && 'is-today', entry && 'has-entry', iso === droppedOn && 'is-dropped'].filter(Boolean).join(' '),
         'aria-pressed': iso === state.selectedDate ? 'true' : 'false',
         dataset: { iso },
         style: '--i:' + Math.floor(i / 7) + ';--c:' + (i % 7) + ';--sx:' + (((i * 37) % 9) - 4) * 4 + 'px;--sy:' + (((i * 53) % 7) - 3) * 5 + 'px;--sr:' + (((i * 29) % 11) - 5) * 1.6 + 'deg',
         'aria-label': label,
         onclick: () => { WDApp.setSelected(iso); WDApp.render(); },
+        ondragover: (e) => { if (e.dataTransfer.types.includes('text/x-wd-task')) { e.preventDefault(); e.currentTarget.classList.add('is-drop'); } },
+        ondragleave: (e) => e.currentTarget.classList.remove('is-drop'),
+        ondrop: (e) => {
+          const id = e.dataTransfer.getData('text/x-wd-task');
+          e.currentTarget.classList.remove('is-drop');
+          if (!id) return;
+          e.preventDefault();
+          const t = M.findTask(state.data, id);
+          droppedOn = iso;
+          WDApp.mutate((d) => M.updateTask(d, id, { dueDate: iso }));
+          WDApp.toast('ตั้งกำหนดส่ง ' + (t ? M.taskLabel(t) : 'งาน') + ' เป็น ' + D.formatThai(iso));
+        },
         onmouseenter: (e) => peek(e.currentTarget, iso, hol),
         onmouseleave: unpeek,
         onfocus: (e) => peek(e.currentTarget, iso, hol),
@@ -87,6 +102,7 @@ const WDCalendarView = (() => {
       h('span', { class: 'legend-item' }, h('span', { class: 'cal-due', text: 'ส่ง 1' }), 'งานครบกำหนด'),
       h('span', { class: 'legend-item' }, h('span', { class: 'cal-due is-overdue', text: 'ส่ง 1' }), 'เลยกำหนดแล้ว'));
     const gridEl = h('div', { class: 'cal-grid' }, cells);
+    droppedOn = null;
     peekEl = h('div', { class: 'peek', 'aria-hidden': 'true', hidden: true });
     fill(calEl, head, weekHead, h('div', { class: 'cal-grid-wrap' }, gridEl, peekEl), legend);
     if (turn) { calEl.dataset.turn = turn; WDDom.replay(calEl, 'is-turning'); turn = null; }
@@ -190,7 +206,9 @@ const WDCalendarView = (() => {
     fill(weekEl,
       h('div', { class: 'weekbox-head' },
         h('div', {},
-          h('h2', { class: 'weekbox-title' }, 'กล่องสัปดาห์ ', h('span', { class: 'num muted', text: D.formatThaiRange(start, end) })),
+          h('div', { class: 'weekbox-titlerow' },
+            h('h2', { class: 'weekbox-title' }, 'กล่องสัปดาห์ ', h('span', { class: 'num muted', text: D.formatThaiRange(start, end) })),
+            streakBadge()),
           h('p', { class: 'pill-legend' },
             h('span', {}, h('i', { class: 'pill pill-note', 'aria-hidden': 'true' }), 'จดบันทึก (1 เม็ดต่อช่วง)'),
             h('span', {}, h('i', { class: 'pill pill-task', 'aria-hidden': 'true' }), 'ได้รับงาน'),
@@ -203,6 +221,59 @@ const WDCalendarView = (() => {
     lastSel = sel;
   }
 
+  // C1: working days in a row with something written; the flame grows with the run
+  let lastStreak = null;
+  function streakBadge() {
+    const { state } = WDApp;
+    const custom = state.data.settings.customHolidays;
+    const workday = (iso) => !D.isWeekend(iso) && !WDHolidays.forRange(iso, iso, custom)[iso];
+    const n = M.streak(state.data, D.today(), workday);
+    const grew = lastStreak !== null && n > lastStreak;
+    lastStreak = n;
+    const size = Math.min(1 + n * 0.04, 1.6);
+    return h('span', { class: 'streak' + (n ? '' : ' is-zero') + (grew ? ' is-growing' : ''), title: 'จดบันทึกต่อเนื่องกี่วันทำงาน (ไม่นับวันหยุด)', style: '--flame:' + size.toFixed(2) },
+      h('span', { class: 'streak-flame', 'aria-hidden': 'true', html: FLAME }),
+      h('span', { class: 'num streak-n', text: String(n) }),
+      h('span', { class: 'streak-label', text: n ? 'วันจดต่อเนื่อง' : 'เริ่มจดวันนี้' }));
+  }
+
+  // C2: on Monday, last week's summary is ready; one bar offers to copy it, until it is put away for the day
+  function renderMonday() {
+    if (!bannerEl) return;
+    const today = D.today();
+    const isMonday = D.parseISO(today).getDay() === 1;
+    let dismissed = null;
+    try { dismissed = localStorage.getItem('wd-monday-dismiss'); } catch (e) { /* not remembered */ }
+    if (!isMonday || dismissed === today) { if (bannerEl.firstChild) fill(bannerEl); return; }
+    if (bannerEl.firstChild) return;
+    const lastWeek = D.weekStart(D.addDays(today, -7));
+    const sum = WDSummary.buildWeek(WDApp.state.data, lastWeek);
+    const put = () => { try { localStorage.setItem('wd-monday-dismiss', today); } catch (e) { /* not remembered */ } bannerEl.classList.add('is-leaving'); setTimeout(() => { fill(bannerEl); bannerEl.classList.remove('is-leaving'); }, 260); };
+    fill(bannerEl, h('div', { class: 'monday', role: 'status' },
+      h('span', { class: 'monday-icon', 'aria-hidden': 'true', html: BELL }),
+      h('span', { class: 'monday-text' }, h('b', { text: 'วันจันทร์แล้ว' }), ' สรุปสัปดาห์ที่แล้ว (' + D.formatThaiRange(sum.start, sum.end) + ') พร้อมส่งพี่เลี้ยง'),
+      h('button', { type: 'button', class: 'btn btn-primary btn-small', text: 'คัดลอกสรุป', onclick: async (e) => {
+        try { await navigator.clipboard.writeText(WDSummary.toText(sum)); WDApp.toast('คัดลอกสรุปแล้ว วางในแชตได้เลย'); } catch (err) { WDApp.toast('คัดลอกไม่ได้ ลองเปิดหน้าสรุปแทน'); }
+        WDDom.celebrate(e.currentTarget, 'คัดลอกแล้ว');
+      } }),
+      h('button', { type: 'button', class: 'btn btn-small', text: 'เปิดดู', onclick: () => { WDApp.state.summaryWeek = lastWeek; WDApp.setTab('summary'); } }),
+      h('button', { type: 'button', class: 'close-btn monday-close', 'aria-label': 'ซ่อนจนถึงวันจันทร์หน้า', onclick: put,
+        html: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>' })));
+  }
+
+  // lucide flame, bell, star (ISC licence)
+  const FLAME = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+  const BELL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>';
+  const STAR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>';
+
+  // A3: any task row can be dragged; the drop lands on a calendar day
+  function dragTask(e, id) {
+    e.dataTransfer.setData('text/x-wd-task', id);
+    e.dataTransfer.effectAllowed = 'move';
+    document.body.classList.add('is-dragging-task');
+    e.target.addEventListener('dragend', () => document.body.classList.remove('is-dragging-task'), { once: true });
+  }
+
   function renderUpcoming() {
     const { state } = WDApp;
     const key = (state.rev || 0) + '|' + D.today();
@@ -212,21 +283,23 @@ const WDCalendarView = (() => {
     const horizon = D.addDays(today, 7);
     const list = state.data.tasks
       .filter((t) => t.status !== 'done' && t.dueDate && t.dueDate <= horizon)
-      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      .sort((a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0) || a.dueDate.localeCompare(b.dueDate));
     const rows = list.map((t) => {
       const l = M.lateness(t, today);
       const left = D.diffDays(today, t.dueDate);
       const when = l ? WDDom.latenessBadge(l) : h('span', { class: 'muted', text: left === 0 ? 'ส่งวันนี้' : 'อีก ' + left + ' วัน' });
       return h('li', {},
-        h('button', { type: 'button', class: 'link-row', onclick: () => WDApp.openTask(t.id) },
+        h('button', { type: 'button', class: 'link-row', draggable: 'true', title: 'ลากไปวางบนวันในปฏิทินเพื่อเปลี่ยนวันส่ง',
+          ondragstart: (e) => WDCalendarView.dragTask(e, t.id), onclick: () => WDApp.openTask(t.id) },
+          t.starred ? h('span', { class: 'star-mark', 'aria-label': 'ปักดาว', html: STAR }) : null,
           h('span', { class: 'row-title', text: M.taskLabel(t) }),
           h('span', { class: 'num muted', text: D.formatThai(t.dueDate) }), when));
     });
     fill(upcomingEl, 
       h('div', { class: 'sheet-head' }, h('h2', { text: 'ใกล้กำหนดส่ง' }), h('span', { class: 'muted small', text: 'ภายใน 7 วัน' })),
       rows.length ? h('ul', { class: 'plain-list' }, rows)
-        : h('p', { class: 'empty', text: 'ไม่มีงานที่ต้องส่งใน 7 วันนี้' }));
+        : WDDom.paperWord('ว่าง', 'ไม่มีงานที่ต้องส่งใน 7 วันนี้'));
   }
 
-  return { render };
+  return { render, dragTask, STAR };
 })();

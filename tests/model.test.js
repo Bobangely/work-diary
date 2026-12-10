@@ -196,3 +196,29 @@ test('dateIndex groups tasks by received and due date in one pass, and digests r
   assert.deepEqual(M.daySnapshot(d, '2026-12-03', idx), M.daySnapshot(d, '2026-12-03'));
   assert.equal(M.hasEntry(d, '2026-12-01', idx), true);
 });
+
+test('streak counts working days in a row with a diary note, ending today or the last working day', () => {
+  const d = M.emptyData();
+  const note = (iso) => { M.ensureDay(d, iso).morning.notesHtml = '<p>x</p>'; };
+  const workday = (iso) => { const g = new Date(iso + 'T00:00:00').getDay(); return g !== 0 && g !== 6 && iso !== '2026-12-07'; };
+  // Wed 9, Tue 8 noted; Mon 7 is a holiday; Fri 4 noted; Thu 3 empty
+  note('2026-12-09'); note('2026-12-08'); note('2026-12-04');
+  assert.equal(M.streak(d, '2026-12-09', workday), 3);
+  // Thu 10 not written yet: the streak still stands until the day is over
+  assert.equal(M.streak(d, '2026-12-10', workday), 3);
+  // a weekend today does not break it either
+  note('2026-12-10'); note('2026-12-11');
+  assert.equal(M.streak(d, '2026-12-13', workday), 5);
+  assert.equal(M.streak(M.emptyData(), '2026-12-09', workday), 0);
+});
+
+test('sortTasks puts starred tasks first, then by due date (no due date last)', () => {
+  const d = M.emptyData();
+  const a = M.createTask(d, { title: 'A', receivedDate: '2026-12-01', receivedSlot: 'morning', dueDate: '2026-12-20' });
+  const b = M.createTask(d, { title: 'B', receivedDate: '2026-12-01', receivedSlot: 'morning', dueDate: '2026-12-05' });
+  const c = M.createTask(d, { title: 'C', receivedDate: '2026-12-01', receivedSlot: 'morning' });
+  M.updateTask(d, c.id, { starred: true });
+  assert.deepEqual(M.sortTasks(d.tasks).map((t) => t.title), ['C', 'B', 'A']);
+  assert.equal(M.normalizeData({ tasks: [{ id: 'x', title: 'X', receivedDate: '2026-12-01', receivedSlot: 'morning', starred: 'yes' }] }).tasks[0].starred, true);
+  assert.equal(M.normalizeData({ tasks: [{ id: 'y', title: 'Y', receivedDate: '2026-12-01', receivedSlot: 'morning' }] }).tasks[0].starred, false);
+});

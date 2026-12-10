@@ -77,5 +77,60 @@ const WDDom = (() => {
     clearTimeout(el['_t_' + cls]);
     el['_t_' + cls] = setTimeout(() => el.classList.remove(cls), ms);
   }
-  return { h, append, clear, fill, datalist, progressBar, setProgress, latenessBadge, statusTag, replay };
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // A2: a task is done. A stamp lands on it and capsule pills burst out from its middle, then clear away.
+  function celebrate(anchor, label = 'เสร็จแล้ว') {
+    if (!anchor || !anchor.isConnected) return;
+    const r = anchor.getBoundingClientRect();
+    const x = r.left + window.scrollX + r.width / 2, y = r.top + window.scrollY + r.height / 2;
+    const layer = h('div', { class: 'party', 'aria-hidden': 'true', style: 'left:' + x + 'px;top:' + y + 'px' });
+    const stamp = h('span', { class: 'party-stamp', text: label });
+    layer.appendChild(stamp);
+    document.body.appendChild(layer);
+    if (calm()) { setTimeout(() => layer.remove(), 900); return; }
+    const kinds = ['pill-note', 'pill-task', 'pill-due', 'pill-mint'];
+    for (let i = 0; i < 18; i++) {
+      const p = h('i', { class: 'pill party-pill ' + kinds[i % 4] });
+      layer.appendChild(p);
+      const a = (i / 18) * Math.PI * 2 + Math.random() * 0.4, d = 60 + Math.random() * 70;
+      p.animate([
+        { opacity: 1, transform: 'translate(-50%, -50%) rotate(0deg) scale(0.6)' },
+        { opacity: 1, transform: 'translate(calc(-50% + ' + Math.cos(a) * d * 0.7 + 'px), calc(-50% + ' + Math.sin(a) * d * 0.7 + 'px)) rotate(' + (a * 90) + 'deg) scale(1)', offset: 0.6 },
+        { opacity: 0, transform: 'translate(calc(-50% + ' + Math.cos(a) * d + 'px), calc(-50% + ' + (Math.sin(a) * d + 30) + 'px)) rotate(' + (a * 180) + 'deg) scale(0.9)' },
+      ], { duration: 900 + Math.random() * 250, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+    }
+    setTimeout(() => layer.remove(), 1400);
+  }
+
+  // B2: an empty place says so in cut-paper letters that bounce when pointed at
+  function paperWord(word, line, action) {
+    const colors = ['is-pear', 'is-sky', 'is-coral', 'is-mint'];
+    const parts = Array.from(word.match(/[\u0E00-\u0E7F][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*|./g) || []);
+    return h('div', { class: 'paper-empty' },
+      h('div', { class: 'paper-word', 'aria-label': word }, parts.map((ch, i) => h('span', { class: colors[i % 4], style: '--n:' + i, 'aria-hidden': 'true', text: ch }))),
+      line ? h('p', { class: 'paper-line', text: line }) : null,
+      action || null);
+  }
+
+  // A1: cards lean a little toward the pointer; off under reduced motion and on touch
+  function tilt(container, selector, max = 7) {
+    if (!container || container._tilt) return;
+    container._tilt = true;
+    container.addEventListener('pointermove', (e) => {
+      if (calm() || e.pointerType === 'touch') return;
+      const card = e.target.closest && e.target.closest(selector);
+      if (!card || !container.contains(card)) return;
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty('--ry', (px * max).toFixed(2) + 'deg');
+      card.style.setProperty('--rx', (-py * max).toFixed(2) + 'deg');
+    });
+    container.addEventListener('pointerout', (e) => {
+      const card = e.target.closest && e.target.closest(selector);
+      if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
+    });
+  }
+
+  return { h, append, clear, fill, datalist, progressBar, setProgress, latenessBadge, statusTag, replay, celebrate, paperWord, tilt };
 })();

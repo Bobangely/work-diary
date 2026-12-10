@@ -53,6 +53,7 @@ const WDDayPanel = (() => {
     const editor = WDEditor.create(notesHost, {
       html: M.getDay(state.data, date)[slot].notesHtml,
       label: 'จดบันทึก' + M.SLOT_LABEL[slot],
+      templates: true,
       placeholder: 'พิมพ์ได้เลย เช่น - แก้บั๊กหน้า login',
       onChange: (html) => WDApp.mutate((d) => { M.ensureDay(d, date)[slot].notesHtml = html; }, { fromEditor: true }),
     });
@@ -132,6 +133,7 @@ const WDDayPanel = (() => {
     const done = t.status === 'done';
     const markDone = () => {
       delete prompts[t.id];
+      WDDom.celebrate(card);
       WDApp.mutate((d) => M.setStatus(M.findTask(d, t.id), 'done', date));
       WDApp.toast('บันทึกว่างานเสร็จแล้ว');
     };
@@ -141,7 +143,8 @@ const WDDayPanel = (() => {
       h('button', { type: 'button', class: 'btn btn-quiet', text: 'ยังก่อน', onclick: () => { delete prompts[t.id]; WDApp.render(); } })) : null;
     const card = h('article', { class: 'linked-task' + (done ? ' is-done' : '') + (received ? ' is-received' : '') },
       h('div', { class: 'linked-head' },
-        h('button', { type: 'button', class: 'link-title', text: M.taskLabel(t), onclick: () => WDApp.openTask(t.id) }),
+        h('button', { type: 'button', class: 'link-title', text: M.taskLabel(t), draggable: 'true', title: 'ลากไปวางบนวันในปฏิทินเพื่อเปลี่ยนวันส่ง',
+          ondragstart: (e) => WDCalendarView.dragTask(e, t.id), onclick: () => WDApp.openTask(t.id) }),
         WDDom.statusTag(t.status),
         t.dueDate ? h('span', { class: 'muted small num', text: 'ส่ง ' + D.formatThai(t.dueDate) }) : null,
         received ? null : h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'เอางาน ' + M.taskLabel(t) + ' ออกจากวันนี้', text: '×',

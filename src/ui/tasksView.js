@@ -38,8 +38,7 @@ const WDTasksView = (() => {
     const q = state.taskQuery || '';
     const found = state.data.tasks.filter((t) => WDSearch.taskMatches(t, q));
     const counts = Object.fromEntries(FILTERS.map((f) => [f.id, found.filter(f.test).length]));
-    const tasks = found.filter(filter.test)
-      .sort((a, b) => (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99') || a.receivedDate.localeCompare(b.receivedDate));
+    const tasks = M.sortTasks(found.filter(filter.test));
 
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'กรองตามสถานะ' },
       FILTERS.map((f) => h('button', {
@@ -58,8 +57,7 @@ const WDTasksView = (() => {
 
     const head = h('div', { class: 'sheet-head tasks-head' }, h('h2', { text: 'ตารางงาน' }), searchBox(), addBtn);
     if (!state.data.tasks.length) {
-      fill(tableEl, head, h('div', { class: 'empty-state' },
-        h('p', { text: 'ยังไม่มีงานในตาราง กด "+ เพิ่มงาน" เพื่อกรอกงานที่ได้รับมอบหมาย หรือเพิ่มจากหน้าปฏิทินในช่อง "ได้รับงาน"' })));
+      fill(tableEl, head, WDDom.paperWord('ว่าง', 'ยังไม่มีงานในตาราง กด "+ เพิ่มงาน" หรือเพิ่มจากหน้าปฏิทินในช่อง "ได้รับงาน"'));
       return;
     }
     const stamped = justDone;
@@ -80,9 +78,8 @@ const WDTasksView = (() => {
         h('thead', {}, h('tr', {}, [['ชื่องาน', 'col-title'], ['เช็กลิสต์', 'col-subs'], ['ผู้มอบหมาย', 'col-who'], ['วันที่', 'col-dates'], ['สถานะ', 'col-status'], ['ผลลัพธ์', 'col-result'], ['', 'col-del']]
           .map(([x, c]) => h('th', { scope: 'col', class: c, text: x })))),
         h('tbody', {}, rows)))
-      : h('div', { class: 'empty empty-search' }, q
-        ? h('p', {}, 'ไม่พบงานที่มีคำว่า ', h('mark', { text: q }), filter.id === 'all' ? '' : ' ในสถานะ "' + filter.label + '"')
-        : h('p', { text: 'ไม่มีงานในสถานะ "' + filter.label + '"' }));
+      : q ? WDDom.paperWord('ไม่เจอ', 'ไม่พบงานที่มีคำว่า "' + q + '"' + (filter.id === 'all' ? '' : ' ในสถานะ "' + filter.label + '"'))
+        : WDDom.paperWord('ว่าง', 'ไม่มีงานในสถานะ "' + filter.label + '"');
     const left = tasks.length - limit;
     const more = left > 0 ? h('button', { type: 'button', class: 'btn show-more', onclick: () => {
       state.taskLimit = limit + PAGE;
@@ -115,7 +112,7 @@ const WDTasksView = (() => {
         onclick: (e) => e.stopPropagation(),
         onchange: (e) => {
           const status = e.target.value;
-          if (status === 'done') justDone = t.id;
+          if (status === 'done') { justDone = t.id; WDDom.celebrate(e.target.closest('tr')); }
           WDApp.mutate((d) => M.updateTask(d, t.id, { status }, D.today()));
           if (status === 'waiting_backend') {
             state.openTaskId = t.id; WDApp.render();
@@ -129,11 +126,22 @@ const WDTasksView = (() => {
         tabindex: '0',
         'aria-selected': t.id === state.openTaskId ? 'true' : 'false',
         'aria-expanded': t.id === state.openTaskId ? 'true' : 'false',
+        dataset: { id: t.id },
+        draggable: 'true',
+        ondragstart: (e) => { if (e.target.closest('select, button, input')) { e.preventDefault(); return; } WDCalendarView.dragTask(e, t.id); },
         onclick: () => toggleOpen(t.id),
         onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) toggleOpen(t.id); },
       },
       // one cell for the task (app over title), one for its dates, so the table fits its card
       h('td', { class: 'col-title' },
+        h('button', { type: 'button', class: 'star-btn' + (t.starred ? ' is-on' : ''), 'aria-pressed': t.starred ? 'true' : 'false',
+          'aria-label': (t.starred ? 'เอาดาวออกจาก ' : 'ปักดาว ') + M.taskLabel(t), title: t.starred ? 'เอาดาวออก' : 'ปักดาว ให้ขึ้นบนสุด',
+          html: WDCalendarView.STAR, onclick: (e) => {
+            e.stopPropagation();
+            const on = !t.starred;
+            WDApp.mutate((d) => M.updateTask(d, t.id, { starred: on }));
+            if (on) { const b = tableEl.querySelector('.task-row[data-id="' + t.id + '"] .star-btn'); if (b) WDDom.replay(b, 'is-popping', 600); }
+          } }),
         h('span', { class: 'row-title block' }, highlight(M.taskLabel(t) || '(ยังไม่มีชื่องาน)', WDApp.state.taskQuery)),
         t.status === 'waiting_backend' && t.waitingOn ? h('span', { class: 'muted small block', text: 'รอ: ' + t.waitingOn }) : null),
       h('td', { class: 'col-subs' }, WDDom.progressBar(p.done, p.total)),

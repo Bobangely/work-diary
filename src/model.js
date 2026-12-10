@@ -49,6 +49,7 @@ const WDModel = (() => {
       status,
       waitingOn: t.waitingOn || '',
       completedDate: status === 'done' ? (t.completedDate || receivedDate) : null,
+      starred: !!t.starred,
       subtasks: [],
       statusHistory: Array.isArray(t.statusHistory) && t.statusHistory.length
         ? t.statusHistory.filter((h) => h && STATUSES.includes(h.status) && h.date)
@@ -262,6 +263,25 @@ const WDModel = (() => {
     if (SLOTS.some((s) => slotHasContent(day[s]))) return true;
     return receivedAt(data, iso, idx).length > 0;
   }
+  // working days in a row with something written in the diary. Today counts if written; if not yet, the run still
+  // stands from the last working day. Days that are not working days (weekends, holidays) neither count nor break it.
+  function streak(data, today, isWorkday) {
+    const written = (iso) => SLOTS.some((s) => slotHasContent(getDay(data, iso)[s]));
+    let iso = today, n = 0, first = true;
+    for (let guard = 0; guard < 800; guard++, iso = D.addDays(iso, -1)) {
+      if (!isWorkday(iso)) continue;
+      if (written(iso)) { n++; first = false; continue; }
+      if (first && iso === today) { first = false; continue; }
+      break;
+    }
+    return n;
+  }
+  // starred first, then by due date (no due date last), then by received date
+  function sortTasks(tasks) {
+    return tasks.slice().sort((a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0)
+      || (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99')
+      || a.receivedDate.localeCompare(b.receivedDate));
+  }
   function distinctValues(data, key) {
     const set = new Set();
     for (const t of data.tasks) if (t[key] && String(t[key]).trim()) set.add(String(t[key]).trim());
@@ -286,7 +306,7 @@ const WDModel = (() => {
     STATUSES, STATUS_LABEL, SLOTS, SLOT_LABEL, newId, emptyData, normalizeData, parseData, findTask,
     createTask, updateTask, setStatus, statusAsOf, lateness,
     checklist, setDetail, deleteTask,
-    getDay, ensureDay, receivedOn, linkTask, unlinkTask, linkedTasks, dueOn, hasEntry, daySnapshot, dayDigest, dateIndex, slotHasContent,
+    getDay, ensureDay, receivedOn, linkTask, unlinkTask, linkedTasks, dueOn, hasEntry, daySnapshot, dayDigest, dateIndex, streak, sortTasks, slotHasContent,
     distinctValues, taskLabel, progress, daysLinking,
   };
 })();
