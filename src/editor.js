@@ -263,7 +263,8 @@ const WDEditor = (() => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'rte-tool rte-' + t.cmd;
-      b.textContent = t.text;
+      if (t.cmd === 'checklist') { const box = document.createElement('span'); box.className = 'rte-box'; b.appendChild(box); }
+      else b.textContent = t.text;
       b.setAttribute('aria-label', t.label + ' (' + t.hint + ')');
       const tip = document.createElement('span');
       tip.className = 'rte-tip';
