@@ -310,6 +310,8 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .rte { position: relative; }
 .rte-bar { display: flex; gap: var(--space-2xs); margin-bottom: var(--space-xs); opacity: 0.6; transition: opacity var(--dur-short) var(--ease-out); }
 .rte.is-focused .rte-bar, .rte:hover .rte-bar { opacity: 1; }
+/* with the template menu open, the bar lifts above the cards that follow so the menu is never under them */
+.rte-bar:has(.tpl-menu:not([hidden])) { position: relative; z-index: var(--z-dropdown); opacity: 1; }
 .rte-tool { min-width: 32px; height: 32px; border: 0; border-radius: 9px; background: var(--color-card); color: var(--color-ink); cursor: pointer; font-size: var(--text-sm); font-weight: 700; box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge); margin-bottom: var(--space-2xs); transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap); }
 .rte-tool:hover { translate: 0 -1px; box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge); }
 .rte-tool:active { translate: 0 3px; box-shadow: inset 0 0 0 1px var(--color-rule), 0 0 0 var(--color-edge); background: var(--color-accent); }
@@ -775,6 +777,21 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 .tpl-item b { font-family: var(--font-display); font-weight: 500; }
 .tpl-item span { font-size: var(--text-xs); color: var(--color-ink-2); }
 .tpl-item:hover, .tpl-item:focus-visible { background: var(--color-paper-3); translate: 3px 0; }
+/* hovering a template shows a tilted card with its outline: bars for headings, - for list lines, boxes for checklist lines */
+.tpl-item { position: relative; }
+.tpl-item .tpl-peek { position: absolute; top: 0; left: calc(100% + var(--space-sm)); z-index: 1; display: flex; flex-direction: column; gap: var(--space-2xs); width: 128px; padding: var(--space-sm); border-radius: 12px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); transform: rotate(-2deg) scale(0); transform-origin: left top; pointer-events: none; transition: transform var(--dur-short) var(--ease-spring); }
+.tpl-menu.is-left .tpl-peek { left: auto; right: calc(100% + var(--space-sm)); transform: rotate(2deg) scale(0); transform-origin: right top; }
+:is(.tpl-item:hover, .tpl-menu:not(:hover) .tpl-item:focus-visible) .tpl-peek { transform: rotate(-2deg); }
+.tpl-menu.is-left :is(.tpl-item:hover, .tpl-menu:not(:hover) .tpl-item:focus-visible) .tpl-peek { transform: rotate(2deg); }
+.tpl-peek i { font-style: normal; }
+.tpl-peek .pk-row { display: flex; align-items: center; gap: var(--space-2xs); height: 8px; transform: translateX(-12px); transition: transform var(--dur-short) var(--ease-spring); }
+:is(.tpl-item:hover, .tpl-menu:not(:hover) .tpl-item:focus-visible) .pk-row { transform: none; }
+.pk-row:nth-child(2) { transition-delay: 40ms; } .pk-row:nth-child(3) { transition-delay: 80ms; } .pk-row:nth-child(4) { transition-delay: 120ms; } .pk-row:nth-child(5) { transition-delay: 160ms; } .pk-row:nth-child(6) { transition-delay: 200ms; }
+.pk-head { width: 55%; height: 6px; border-radius: 3px; background: var(--color-accent-deep); }
+.pk-line { flex: 1; height: 3px; border-radius: 2px; background: var(--color-muted); opacity: 0.6; }
+.pk-dash { font-size: var(--text-xs); line-height: 1; color: var(--color-ink-2); }
+.pk-box { width: 8px; height: 8px; border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--color-muted); }
+.pk-box.is-ticked { background: var(--color-mint); box-shadow: inset 0 0 0 1.5px var(--color-mint-deep); }
 
 /* ---------- C4: star */
 .star-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: 0 var(--space-2xs) 0 calc(-1 * var(--space-2xs)); float: left; border: 0; border-radius: 8px; background: transparent; color: var(--color-rule); cursor: pointer; transition: color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), rotate var(--dur-long) var(--ease-spring), scale var(--dur-short) var(--ease-spring); }

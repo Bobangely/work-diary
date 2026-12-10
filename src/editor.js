@@ -409,6 +409,25 @@ const WDEditor = (() => {
         { name: 'ประชุม', hint: 'หัวข้อ ข้อสรุป สิ่งที่ต้องทำ', html: '<h3>ประชุมเรื่อง</h3><p><br></p><h3>ข้อสรุป</h3><ul><li><br></li></ul><h3>สิ่งที่ต้องทำ</h3><ul><li data-check="0"><br></li></ul>' },
         { name: 'แก้บัค', hint: 'อาการ สาเหตุ วิธีแก้', html: '<h3>อาการ</h3><p><br></p><h3>สาเหตุ</h3><p><br></p><h3>วิธีแก้</h3><ul><li data-check="0"><br></li></ul>' },
       ];
+      // a little outline of the template, shown beside the menu while its item is hovered
+      const peek = (html) => {
+        const card = document.createElement('span');
+        card.className = 'tpl-peek';
+        card.setAttribute('aria-hidden', 'true');
+        const src = document.createElement('div');
+        src.innerHTML = html;
+        for (const blk of src.querySelectorAll('h3, p, li')) {
+          const row = document.createElement('i');
+          row.className = 'pk-row';
+          const part = (cls, text) => { const x = document.createElement('i'); x.className = cls; if (text) x.textContent = text; row.appendChild(x); };
+          if (blk.nodeName === 'H3') part('pk-head');
+          else if (blk.nodeName === 'LI' && blk.hasAttribute('data-check')) { part(blk.getAttribute('data-check') === '1' ? 'pk-box is-ticked' : 'pk-box'); part('pk-line'); }
+          else if (blk.nodeName === 'LI') { part('pk-dash', '-'); part('pk-line'); }
+          else part('pk-line');
+          card.appendChild(row);
+        }
+        return card;
+      };
       const menu = document.createElement('div');
       menu.className = 'tpl-menu';
       menu.hidden = true;
@@ -429,6 +448,8 @@ const WDEditor = (() => {
         caret = sel.rangeCount && el.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
       });
       tbtn.addEventListener('click', () => {
+        // the outline card goes to whichever side of the menu has room
+        menu.classList.toggle('is-left', tbtn.getBoundingClientRect().left + 400 > window.innerWidth);
         menu.hidden = !menu.hidden;
         tbtn.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
         if (!menu.hidden) menu.querySelector('button').focus();
@@ -440,7 +461,7 @@ const WDEditor = (() => {
         item.setAttribute('role', 'menuitem');
         const n = document.createElement('b'); n.textContent = t.name;
         const d = document.createElement('span'); d.textContent = t.hint;
-        item.append(n, d);
+        item.append(n, d, peek(t.html));
         item.addEventListener('mousedown', (e) => e.preventDefault());
         item.addEventListener('click', () => {
           el.focus();
