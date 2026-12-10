@@ -6,7 +6,7 @@ const WDEditor = (() => {
   const TOOLS = [
     { cmd: 'heading', label: 'หัวข้อ', text: 'H', hint: 'พิมพ์ # แล้วเว้นวรรค' },
     { cmd: 'bold', label: 'ตัวหนา', text: 'B', hint: 'Ctrl/⌘ + B' },
-    { cmd: 'insertUnorderedList', label: 'ลิสต์แบบจุด', text: '•', hint: 'พิมพ์ - แล้วเว้นวรรค' },
+    { cmd: 'insertUnorderedList', label: 'ลิสต์แบบจุด', text: '-', hint: 'พิมพ์ - แล้วเว้นวรรค' },
     { cmd: 'insertOrderedList', label: 'ลิสต์แบบตัวเลข', text: '1.', hint: 'พิมพ์ 1. แล้วเว้นวรรค' },
     { cmd: 'checklist', label: 'เช็กลิสต์', text: '☐', hint: 'พิมพ์ [] แล้วเว้นวรรค แล้วคลิกกล่องหน้าบรรทัดเพื่อติ๊ก' },
   ];
@@ -15,7 +15,7 @@ const WDEditor = (() => {
     const t = (line || '').trim().replace(/^[•\-*]\s*|^\d+\.\s*/, '').slice(0, 42) || 'ตัวอย่างข้อความ';
     const el = document.createElement('span');
     el.className = 'rte-tip-sample is-' + cmd;
-    el.textContent = cmd === 'insertUnorderedList' ? '• ' + t : cmd === 'insertOrderedList' ? '1. ' + t : cmd === 'checklist' ? '☐ ' + t : t;
+    el.textContent = cmd === 'insertUnorderedList' ? '– ' + t : cmd === 'insertOrderedList' ? '1. ' + t : cmd === 'checklist' ? '☐ ' + t : t;
     return el;
   }
 
@@ -39,6 +39,165 @@ const WDEditor = (() => {
   }
   function deleteChars(n) {
     for (let i = 0; i < n; i++) document.execCommand('delete', false);
+  }
+
+  // ---- line formatting done by hand: the browser's own list and heading commands
+  // act on whole <br>-joined paragraphs and nest lists inside <p>, so a press could
+  // hit the wrong lines or seem to do nothing. Here every visual line is its own block.
+  const INLINE_BLOCKS = /^(P|DIV|H[1-6])$/;
+  const mark = () => { const m = document.createElement('span'); m.setAttribute('data-wd-mark', ''); return m; };
+
+  // drop two markers at the selection's ends; they ride along as the DOM is rebuilt
+  function markSelection(root) {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || !root.contains(sel.anchorNode)) return null;
+    const r = sel.getRangeAt(0);
+    const a = mark(), b = mark();
+    const end = r.cloneRange(); end.collapse(false); end.insertNode(b);
+    const start = r.cloneRange(); start.collapse(true); start.insertNode(a);
+    return { a, b };
+  }
+  function restoreSelection(m, keepRange) {
+    if (!m) return;
+    const sel = window.getSelection();
+    const r = document.createRange();
+    if (keepRange && m.a !== m.b) { r.setStartAfter(m.a); r.setEndBefore(m.b); } else { r.setStartAfter(m.b); r.collapse(true); }
+    sel.removeAllRanges(); sel.addRange(r);
+    m.a.remove(); m.b.remove();
+  }
+
+  // rebuild the editor so its children are only p, h3, ul and ol, and every <br> starts a new line
+  function normalize(root) {
+    const out = [];
+    let line = null, list = null, opened = 0;
+    const open = (ctx) => {
+      opened++;
+      if (ctx.tag === 'LI') {
+        if (!list || list.nodeName !== ctx.listTag) { list = document.createElement(ctx.listTag); out.push(list); }
+        line = document.createElement('li');
+        if (ctx.check != null) line.setAttribute('data-check', ctx.check);
+        list.appendChild(line);
+      } else {
+        list = null;
+        line = document.createElement(ctx.tag);
+        out.push(line);
+      }
+    };
+    const block = (node, ctx) => {
+      line = null;
+      const n0 = opened;
+      walk(node, ctx);
+      if (opened === n0) open(ctx);
+      line = null;
+    };
+    const walk = (node, ctx) => {
+      for (const c of [...node.childNodes]) {
+        const tag = c.nodeType === 1 ? c.nodeName : '';
+        if (tag === 'BR') { if (!line) open(ctx); line = null; }
+        // a <p></p> with nothing in it takes no room on screen (left behind when a list sat inside a p), so it goes
+        else if (INLINE_BLOCKS.test(tag) && !c.childNodes.length) continue;
+        else if (INLINE_BLOCKS.test(tag)) block(c, ctx.tag === 'LI' ? ctx : { tag: /^H/.test(tag) ? 'H3' : 'P' });
+        else if (tag === 'UL' || tag === 'OL') {
+          line = null; list = null;
+          for (const li of [...c.childNodes]) {
+            if (li.nodeName === 'LI') block(li, { tag: 'LI', listTag: tag, check: li.getAttribute('data-check') });
+            else if (li.nodeType === 1 || li.nodeValue.trim()) block({ childNodes: [li] }, { tag: 'LI', listTag: tag });
+          }
+          line = null; list = null;
+        } else if (c.nodeType === 3 && !line && !c.nodeValue.trim()) continue;
+        else { if (!line) open(ctx); line.appendChild(c); }
+      }
+    };
+    walk(root, { tag: 'P' });
+    root.replaceChildren(...out);
+    // an empty line still needs height
+    for (const b of root.querySelectorAll('p, h3, li')) {
+      if (!b.textContent.length && !b.querySelector('br')) b.appendChild(document.createElement('br'));
+    }
+    mergeLists(root);
+  }
+  function mergeLists(root) {
+    for (const c of [...root.children]) {
+      if ((c.nodeName === 'UL' || c.nodeName === 'OL') && !c.children.length) { c.remove(); continue; }
+      const prev = c.previousElementSibling;
+      if (prev && prev.nodeName === c.nodeName && (c.nodeName === 'UL' || c.nodeName === 'OL')) {
+        prev.append(...c.childNodes);
+        c.remove();
+      }
+    }
+  }
+  function kindOf(b) {
+    if (b.nodeName === 'H3') return 'heading';
+    if (b.nodeName === 'LI') return b.parentNode.nodeName === 'OL' ? 'insertOrderedList' : b.hasAttribute('data-check') ? 'checklist' : 'insertUnorderedList';
+    return 'p';
+  }
+  // every line from the one holding marker a to the one holding marker b
+  function linesBetween(root, m) {
+    const all = [...root.querySelectorAll('p, h3, li')];
+    const at = (node) => all.findIndex((b) => b.contains(node));
+    const i = at(m.a), j = at(m.b);
+    if (i < 0) return [];
+    return all.slice(i, (j < 0 ? i : j) + 1);
+  }
+  // take an li out of its list, splitting the list in two around it
+  function liftOut(li) {
+    const list = li.parentNode;
+    const after = [];
+    for (let n = li.nextSibling; n; n = n.nextSibling) after.push(n);
+    if (after.length) { const tail = document.createElement(list.nodeName); tail.append(...after); list.after(tail); }
+    list.after(li);
+    if (!list.children.length) list.remove();
+  }
+  function convert(b, target) {
+    if (b.nodeName === 'LI') {
+      const listTag = target === 'insertOrderedList' ? 'OL' : 'UL';
+      if ((target === 'insertUnorderedList' || target === 'checklist' || target === 'insertOrderedList') && b.parentNode.nodeName === listTag) {
+        if (target === 'checklist') { if (!b.hasAttribute('data-check')) b.setAttribute('data-check', '0'); } else b.removeAttribute('data-check');
+        return b;
+      }
+      liftOut(b);
+    }
+    let next;
+    if (target === 'heading' || target === 'p') {
+      next = document.createElement(target === 'heading' ? 'h3' : 'p');
+      next.append(...b.childNodes);
+      b.replaceWith(next);
+    } else {
+      const list = document.createElement(target === 'insertOrderedList' ? 'ol' : 'ul');
+      next = document.createElement('li');
+      if (target === 'checklist') next.setAttribute('data-check', '0');
+      next.append(...b.childNodes);
+      list.appendChild(next);
+      b.replaceWith(list);
+    }
+    return next;
+  }
+  // H, -, 1. and ☐ on the selected lines: all already that kind -> back to plain lines
+  function formatLines(root, cmd) {
+    const m = markSelection(root);
+    if (!m) return [];
+    normalize(root);
+    const lines = linesBetween(root, m);
+    const target = lines.length && lines.every((b) => kindOf(b) === cmd) ? 'p' : cmd;
+    const done = lines.map((b) => convert(b, target));
+    // turning "- buy milk" into a list item drops the typed dash
+    if (target !== 'p' && target !== 'heading') done.forEach(stripTyped);
+    mergeLists(root);
+    restoreSelection(m, true);
+    return done;
+  }
+  function stripTyped(li) {
+    const walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+    const first = walker.nextNode();
+    if (first) first.nodeValue = first.nodeValue.replace(/^\s*[-•*]\s+/, '');
+  }
+
+  // one listener for every editor on the page; editors that left the page drop out
+  const editors = new Set();
+  if (typeof document !== 'undefined') {
+    document.addEventListener('selectionchange', () => {
+      for (const e of editors) { if (!e.wrap.isConnected) editors.delete(e); else e.paintState(); }
+    });
   }
 
   function create(container, opts = {}) {
@@ -68,45 +227,36 @@ const WDEditor = (() => {
     };
     el.classList.toggle('is-empty', S.isEmptyHtml(el.innerHTML));
 
-    // the lines (p, h3, li) the selection touches, innermost only; with no selection, the caret's line
-    function selectedLines() {
+    // with the caret somewhere outside the box (or nowhere yet), a press works on the last line
+    function caretInside() {
       const sel = window.getSelection();
-      if (!sel.rangeCount) return [];
-      const range = sel.getRangeAt(0);
-      if (range.collapsed) { const b = currentBlock(el); return b && el.contains(b) ? [b] : []; }
-      return [...el.querySelectorAll('p, h3, li, div')]
-        .filter((b) => range.intersectsNode(b) && !b.querySelector('p, h3, li, div'));
+      if (sel.rangeCount && el.contains(sel.anchorNode)) return;
+      const r = document.createRange();
+      r.selectNodeContents(el.lastElementChild || el);
+      r.collapse(false);
+      sel.removeAllRanges(); sel.addRange(r);
     }
-    // a typed "- ", "• ", "* " at the start of a line is dropped once the line is a real checklist item
-    function stripMarker(li) {
-      const walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
-      const first = walker.nextNode();
-      if (first) first.nodeValue = first.nodeValue.replace(/^\s*[-•*]\s+/, '');
-    }
-
     function run(cmd) {
       el.focus();
       document.execCommand('defaultParagraphSeparator', false, 'p');
-      if (cmd === 'checklist') {
-        // every line in the selection (or just the caret's line) becomes a box to tick; if they all already are, back to plain bullets
-        const lines = selectedLines();
-        if (lines.length && lines.every((b) => b.nodeName === 'LI' && b.hasAttribute('data-check'))) {
-          lines.forEach((b) => b.removeAttribute('data-check'));
-        } else {
-          if (lines.some((b) => b.nodeName !== 'LI')) document.execCommand('insertUnorderedList');
-          selectedLines().filter((b) => b.nodeName === 'LI').forEach((li) => {
-            if (!li.hasAttribute('data-check')) li.setAttribute('data-check', '0');
-            stripMarker(li);
-          });
-        }
-      } else if (cmd === 'heading') {
+      caretInside();
+      if (cmd === 'bold') {
+        const sel = window.getSelection();
         const block = currentBlock(el);
-        const isH = block && block.nodeName === 'H3';
-        document.execCommand('formatBlock', false, isH ? 'p' : 'h3');
+        if (sel.isCollapsed && block && block.textContent.trim()) {
+          // no text picked: bold the whole line, then put the caret back where it was
+          const back = sel.getRangeAt(0).cloneRange();
+          const r = document.createRange();
+          r.selectNodeContents(block);
+          sel.removeAllRanges(); sel.addRange(r);
+          document.execCommand('bold', false);
+          sel.removeAllRanges(); sel.addRange(back);
+        } else document.execCommand('bold', false);
       } else {
-        document.execCommand(cmd, false);
+        formatLines(el, cmd);
       }
       emit();
+      paintState();
     }
 
     for (const t of TOOLS) {
@@ -135,8 +285,26 @@ const WDEditor = (() => {
       b.appendChild(tip);
       b.addEventListener('mousedown', (e) => e.preventDefault());
       b.addEventListener('click', () => run(t.cmd));
+      b.dataset.cmd = t.cmd;
+      b.setAttribute('aria-pressed', 'false');
       bar.appendChild(b);
     }
+
+    // a pressed look on the buttons that already apply to the caret's line
+    function paintState() {
+      const sel = window.getSelection();
+      const inside = sel.rangeCount && el.contains(sel.anchorNode);
+      const block = inside ? currentBlock(el) : null;
+      const kind = block ? kindOf(block) : '';
+      let bold = false;
+      try { bold = inside && document.queryCommandState('bold') && kind !== 'heading'; } catch (e) { bold = false; }
+      for (const b of bar.querySelectorAll('.rte-tool[data-cmd]')) {
+        const on = b.dataset.cmd === 'bold' ? bold : b.dataset.cmd === kind;
+        b.classList.toggle('is-on', !!on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    }
+    editors.add({ wrap, paintState });
 
     function ensureParagraph() {
       // An empty editor gets one paragraph so typing always lands inside a block.
@@ -156,16 +324,14 @@ const WDEditor = (() => {
       if (!block || block.nodeName === 'LI') return false;
       const before = textBeforeCaret(block).replace(/ /g, ' ');
       let n = 0, apply = null;
-      if (before === '-' || before === '*') { n = 1; apply = () => document.execCommand('insertUnorderedList'); }
-      else if (before === '1.') { n = 2; apply = () => document.execCommand('insertOrderedList'); }
-      else if (before === '[]' || before === '[ ]') {
-        n = before.length;
-        apply = () => { document.execCommand('insertUnorderedList'); const li = currentBlock(el); if (li && li.nodeName === 'LI') li.setAttribute('data-check', '0'); };
-      }
-      else if (before === '#' && block.nodeName !== 'H3') { n = 1; apply = () => document.execCommand('formatBlock', false, 'h3'); }
+      if (before === '-' || before === '*') { n = 1; apply = () => formatLines(el, 'insertUnorderedList'); }
+      else if (before === '1.') { n = 2; apply = () => formatLines(el, 'insertOrderedList'); }
+      else if (before === '[]' || before === '[ ]') { n = before.length; apply = () => formatLines(el, 'checklist'); }
+      else if (before === '#' && block.nodeName !== 'H3') { n = 1; apply = () => formatLines(el, 'heading'); }
       if (!apply) return false;
       deleteChars(n);
       apply();
+      paintState();
       return true;
     }
 
