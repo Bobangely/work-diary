@@ -10,6 +10,21 @@ const WDEditor = (() => {
     { cmd: 'insertOrderedList', label: 'ลิสต์แบบตัวเลข', text: '1.', hint: 'พิมพ์ 1. แล้วเว้นวรรค' },
     { cmd: 'checklist', label: 'เช็กลิสต์', text: '☐', hint: 'พิมพ์ [] แล้วเว้นวรรค แล้วคลิกกล่องหน้าบรรทัดเพื่อติ๊ก' },
   ];
+  // what sits inside each button; on hover it acts out what the button does
+  function face(t) {
+    const f = document.createElement('span');
+    f.className = 'rte-face';
+    f.setAttribute('aria-hidden', 'true');
+    const add = (cls, text) => { const x = document.createElement('span'); x.className = cls; if (text) x.textContent = text; f.appendChild(x); return x; };
+    if (t.cmd === 'checklist') add('rte-box');
+    else if (t.cmd === 'heading') { add('f-small', 'H'); add('f-big', 'H'); }
+    else if (t.cmd === 'insertUnorderedList' || t.cmd === 'insertOrderedList') {
+      add('f-icon', t.text);
+      const mini = add('f-mini');
+      for (const m of (t.cmd === 'insertOrderedList' ? ['1', '2', '3'] : ['–', '–', '–'])) { const i = document.createElement('i'); i.textContent = m; mini.appendChild(i); }
+    } else add('f-icon', t.text);
+    return f;
+  }
   // the tooltip shows the line you are on as it will look after the press
   function previewOf(cmd, line) {
     const t = (line || '').trim().replace(/^[•\-*]\s*|^\d+\.\s*/, '').slice(0, 42) || 'ตัวอย่างข้อความ';
@@ -263,8 +278,7 @@ const WDEditor = (() => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'rte-tool rte-' + t.cmd;
-      if (t.cmd === 'checklist') { const box = document.createElement('span'); box.className = 'rte-box'; b.appendChild(box); }
-      else b.textContent = t.text;
+      b.appendChild(face(t));
       b.setAttribute('aria-label', t.label + ' (' + t.hint + ')');
       const tip = document.createElement('span');
       tip.className = 'rte-tip';
