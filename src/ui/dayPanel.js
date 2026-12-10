@@ -147,7 +147,20 @@ const WDDayPanel = (() => {
           ondragstart: (e) => WDCalendarView.dragTask(e, t.id), onclick: () => WDApp.openTask(t.id) }),
         WDDom.statusTag(t.status),
         t.dueDate ? h('span', { class: 'muted small num', text: 'ส่ง ' + D.formatThai(t.dueDate) }) : null,
-        received ? null : h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'เอางาน ' + M.taskLabel(t) + ' ออกจากวันนี้', text: '×',
+        // a task received here is deleted for good (it only lives here); one just attached is only taken off this day
+        received ? h('button', { type: 'button', class: 'row-del linked-del', 'aria-label': 'ลบงาน ' + M.taskLabel(t), title: 'ลบงานนี้',
+          onclick: () => {
+            if (!confirm('ลบงาน "' + M.taskLabel(t) + '" ใช่ไหม? งานนี้จะหายจากตารางงานด้วย')) return;
+            const go = () => {
+              WDApp.mutate((d) => M.deleteTask(d, t.id));
+              if (WDApp.state.openTaskId === t.id) WDApp.state.openTaskId = null;
+              delete prompts[t.id];
+              WDApp.render();
+              WDApp.toast('ลบงานแล้ว');
+            };
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { card.classList.add('is-leaving'); setTimeout(go, 260); } else go();
+          } }, h('span', { 'aria-hidden': 'true', text: '×' }))
+          : h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'เอางาน ' + M.taskLabel(t) + ' ออกจากวันนี้', text: '×',
           onclick: () => WDApp.mutate((d) => M.unlinkTask(d, date, slot, t.id)) })),
       WDDom.progressBar(p.done, p.total));
     card.append(taskNotes(t, card));

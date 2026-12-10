@@ -293,6 +293,8 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .linked-task.is-done .link-title { text-decoration-color: var(--color-mint-deep); }
 .linked-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); width: 100%; }
 .linked-head .btn-icon { margin-left: auto; }
+.linked-head .linked-del { margin-left: auto; }
+.linked-task.is-leaving { opacity: 0; translate: 24px 0; transition: opacity 240ms var(--ease-in), translate 240ms var(--ease-in); }
 .link-title { border: 0; background: transparent; padding: 0; color: var(--color-ink); font-weight: 700; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--color-accent-2); text-decoration-thickness: 2px; text-underline-offset: 0.25em; transition: color var(--dur-micro) var(--ease-out); }
 .link-title:hover { color: var(--color-accent-2); }
 .subtasks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); }
@@ -3181,7 +3183,20 @@ const WDDayPanel = (() => {
           ondragstart: (e) => WDCalendarView.dragTask(e, t.id), onclick: () => WDApp.openTask(t.id) }),
         WDDom.statusTag(t.status),
         t.dueDate ? h('span', { class: 'muted small num', text: 'ส่ง ' + D.formatThai(t.dueDate) }) : null,
-        received ? null : h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'เอางาน ' + M.taskLabel(t) + ' ออกจากวันนี้', text: '×',
+        // a task received here is deleted for good (it only lives here); one just attached is only taken off this day
+        received ? h('button', { type: 'button', class: 'row-del linked-del', 'aria-label': 'ลบงาน ' + M.taskLabel(t), title: 'ลบงานนี้',
+          onclick: () => {
+            if (!confirm('ลบงาน "' + M.taskLabel(t) + '" ใช่ไหม? งานนี้จะหายจากตารางงานด้วย')) return;
+            const go = () => {
+              WDApp.mutate((d) => M.deleteTask(d, t.id));
+              if (WDApp.state.openTaskId === t.id) WDApp.state.openTaskId = null;
+              delete prompts[t.id];
+              WDApp.render();
+              WDApp.toast('ลบงานแล้ว');
+            };
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { card.classList.add('is-leaving'); setTimeout(go, 260); } else go();
+          } }, h('span', { 'aria-hidden': 'true', text: '×' }))
+          : h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'เอางาน ' + M.taskLabel(t) + ' ออกจากวันนี้', text: '×',
           onclick: () => WDApp.mutate((d) => M.unlinkTask(d, date, slot, t.id)) })),
       WDDom.progressBar(p.done, p.total));
     card.append(taskNotes(t, card));

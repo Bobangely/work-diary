@@ -284,6 +284,8 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .linked-task.is-done .link-title { text-decoration-color: var(--color-mint-deep); }
 .linked-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); width: 100%; }
 .linked-head .btn-icon { margin-left: auto; }
+.linked-head .linked-del { margin-left: auto; }
+.linked-task.is-leaving { opacity: 0; translate: 24px 0; transition: opacity 240ms var(--ease-in), translate 240ms var(--ease-in); }
 .link-title { border: 0; background: transparent; padding: 0; color: var(--color-ink); font-weight: 700; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--color-accent-2); text-decoration-thickness: 2px; text-underline-offset: 0.25em; transition: color var(--dur-micro) var(--ease-out); }
 .link-title:hover { color: var(--color-accent-2); }
 .subtasks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); }
