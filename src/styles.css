@@ -758,6 +758,16 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 
 /* ---------- C3: templates */
 .tpl-holder { position: relative; display: inline-block; margin-left: var(--space-xs); }
+/* the template button fans three little note sheets out above itself on hover */
+.tpl-label { position: relative; z-index: 1; display: inline-block; transition: transform var(--dur-short) var(--ease-spring); }
+.tpl-sheet { position: absolute; left: 50%; top: 50%; z-index: 0; width: 24px; height: 28px; translate: -50% -50%; border-radius: 5px; background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 2px 0 var(--color-edge); opacity: 0; pointer-events: none; transition: transform 320ms var(--ease-spring), opacity var(--dur-micro) var(--ease-out); }
+.tpl-sheet::before, .tpl-sheet::after { content: ""; position: absolute; left: 5px; right: 5px; top: 7px; height: 2px; border-radius: 1px; background: var(--color-accent-deep); }
+.tpl-sheet::after { top: 13px; right: 9px; background: var(--color-muted); }
+.rte-tpl:is(:hover, :focus-visible)[aria-expanded="false"] .tpl-sheet { opacity: 1; }
+.rte-tpl:is(:hover, :focus-visible)[aria-expanded="false"] .tpl-sheet-1 { transform: translate(-22px, -26px) rotate(-14deg); }
+.rte-tpl:is(:hover, :focus-visible)[aria-expanded="false"] .tpl-sheet-2 { transform: translate(0, -32px); transition-delay: 40ms; }
+.rte-tpl:is(:hover, :focus-visible)[aria-expanded="false"] .tpl-sheet-3 { transform: translate(22px, -26px) rotate(14deg); transition-delay: 80ms; }
+.rte-tpl:is(:hover, :focus-visible) .tpl-label { transform: translateY(-1px); }
 .rte-tool.rte-tpl { padding: 0 var(--space-sm); font-family: var(--font-display); font-weight: 500; background: color-mix(in oklab, var(--color-accent) 40%, var(--color-card)); }
 .tpl-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-dropdown); display: grid; gap: var(--space-3xs); min-width: 220px; padding: var(--space-2xs); border-radius: 14px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); }
 .tpl-item { display: grid; gap: 0; padding: var(--space-xs) var(--space-sm); border: 0; border-radius: 10px; background: transparent; color: var(--color-ink); text-align: left; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), translate var(--dur-micro) var(--ease-snap); }

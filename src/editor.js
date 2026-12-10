@@ -416,7 +416,9 @@ const WDEditor = (() => {
       const tbtn = document.createElement('button');
       tbtn.type = 'button';
       tbtn.className = 'rte-tool rte-tpl';
-      tbtn.textContent = 'แม่แบบ';
+      // on hover three template sheets fan out above the button
+      for (const n of [1, 2, 3]) { const sh = document.createElement('span'); sh.className = 'tpl-sheet tpl-sheet-' + n; sh.setAttribute('aria-hidden', 'true'); tbtn.appendChild(sh); }
+      const tlab = document.createElement('span'); tlab.className = 'tpl-label'; tlab.textContent = 'แม่แบบ'; tbtn.appendChild(tlab);
       tbtn.setAttribute('aria-haspopup', 'menu');
       tbtn.setAttribute('aria-expanded', 'false');
       let caret = null;
