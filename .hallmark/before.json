@@ -1,0 +1,49 @@
+{
+ "v": 1,
+ "at": "2026-12-09T16:03:47.599Z",
+ "scope": "app",
+ "summary": {
+  "fails": 0,
+  "reflex": 0,
+  "warns": 0
+ },
+ "files": {
+  "dist\\work-diary.html": {
+   "handlers": [],
+   "links": [],
+   "fields": [],
+   "hooks": [],
+   "ids": [
+    "app"
+   ],
+   "scripts": []
+  }
+ },
+ "wiring": {
+  "handlers": [],
+  "links": [],
+  "fields": [],
+  "hooks": [],
+  "ids": [
+   "app"
+  ]
+ },
+ "scripts": {
+  "dist\\work-diary.html": {
+   "queried": [
+    "#app",
+    "#f-title",
+    "#f-waiting",
+    ".search-hit",
+    ".sub-new",
+    ".tabs .tab",
+    "ul,ol,h3"
+   ],
+   "hooked": [
+    "#app"
+   ],
+   "hides": true
+  }
+ },
+ "pages": {}
+}

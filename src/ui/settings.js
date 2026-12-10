@@ -1,0 +1,161 @@
+// WDSettings — welcome / setup screen, and the settings tab (data file, backups, holidays).
+const WDSettings = (() => {
+  const { h, clear, fill } = WDDom;
+  const D = WDDates;
+
+  // ---------- welcome
+  function renderWelcome(root, info, onReady) {
+    const err = h('p', { class: 'form-error', role: 'alert' });
+    const wrap = (fn) => async () => {
+      err.textContent = '';
+      try {
+        await fn();
+        await onReady();
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        err.textContent = 'ทำไม่สำเร็จ: ' + (e && e.message ? e.message : e);
+      }
+    };
+    let body;
+    if (info.state === 'unsupported') {
+      body = [
+        h('p', { class: 'lead', text: 'กรุณาเปิดด้วย Google Chrome หรือ Microsoft Edge' }),
+        h('p', { text: 'เว็บนี้บันทึกข้อมูลลงไฟล์บนเครื่องของคุณโดยตรง ซึ่ง Safari และ Firefox ยังทำไม่ได้' }),
+      ];
+    } else if (info.state === 'needs-permission') {
+      body = [
+        h('p', { class: 'lead', text: 'ขออนุญาตเปิดไฟล์ข้อมูลอีกครั้ง' }),
+        h('p', { text: 'Chrome ต้องให้คุณกดยืนยันหนึ่งครั้งทุกครั้งที่เปิดเว็บใหม่' }),
+        h('div', { class: 'welcome-actions' },
+          h('button', { type: 'button', class: 'btn btn-primary btn-large', text: 'เปิดไฟล์ข้อมูล (' + info.fileName + ')',
+            onclick: wrap(async () => { if (!(await WDStorage.grantPermission())) throw new Error('ไม่ได้รับอนุญาต'); }) }),
+          h('button', { type: 'button', class: 'btn', text: 'เลือกไฟล์อื่น', onclick: wrap(() => WDStorage.openFile()) })),
+      ];
+    } else if (info.state === 'error') {
+      body = [
+        h('p', { class: 'lead', text: 'เปิดไฟล์ข้อมูลไม่สำเร็จ' }),
+        h('p', { text: info.message }),
+        h('div', { class: 'welcome-actions' },
+          h('button', { type: 'button', class: 'btn btn-primary', text: 'เลือกไฟล์ข้อมูลอื่น', onclick: wrap(() => WDStorage.openFile()) })),
+      ];
+    } else {
+      body = [
+        h('p', { class: 'lead', text: 'เริ่มจากเลือกที่เก็บข้อมูล บันทึกทั้งหมดจะอยู่ในไฟล์เดียวนี้' }),
+        h('div', { class: 'welcome-actions' },
+          h('button', { type: 'button', class: 'btn btn-primary btn-large', text: 'สร้างไฟล์ข้อมูลใหม่', onclick: wrap(() => WDStorage.createFile()) }),
+          h('button', { type: 'button', class: 'btn btn-large', text: 'เปิดไฟล์ข้อมูลที่มีอยู่', onclick: wrap(() => WDStorage.openFile()) })),
+        h('ul', { class: 'tips' },
+          h('li', { text: 'แนะนำให้เก็บไฟล์ไว้ในโฟลเดอร์ Google Drive เพื่อเปิดได้ทั้ง Mac และ Windows' }),
+          h('li', { text: 'บนเครื่องที่สอง ให้กด "เปิดไฟล์ข้อมูลที่มีอยู่" แล้วเลือกไฟล์เดิมใน Drive' }),
+          h('li', { text: 'ถ้าเห็นไฟล์ชื่อมี (1) ซ้ำใน Drive แปลว่าแก้พร้อมกันสองเครื่อง ให้เลือกไฟล์ที่ใหม่กว่า' })),
+      ];
+    }
+    clear(root).appendChild(h('main', { class: 'welcome container' },
+      h('section', { class: 'sheet welcome-sheet' },
+        h('h1', { text: 'บันทึกการฝึกงาน' }), body, err)));
+  }
+
+  // ---------- settings tab
+  function render(main) {
+    const { state } = WDApp;
+    const holSection = h('section', { class: 'sheet settings-block' });
+    const backupSection = h('section', { class: 'sheet settings-block' });
+    clear(main).appendChild(h('div', { class: 'settings-layout' },
+      h('div', {}, fileBlock(), backupSection), holSection));
+    renderBackups(backupSection);
+    renderHolidays(holSection, state.viewMonth.y);
+  }
+
+  function fileBlock() {
+    return h('section', { class: 'sheet settings-block' },
+      h('div', { class: 'sheet-head' }, h('h2', { text: 'ไฟล์ข้อมูล' })),
+      h('p', {}, 'กำลังใช้: ', h('strong', { text: WDStorage.fileName() || '-' })),
+      h('p', { class: 'muted small', text: 'บันทึกอัตโนมัติทุกครั้งที่พิมพ์ ไม่ต้องกดเซฟ อย่าเปิดแก้พร้อมกันสองเครื่อง' }),
+      WDStorage.isDemo() ? null : h('div', { class: 'row-actions' },
+        h('button', { type: 'button', class: 'btn', text: 'เปลี่ยนไฟล์ข้อมูล', onclick: async () => {
+          try { await WDApp.flush(); await WDStorage.openFile(); location.reload(); } catch (e) { /* cancelled */ }
+        } })));
+  }
+
+  async function renderBackups(box) {
+    const list = await WDStorage.listBackups();
+    const restore = h('select', { class: 'select', 'aria-label': 'เลือกวันที่ของสำเนา', disabled: !list.length },
+      list.length ? list.map((d) => h('option', { value: d, text: D.formatThai(d, { weekday: true }) }))
+        : h('option', { text: 'ยังไม่มีสำเนาอัตโนมัติ' }));
+    fill(box, 
+      h('div', { class: 'sheet-head' }, h('h2', { text: 'สำรองข้อมูล' })),
+      h('p', { class: 'muted small', text: 'ทุกวันที่เปิดเว็บ ระบบเก็บสำเนาไว้ในเบราว์เซอร์นี้ให้ 14 วันย้อนหลัง' }),
+      h('div', { class: 'row-actions' },
+        h('button', { type: 'button', class: 'btn', text: 'ดาวน์โหลดสำเนา', onclick: () => WDStorage.downloadCopy(WDApp.state.data) }),
+        h('button', { type: 'button', class: 'btn', text: 'นำเข้าจากไฟล์', onclick: async () => {
+          try {
+            const data = await WDStorage.importFile();
+            if (confirm('แทนที่ข้อมูลทั้งหมดด้วยไฟล์ที่เลือก? (ข้อมูลปัจจุบันจะถูกแทนที่)')) {
+              WDApp.replaceData(data); WDApp.toast('นำเข้าข้อมูลแล้ว');
+            }
+          } catch (e) { if (e && e.message !== 'ไม่ได้เลือกไฟล์') alert(e.message); }
+        } })),
+      h('div', { class: 'row-actions' },
+        h('label', { class: 'field' }, h('span', { text: 'กู้คืนจากสำเนาอัตโนมัติ' }), restore),
+        h('button', { type: 'button', class: 'btn', text: 'กู้คืน', disabled: !list.length, onclick: async () => {
+          const date = restore.value;
+          if (!confirm('กู้คืนข้อมูลจากสำเนาวันที่ ' + D.formatThai(date) + '? ข้อมูลหลังจากวันนั้นจะหายไป')) return;
+          WDApp.replaceData(await WDStorage.readBackup(date));
+          WDApp.toast('กู้คืนข้อมูลแล้ว');
+        } })));
+  }
+
+  function renderHolidays(box, year) {
+    const { state } = WDApp;
+    const custom = state.data.settings.customHolidays;
+    const start = year + '-01-01', end = year + '-12-31';
+    const builtIn = WDHolidays.forRange(start, end, []);
+    const shown = WDHolidays.forRange(start, end, custom);
+    const dates = [...new Set(Object.keys(builtIn).concat(custom.filter((c) => c.date >= start && c.date <= end).map((c) => c.date)))].sort();
+    const rows = dates.map((iso) => {
+      const isBuiltIn = iso in builtIn;
+      const hidden = !(iso in shown);
+      const customEntry = custom.find((c) => c.date === iso && !c.removed);
+      const action = isBuiltIn
+        ? h('button', { type: 'button', class: 'btn btn-quiet btn-small', text: hidden ? 'แสดง' : 'ซ่อน', onclick: () =>
+          WDApp.mutate((d) => {
+            d.settings.customHolidays = d.settings.customHolidays.filter((c) => !(c.date === iso && c.removed));
+            if (!hidden) d.settings.customHolidays.push({ date: iso, removed: true });
+          }) })
+        : h('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'ลบ', onclick: () =>
+          WDApp.mutate((d) => { d.settings.customHolidays = d.settings.customHolidays.filter((c) => c.date !== iso); }) });
+      return h('tr', { class: hidden ? 'is-hidden' : '' },
+        h('td', { class: 'num', text: D.formatThai(iso, { weekday: true }) }),
+        h('td', { text: hidden ? builtIn[iso] + ' (ซ่อนอยู่)' : shown[iso] }),
+        h('td', { class: 'muted small', text: customEntry ? 'เพิ่มเอง' : 'ราชการ/ธนาคาร' }),
+        h('td', { class: 'cell-action' }, action));
+    });
+    const form = h('form', { class: 'quick-add', onsubmit: (e) => {
+      e.preventDefault();
+      const f = e.target;
+      if (!f.date.value || !f.name.value.trim()) return;
+      WDApp.mutate((d) => {
+        d.settings.customHolidays = d.settings.customHolidays.filter((c) => c.date !== f.date.value);
+        d.settings.customHolidays.push({ date: f.date.value, name: f.name.value.trim() });
+      });
+      WDApp.toast('เพิ่มวันหยุดแล้ว');
+    } },
+    h('label', { class: 'field' }, h('span', { text: 'วันที่' }), h('input', { name: 'date', type: 'date', required: true })),
+    h('label', { class: 'field field-wide' }, h('span', { text: 'ชื่อวันหยุด' }), h('input', { name: 'name', required: true, placeholder: 'เช่น หยุดบริษัท' })),
+    h('div', { class: 'form-actions' }, h('button', { type: 'submit', class: 'btn btn-primary', text: 'เพิ่มวันหยุด' })));
+    fill(box, 
+      h('div', { class: 'sheet-head' },
+        h('h2', {}, 'วันหยุดปี ', h('span', { class: 'num', text: String(D.thaiYear(year)) })),
+        h('div', { class: 'cal-nav' },
+          h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'ปีก่อน', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => renderHolidays(box, year - 1) }),
+          h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'ปีถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => renderHolidays(box, year + 1) }))),
+      h('p', { class: 'muted small', text: 'วันหยุดใช้แสดงในปฏิทินเท่านั้น ไม่มีผลกับการนับวันเลท' }),
+      rows.length ? h('table', { class: 'table' },
+        h('thead', {}, h('tr', {}, ['วันที่', 'ชื่อ', 'ที่มา', ''].map((t) => h('th', { scope: 'col', text: t })))),
+        h('tbody', {}, rows))
+        : h('p', { class: 'empty', text: 'ยังไม่มีข้อมูลวันหยุดของปีนี้ เพิ่มเองได้ด้านล่าง' }),
+      form);
+  }
+
+  return { renderWelcome, render };
+})();

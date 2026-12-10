@@ -1,0 +1,46 @@
+/* Day / night switch — the sky turns, the sun spins into the moon, stars come out. Self-contained tokens. */
+:root {
+  --dn-w: 76px; --dn-h: 38px; --dn-pad: 4px; --dn-knob: 30px;
+  --dn-sky-top: oklch(80% 0.11 230);
+  --dn-night-top: oklch(17% 0.05 268);
+  --dn-sun: oklch(80% 0.14 80); --dn-sun-deep: oklch(66% 0.14 70); --dn-sun-glow: oklch(92% 0.1 90);
+  --dn-moon: oklch(93% 0.03 260); --dn-moon-deep: oklch(78% 0.04 260);
+  --dn-cloud: oklch(99% 0.004 230); --dn-star: oklch(92% 0.1 92);
+  --dn-edge: oklch(40% 0.08 240); --dn-inset: oklch(20% 0.05 250 / 0.25); --dn-edge-night: oklch(10% 0.03 268);
+  --dn-ease: cubic-bezier(0.22, 1, 0.36, 1); --dn-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.dn { position: relative; flex: none; width: var(--dn-w); height: var(--dn-h); padding: 0; border: 0; border-radius: 99px; cursor: pointer; isolation: isolate; background: transparent; box-shadow: 0 3px 0 var(--dn-edge); transition: box-shadow 400ms var(--dn-ease), translate 120ms var(--dn-ease); }
+.dn:hover { translate: 0 -1px; box-shadow: 0 4px 0 var(--dn-edge); }
+.dn:active { translate: 0 2px; box-shadow: 0 1px 0 var(--dn-edge); }
+.dn[aria-checked="true"] { box-shadow: 0 3px 0 var(--dn-edge-night); }
+.dn-sky { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: var(--dn-sky-top); box-shadow: inset 0 2px 4px var(--dn-inset); }
+.dn-night { position: absolute; inset: 0; background: var(--dn-night-top); opacity: 0; transition: opacity 500ms var(--dn-ease); }
+.dn[aria-checked="true"] .dn-night { opacity: 1; }
+/* clouds drift right and away at night */
+.dn-cloud { position: absolute; color: var(--dn-cloud); fill: var(--dn-cloud); stroke-width: 0; transition: translate 500ms var(--dn-ease), opacity 400ms var(--dn-ease); }
+.dn-cloud-1 { width: 22px; height: 22px; right: 8px; top: 9px; }
+.dn-cloud-2 { width: 14px; height: 14px; right: 26px; top: 19px; opacity: 0.85; }
+.dn[aria-checked="true"] .dn-cloud { translate: 28px 6px; opacity: 0; }
+/* stars come out one after another */
+.dn-star { position: absolute; color: var(--dn-star); fill: var(--dn-star); stroke-width: 0; opacity: 0; scale: 0; transition: opacity 300ms var(--dn-ease), scale 420ms var(--dn-spring); }
+.dn-star-1 { width: 7px; height: 7px; left: 10px; top: 8px; }
+.dn-star-2 { width: 5px; height: 5px; left: 22px; top: 22px; }
+.dn-star-3 { width: 6px; height: 6px; left: 34px; top: 7px; }
+.dn-star-4 { width: 4px; height: 4px; left: 8px; top: 25px; }
+.dn[aria-checked="true"] .dn-star { opacity: 1; scale: 1; }
+.dn[aria-checked="true"] .dn-star-1 { transition-delay: 120ms; } .dn[aria-checked="true"] .dn-star-2 { transition-delay: 200ms; }
+.dn[aria-checked="true"] .dn-star-3 { transition-delay: 280ms; } .dn[aria-checked="true"] .dn-star-4 { transition-delay: 360ms; }
+/* the knob: the sun by day; it rolls across, spins away, and the moon turns in */
+.dn-knob { position: absolute; top: var(--dn-pad); left: var(--dn-pad); width: var(--dn-knob); height: var(--dn-knob); border-radius: 50%; display: grid; place-items: center; background: var(--dn-sun); box-shadow: inset 0 -3px 0 var(--dn-sun-deep), 0 0 0 4px color-mix(in oklab, var(--dn-sun-glow) 45%, transparent); transition: translate 520ms var(--dn-spring), background-color 400ms var(--dn-ease), box-shadow 400ms var(--dn-ease); }
+.dn[aria-checked="true"] .dn-knob { translate: calc(var(--dn-w) - var(--dn-knob) - 2 * var(--dn-pad)) 0; background: var(--dn-moon); box-shadow: inset -3px -3px 0 var(--dn-moon-deep), 0 0 0 4px color-mix(in oklab, var(--dn-moon) 18%, transparent); }
+.dn-sun, .dn-moon { position: absolute; width: 20px; height: 20px; transition: rotate 520ms var(--dn-ease), scale 420ms var(--dn-spring), opacity 300ms var(--dn-ease); }
+.dn-sun { color: var(--dn-sun-deep); }
+.dn-moon { color: var(--dn-moon-deep); fill: var(--dn-moon); opacity: 0; scale: 0.3; rotate: -120deg; }
+.dn[aria-checked="true"] .dn-sun { opacity: 0; scale: 0.2; rotate: 180deg; }
+.dn[aria-checked="true"] .dn-moon { opacity: 1; scale: 1; rotate: 0deg; }
+.dn:hover .dn-sun { rotate: 45deg; }
+.dn[aria-checked="true"]:hover .dn-moon { rotate: -15deg; }
+.dn:focus-visible { outline: 2.5px solid var(--dn-sun-deep); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .dn, .dn *, .dn *::before, .dn *::after { transition-duration: 0.01ms !important; transition-delay: 0ms !important; animation: none !important; }
+}

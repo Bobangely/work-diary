@@ -1,0 +1,56 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "hum",
+  "axes": "light/rounded-sans/chromatic-yellow",
+  "nav": "card-stock tabs over a sliding ink pill",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "signature": "week pill organiser in Thai day colours (Dose, by request)",
+  "sections": [
+   "week box",
+   "calendar",
+   "day slots",
+   "tasks",
+   "summary pear field",
+   "settings"
+  ],
+  "waived": [
+   "fonts",
+   "motion",
+   "12"
+  ],
+  "prompt": "Hum look with Dose pillbox pops for an internship work diary",
+  "date": "2026-12-09"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "riso",
+  "axes": "light/grotesk-heavy/chromatic-pink",
+  "nav": "top bar, tabs over a sliding pink drum",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "signature": "the day date pulled in two drums",
+  "sections": [
+   "calendar+day",
+   "tasks",
+   "summary band",
+   "settings"
+  ],
+  "waived": [
+   "fonts",
+   "38iii",
+   "motion"
+  ],
+  "prompt": "internship work diary redesign with more motion",
+  "date": "2026-12-09"
+ }
+]

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>FSA spike</title></head>
+<body style="font-family:sans-serif;padding:24px">
+<h2>ทดสอบการบันทึกไฟล์</h2>
+<pre id="env"></pre>
+<button id="create">1. สร้างไฟล์ทดสอบ</button>
+<button id="reopen">2. เปิดไฟล์เดิม (หลังรีโหลด)</button>
+<pre id="log"></pre>
+<script>
+const log = (m) => { document.getElementById('log').textContent += m + '\n'; };
+document.getElementById('env').textContent =
+  'isSecureContext: ' + window.isSecureContext + '\nshowSaveFilePicker: ' + typeof window.showSaveFilePicker;
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('wd-spike', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('handles');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function put(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('handles', 'readwrite'); t.objectStore('handles').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function get(k) { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('handles').objectStore('handles').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function write(h) { const w = await h.createWritable(); const v = JSON.stringify({ t: Date.now() }); await w.write(v); await w.close(); return v; }
+document.getElementById('create').onclick = async () => {
+  try {
+    const h = await showSaveFilePicker({ suggestedName: 'wd-spike.json', types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }] });
+    log('wrote ' + await write(h)); await put('data', h); log('handle stored in IndexedDB ✓');
+  } catch (e) { log('ERROR ' + e.name + ': ' + e.message); }
+};
+document.getElementById('reopen').onclick = async () => {
+  try {
+    const h = await get('data'); if (!h) return log('no handle stored');
+    log('queryPermission: ' + await h.queryPermission({ mode: 'readwrite' }));
+    log('requestPermission: ' + await h.requestPermission({ mode: 'readwrite' }));
+    const f = await h.getFile(); log('read: ' + await f.text());
+    log('wrote ' + await write(h) + ' ✓ PASS');
+  } catch (e) { log('ERROR ' + e.name + ': ' + e.message); }
+};
+</script></body></html>

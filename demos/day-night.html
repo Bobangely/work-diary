@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day / Night: micro-interaction</title>
+<meta name="description" content="ตัวอย่างสวิตช์โหมดกลางวันและกลางคืนที่กดลองได้จริง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../src/ui/daynight.css">
+<style>
+/* Hallmark · shape: component · genre: modern-minimal · theme: brief (by request: #0C1124 card, gold/green/purple/pink, Inter + Kanit, lucide) · signature: the sun spinning into the moon */
+/* Hallmark · pre-emit critique: P3 H3 E3 S3 R3 V2 · weakest: V, the copy is a short Thai instruction */
+/* Demo shell for the day / night switch: the brief's palette, Inter for numbers and English, Kanit for Thai. */
+:root {
+  --bg: #070A18; --card: #0C1124; --card-2: #141A33; --line: #222A4A; --text: #EEF0FA; --muted: #9AA3C7;
+  --gold: #E8B64C; --green: #3DDC84; --purple: #8B7CFF; --pink: #FF5C8A;
+  --day-bg: #DDE9F7; --day-card: #FBFCFF; --day-text: #10162E; --day-line: #D5DDF0; --day-rule: #E3E8F4; --day-sub: #5A6385; --day-gold-text: #9A6A10; --day-shadow: #10162E55;
+  --font: "Inter", "Kanit", system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* the switch takes the brief's accents */
+  --dn-sun: #E8B64C; --dn-sun-deep: #B9862A; --dn-night-top: #0C1124; --dn-star: #E8B64C;
+  --dn-w: 96px; --dn-h: 48px; --dn-pad: 5px; --dn-knob: 38px;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; background: var(--bg); color: var(--text); font-family: var(--font); transition: background-color 500ms var(--ease); }
+body.is-day { background: var(--day-bg); }
+.card { width: min(440px, 100%); padding: 32px; border-radius: 24px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); transition: background-color 500ms var(--ease), color 500ms var(--ease), box-shadow 500ms var(--ease); }
+body.is-day .card { background: var(--day-card); color: var(--day-text); box-shadow: inset 0 0 0 1px var(--day-line), 0 20px 40px -24px var(--day-shadow); }
+.eyebrowless { margin: 0 0 4px; font-family: "Kanit", var(--font); font-weight: 500; font-size: 22px; }
+.sub { margin: 0 0 28px; color: var(--muted); font-family: "Kanit", var(--font); font-weight: 300; font-size: 15px; }
+body.is-day .sub { color: var(--day-sub); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+body.is-day .row { border-top-color: var(--day-rule); }
+.row strong { font-family: "Kanit", var(--font); font-weight: 400; font-size: 16px; }
+.state { font-family: "Inter", var(--font); font-variant-numeric: tabular-nums; font-size: 13px; padding: 4px 12px; border-radius: 99px; background: color-mix(in oklab, var(--purple) 22%, transparent); color: var(--purple); transition: background-color 300ms var(--ease), color 300ms var(--ease); }
+body.is-day .state { background: color-mix(in oklab, var(--gold) 22%, transparent); color: var(--day-gold-text); }
+.chips { display: flex; gap: 8px; margin-top: 20px; }
+.chip { flex: 1; padding: 12px; border-radius: 14px; text-align: center; font-family: "Inter", var(--font); font-size: 12px; font-weight: 600; }
+.chip.g { background: color-mix(in oklab, var(--green) 18%, transparent); color: var(--green); }
+.chip.p { background: color-mix(in oklab, var(--purple) 18%, transparent); color: var(--purple); }
+.chip.k { background: color-mix(in oklab, var(--pink) 18%, transparent); color: var(--pink); }
+:focus-visible { outline: 2.5px solid var(--gold); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1 class="eyebrowless">Day / Night</h1>
+  <p class="sub">กดสวิตช์ หรือกด Tab แล้ว Space เพื่อสลับโหมด</p>
+  <div class="row">
+    <strong id="label">กลางคืน</strong>
+    <span id="slot"></span>
+  </div>
+  <div class="row">
+    <span>สถานะ</span>
+    <span class="state" id="state">mode: night</span>
+  </div>
+  <div class="chips" aria-hidden="true"><span class="chip g">Inter 600</span><span class="chip p">Kanit 400</span><span class="chip k">lucide SVG</span></div>
+</main>
+<script src="../src/ui/daynight.js"></script>
+<script>
+  const label = document.getElementById('label'), state = document.getElementById('state');
+  const apply = (dark) => {
+    document.body.classList.toggle('is-day', !dark);
+    label.textContent = dark ? 'กลางคืน' : 'กลางวัน';
+    state.textContent = 'mode: ' + (dark ? 'night' : 'day');
+  };
+  const sw = WDDayNight.create({ dark: true, label: 'โหมดกลางคืน', onChange: apply });
+  document.getElementById('slot').appendChild(sw);
+  apply(true);
+</script>
+</body>
+</html>

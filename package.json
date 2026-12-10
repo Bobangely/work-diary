@@ -1,0 +1,9 @@
+{
+  "name": "work-diary",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "build": "node build.js"
+  }
+}

@@ -1,0 +1,158 @@
+// WDDayPanel — the diary for one date: morning and afternoon, received tasks, notes, linked tasks.
+const WDDayPanel = (() => {
+  const { h, clear, fill } = WDDom;
+  const D = WDDates, M = WDModel;
+  let current = null; // { date, el, slots: { morning: {editor, receivedEl, linkedEl}, afternoon: {...} } }
+  const prompts = {}; // taskId -> true while asking "mark the whole task done?"
+
+  function render(el, opts = {}) {
+    const { state } = WDApp;
+    const date = state.selectedDate;
+    const fresh = !current || current.date !== date || current.el !== el || !el.firstChild;
+    if (fresh) build(el, date);
+    else if (opts.fromEditor) return; // typing in a note: leave the rest of the panel alone
+    else {
+      for (const slot of M.SLOTS) {
+        const s = current.slots[slot];
+        if (opts.external || !s.editor.hasFocus()) s.editor.setHtml(M.getDay(state.data, date)[slot].notesHtml);
+      }
+    }
+    for (const slot of M.SLOTS) {
+      renderReceived(slot);
+      renderLinked(slot);
+    }
+  }
+
+  function build(el, date) {
+    const { state } = WDApp;
+    const hol = WDHolidays.forRange(date, date, state.data.settings.customHolidays)[date];
+    const prev = current && current.el === el ? current.date : null;
+    current = { date, el, slots: {} };
+    const dd = D.parseISO(date);
+    const head = h('div', { class: 'sheet-head day-head' },
+      h('div', { class: 'date-stamp', 'aria-hidden': 'true' },
+        h('span', { class: 'date-stamp-drum' }),
+        h('span', { class: 'date-stamp-num num', text: String(dd.getDate()) })),
+      h('div', { class: 'day-head-text' },
+        h('h2', { class: 'day-title', text: D.formatThai(date, { long: true, weekday: true }) }),
+        hol ? h('p', { class: 'day-hol', text: hol }) : null,
+        date === D.today() ? h('p', { class: 'muted small', text: 'วันนี้' }) : null),
+      h('div', { class: 'cal-nav' },
+        h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'วันก่อนหน้า', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => WDApp.goToDate(D.addDays(date, -1)) }),
+        h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'วันถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => WDApp.goToDate(D.addDays(date, 1)) })));
+    clear(el).appendChild(head);
+    for (const slot of M.SLOTS) el.appendChild(buildSlot(date, slot));
+    if (prev && prev !== date) { el.dataset.dir = date > prev ? 'next' : 'prev'; WDDom.replay(el, 'is-paging'); }
+  }
+
+  function buildSlot(date, slot) {
+    const { state } = WDApp;
+    const receivedEl = h('div', { class: 'received' });
+    const linkedEl = h('div', { class: 'linked' });
+    const notesHost = h('div', { class: 'notes' });
+    const editor = WDEditor.create(notesHost, {
+      html: M.getDay(state.data, date)[slot].notesHtml,
+      label: 'จดบันทึก' + M.SLOT_LABEL[slot],
+      placeholder: 'พิมพ์ได้เลย เช่น - แก้บั๊กหน้า login',
+      onChange: (html) => WDApp.mutate((d) => { M.ensureDay(d, date)[slot].notesHtml = html; }, { fromEditor: true }),
+    });
+    current.slots[slot] = { editor, receivedEl, linkedEl };
+    return h('section', { class: 'slot', 'aria-labelledby': 'slot-' + slot },
+      h('h3', { class: 'slot-title slot-' + slot, id: 'slot-' + slot }, h('span', { text: M.SLOT_LABEL[slot] })),
+      h('div', { class: 'slot-part' }, h('p', { class: 'label', text: 'ได้รับงาน' }), receivedEl),
+      h('div', { class: 'slot-part' }, h('p', { class: 'label', text: 'จดบันทึก' }), notesHost),
+      h('div', { class: 'slot-part' }, h('p', { class: 'label', text: 'งานที่เกี่ยวข้อง' }), linkedEl));
+  }
+
+  // ---- received tasks + quick add
+  function renderReceived(slot) {
+    const { state } = WDApp;
+    const date = current.date;
+    const box = current.slots[slot].receivedEl;
+    const cards = M.receivedOn(state.data, date, slot).map((t) => linkedBlock(t, date, slot, true));
+    const formId = 'add-' + slot;
+    const form = h('form', { class: 'quick-add', id: formId, hidden: true, onsubmit: (e) => {
+      e.preventDefault();
+      const f = e.target;
+      if (!f.title.value.trim()) { f.title.focus(); return; }
+      WDApp.mutate((d) => {
+        M.createTask(d, { title: f.title.value, dueDate: f.due.value || null, receivedDate: date, receivedSlot: slot });
+      });
+      WDApp.toast('เพิ่มงานแล้ว');
+    } },
+    h('label', { class: 'field field-wide' }, h('span', { text: 'ชื่องาน (ใส่ชื่อแอปหรือเว็บไว้ในชื่อได้เลย)' }), h('input', { name: 'title', required: true, autocomplete: 'off', placeholder: 'เช่น shopapp แก้บัคหน้า login' })),
+    h('div', { class: 'field' }, h('span', { text: 'กำหนดส่ง (เว้นว่างได้)' }), WDDatePicker.field({ name: 'due', label: 'กำหนดส่ง' })),
+    h('div', { class: 'form-actions' },
+      h('button', { type: 'submit', class: 'btn btn-primary', text: 'เพิ่มงาน' }),
+      h('button', { type: 'button', class: 'btn btn-quiet', text: 'ยกเลิก', onclick: () => { form.hidden = true; toggle.hidden = false; } })));
+    const toggle = h('button', { type: 'button', class: 'btn btn-quiet btn-add', text: '+ เพิ่มงานใหม่', 'aria-controls': formId,
+      onclick: () => { form.hidden = false; toggle.hidden = true; form.title.focus(); } });
+    fill(box, cards.length ? h('div', { class: 'linked' }, cards) : null, toggle, form);
+  }
+
+  // ---- linked tasks with subtasks
+  function renderLinked(slot) {
+    const { state } = WDApp;
+    const date = current.date;
+    const box = current.slots[slot].linkedEl;
+    const linked = M.linkedTasks(state.data, date, slot);
+    const blocks = linked.filter((t) => !(t.receivedDate === date && t.receivedSlot === slot)).map((t) => linkedBlock(t, date, slot));
+    const candidates = state.data.tasks.filter((t) => t.status !== 'done' && !linked.includes(t))
+      .sort((a, b) => M.taskLabel(a).localeCompare(M.taskLabel(b), 'th'));
+    const picker = h('select', { class: 'select', 'aria-label': 'แนบงานจากตาราง', onchange: (e) => {
+      const id = e.target.value;
+      if (id) WDApp.mutate((d) => M.linkTask(d, date, slot, id));
+    } },
+    h('option', { value: '', text: candidates.length ? '+ แนบงานจากตาราง…' : 'ไม่มีงานที่ยังไม่เสร็จให้แนบ' }),
+    candidates.map((t) => h('option', { value: t.id, text: M.taskLabel(t) })));
+    if (!candidates.length) picker.disabled = true;
+    fill(box, blocks, picker);
+  }
+
+  // the task's own details, written and ticked right here: the same text the task table shows
+  function taskNotes(t, card) {
+    const host = h('div', { class: 'task-notes' });
+    WDEditor.create(host, {
+      html: t.detailHtml, label: 'รายละเอียดของ ' + M.taskLabel(t),
+      placeholder: 'เขียนรายละเอียดงานนี้ กดปุ่ม ☐ ที่บรรทัดไหน บรรทัดนั้นจะกลายเป็นข้อให้ติ๊ก',
+      onChange: (html) => {
+        let res;
+        WDApp.mutate((d) => { res = M.setDetail(M.findTask(d, t.id), html, current.date); }, { fromEditor: true });
+        const task = M.findTask(WDApp.state.data, t.id);
+        WDDom.setProgress(card, M.progress(task));
+        if (res.autoStarted) WDApp.toast('ติ๊กข้อแรกแล้ว เปลี่ยนสถานะเป็น "กำลังทำ"');
+        if (res.allDone) { prompts[t.id] = true; WDApp.render(); }
+      },
+    });
+    return host;
+  }
+
+  function linkedBlock(t, date, slot, received) {
+    const p = M.progress(t);
+    const done = t.status === 'done';
+    const markDone = () => {
+      delete prompts[t.id];
+      WDApp.mutate((d) => M.setStatus(M.findTask(d, t.id), 'done', date));
+      WDApp.toast('บันทึกว่างานเสร็จแล้ว');
+    };
+    const ask = prompts[t.id] && !done ? h('div', { class: 'inline-ask', role: 'group', 'aria-label': 'ยืนยันงานเสร็จ' },
+      h('span', { text: 'ติ๊กครบทุกข้อแล้ว ทำเครื่องหมายว่าเสร็จทั้งงาน?' }),
+      h('button', { type: 'button', class: 'btn btn-primary', text: 'เสร็จทั้งงาน', onclick: markDone }),
+      h('button', { type: 'button', class: 'btn btn-quiet', text: 'ยังก่อน', onclick: () => { delete prompts[t.id]; WDApp.render(); } })) : null;
+    const card = h('article', { class: 'linked-task' + (done ? ' is-done' : '') + (received ? ' is-received' : '') },
+      h('div', { class: 'linked-head' },
+        h('button', { type: 'button', class: 'link-title', text: M.taskLabel(t), onclick: () => WDApp.openTask(t.id) }),
+        WDDom.statusTag(t.status),
+        t.dueDate ? h('span', { class: 'muted small num', text: 'ส่ง ' + D.formatThai(t.dueDate) }) : null,
+        received ? null : h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'เอางาน ' + M.taskLabel(t) + ' ออกจากวันนี้', text: '×',
+          onclick: () => WDApp.mutate((d) => M.unlinkTask(d, date, slot, t.id)) })),
+      WDDom.progressBar(p.done, p.total));
+    card.append(taskNotes(t, card));
+    if (ask) card.append(ask);
+    if (!done && !ask) card.append(h('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'เสร็จทั้งงานวันนี้', onclick: markDone }));
+    if (done) card.append(h('p', { class: 'muted small', text: 'เสร็จเมื่อ ' + D.formatThai(t.completedDate) }));
+    return card;
+  }
+
+  return { render };
+})();

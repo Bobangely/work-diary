@@ -1,0 +1,217 @@
+// WDTasksView — the task table with status filters; a task's detail opens as a row right under it.
+const WDTasksView = (() => {
+  const { h, clear, fill } = WDDom;
+  const D = WDDates, M = WDModel;
+  const FILTERS = [
+    { id: 'open', label: 'ยังไม่เสร็จทั้งหมด', test: (t) => t.status !== 'done' },
+    { id: 'not_started', label: 'ยังไม่เริ่ม', test: (t) => t.status === 'not_started' },
+    { id: 'in_progress', label: 'กำลังทำ', test: (t) => t.status === 'in_progress' },
+    { id: 'waiting_backend', label: 'รอหลังบ้าน', test: (t) => t.status === 'waiting_backend' },
+    { id: 'done', label: 'เสร็จ', test: (t) => t.status === 'done' },
+    { id: 'all', label: 'ทั้งหมด', test: () => true },
+  ];
+  let layout = null, tableEl = null, detailEl = null, justDone = null, lastOpen = null, rowEls = new Map();
+
+  function render(main, opts = {}) {
+    if (opts.fresh || !layout || !main.contains(layout)) {
+      tableEl = h('section', { class: 'sheet tasks-sheet', 'aria-label': 'ตารางงาน' });
+      detailEl = h('div', { class: 'task-detail', role: 'region', 'aria-label': 'รายละเอียดงาน' });
+      layout = h('div', { class: 'tasks-layout' }, tableEl);
+      clear(main).appendChild(layout);
+    }
+    const { state } = WDApp;
+    if (state.openTaskId && !M.findTask(state.data, state.openTaskId)) state.openTaskId = null;
+    // typing in the open detail only refreshes that task's own row, so the field keeps focus
+    if (opts.fromDetail && state.openTaskId && rowEls.has(state.openTaskId)) refreshRow(state.openTaskId);
+    else renderTable();
+    if (state.openTaskId) WDTaskDetail.render(detailEl, opts);
+    // a newly opened task: its card drops in tilted, like the week box label
+    if (state.openTaskId && state.openTaskId !== lastOpen) WDDom.replay(detailEl, 'is-popping', 900);
+    lastOpen = state.openTaskId;
+  }
+
+  function renderTable() {
+    const { state } = WDApp;
+    const today = D.today();
+    const filter = FILTERS.find((f) => f.id === state.taskFilter) || FILTERS[0];
+    const q = state.taskQuery || '';
+    const found = state.data.tasks.filter((t) => WDSearch.taskMatches(t, q));
+    const counts = Object.fromEntries(FILTERS.map((f) => [f.id, found.filter(f.test).length]));
+    const tasks = found.filter(filter.test)
+      .sort((a, b) => (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99') || a.receivedDate.localeCompare(b.receivedDate));
+
+    const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'กรองตามสถานะ' },
+      FILTERS.map((f) => h('button', {
+        type: 'button', class: 'chip', 'aria-pressed': f.id === filter.id ? 'true' : 'false',
+        onclick: () => { state.taskFilter = f.id; renderTable(); WDDom.replay(tableEl.querySelector('tbody'), 'is-dealing'); },
+      }, f.label, ' ', h('span', { class: 'num chip-count', text: String(counts[f.id]) }))));
+
+    const addBtn = h('button', { type: 'button', class: 'btn btn-primary', text: '+ เพิ่มงาน', onclick: () => {
+      let id;
+      WDApp.mutate((d) => { id = M.createTask(d, { title: '', receivedDate: D.today(), receivedSlot: 'morning' }).id; });
+      state.openTaskId = id;
+      if (state.taskFilter !== 'open' && state.taskFilter !== 'all' && state.taskFilter !== 'not_started') state.taskFilter = 'open';
+      WDApp.render();
+      setTimeout(() => { const el = document.getElementById('f-title'); if (el) el.focus(); }, 0);
+    } });
+
+    const head = h('div', { class: 'sheet-head tasks-head' }, h('h2', { text: 'ตารางงาน' }), searchBox(), addBtn);
+    if (!state.data.tasks.length) {
+      fill(tableEl, head, h('div', { class: 'empty-state' },
+        h('p', { text: 'ยังไม่มีงานในตาราง กด "+ เพิ่มงาน" เพื่อกรอกงานที่ได้รับมอบหมาย หรือเพิ่มจากหน้าปฏิทินในช่อง "ได้รับงาน"' })));
+      return;
+    }
+    const stamped = justDone;
+    justDone = null;
+    rowEls = new Map();
+    const rows = [];
+    tasks.forEach((t, i) => {
+      const tr = buildRow(t, i, stamped);
+      rowEls.set(t.id, tr);
+      rows.push(tr);
+      if (t.id === state.openTaskId) rows.push(h('tr', { class: 'detail-row' }, h('td', { colspan: '7' }, detailEl)));
+    });
+    const table = tasks.length
+      ? h('div', { class: 'table-wrap' }, h('table', { class: 'table tasks-table' },
+        h('thead', {}, h('tr', {}, [['ชื่องาน', 'col-title'], ['เช็กลิสต์', 'col-subs'], ['ผู้มอบหมาย', 'col-who'], ['วันที่', 'col-dates'], ['สถานะ', 'col-status'], ['ผลลัพธ์', 'col-result'], ['', 'col-del']]
+          .map(([x, c]) => h('th', { scope: 'col', class: c, text: x })))),
+        h('tbody', {}, rows)))
+      : h('div', { class: 'empty empty-search' }, q
+        ? h('p', {}, 'ไม่พบงานที่มีคำว่า ', h('mark', { text: q }), filter.id === 'all' ? '' : ' ในสถานะ "' + filter.label + '"')
+        : h('p', { text: 'ไม่มีงานในสถานะ "' + filter.label + '"' }));
+    fill(tableEl, head, chips, table);
+  }
+
+  function refreshRow(id) {
+    const old = rowEls.get(id);
+    const t = M.findTask(WDApp.state.data, id);
+    if (!old || !t) return;
+    const tr = buildRow(t, Number(old.style.getPropertyValue('--i')) || 0, null);
+    // keep the old progress cell and move its bar, so the fill slides instead of jumping
+    const oldSubs = old.querySelector('.col-subs');
+    WDDom.setProgress(oldSubs, M.progress(t));
+    tr.querySelector('.col-subs').replaceWith(oldSubs);
+    old.replaceWith(tr);
+    rowEls.set(id, tr);
+  }
+
+  function buildRow(t, i, stamped) {
+    const { state } = WDApp;
+    const today = D.today();
+    {
+      const p = M.progress(t);
+      const select = h('select', { class: 'select status-select', 'aria-label': 'สถานะของ ' + M.taskLabel(t),
+        onclick: (e) => e.stopPropagation(),
+        onchange: (e) => {
+          const status = e.target.value;
+          if (status === 'done') justDone = t.id;
+          WDApp.mutate((d) => M.updateTask(d, t.id, { status }, D.today()));
+          if (status === 'waiting_backend') {
+            state.openTaskId = t.id; WDApp.render();
+            setTimeout(() => { const el = document.getElementById('f-waiting'); if (el) el.focus(); }, 0);
+          }
+        } },
+      M.STATUSES.map((s) => h('option', { value: s, selected: s === t.status, text: M.STATUS_LABEL[s] })));
+      return h('tr', {
+        class: 'task-row' + (t.id === state.openTaskId ? ' is-open' : ''),
+        style: '--i:' + Math.min(i, 12),
+        tabindex: '0',
+        'aria-selected': t.id === state.openTaskId ? 'true' : 'false',
+        'aria-expanded': t.id === state.openTaskId ? 'true' : 'false',
+        onclick: () => toggleOpen(t.id),
+        onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) toggleOpen(t.id); },
+      },
+      // one cell for the task (app over title), one for its dates, so the table fits its card
+      h('td', { class: 'col-title' },
+        h('span', { class: 'row-title block' }, highlight(M.taskLabel(t) || '(ยังไม่มีชื่องาน)', WDApp.state.taskQuery)),
+        t.status === 'waiting_backend' && t.waitingOn ? h('span', { class: 'muted small block', text: 'รอ: ' + t.waitingOn }) : null),
+      h('td', { class: 'col-subs' }, WDDom.progressBar(p.done, p.total)),
+      h('td', { class: 'col-who', text: t.assignedBy || '–' }),
+      h('td', { class: 'col-dates num' },
+        h('span', { class: 'date-line' }, h('b', { text: 'ได้รับ' }), D.formatThai(t.receivedDate)),
+        h('span', { class: 'date-line' }, h('b', { text: 'ส่ง' }), t.dueDate ? D.formatThai(t.dueDate) : '–'),
+        t.completedDate ? h('span', { class: 'date-line is-done' }, h('b', { text: 'เสร็จ' }), D.formatThai(t.completedDate)) : null),
+      h('td', { class: 'col-status' }, select),
+      h('td', { class: 'col-result' + (t.id === stamped ? ' is-stamped' : '') }, WDDom.latenessBadge(M.lateness(t, today))),
+      h('td', { class: 'col-del' }, h('button', { type: 'button', class: 'row-del', 'aria-label': 'ลบงาน ' + M.taskLabel(t), title: 'ลบงานนี้',
+        onclick: (e) => {
+          e.stopPropagation();
+          if (!confirm('ลบงาน "' + M.taskLabel(t) + '" ใช่ไหม? บันทึกรายวันที่แนบงานนี้ไว้จะยังอยู่ แต่จะไม่มีงานนี้แล้ว')) return;
+          const tr = e.currentTarget.closest('tr');
+          const go = () => {
+            WDApp.mutate((d) => M.deleteTask(d, t.id));
+            if (state.openTaskId === t.id) state.openTaskId = null;
+            WDApp.render();
+            WDApp.toast('ลบงานแล้ว');
+          };
+          if (tr && !matchMedia('(prefers-reduced-motion: reduce)').matches) { tr.classList.add('is-leaving'); setTimeout(go, 260); } else go();
+        } }, h('span', { 'aria-hidden': 'true', text: '×' }))));
+    }
+  }
+
+  // the search field lives across re-renders so typing never loses focus; typing redraws only the results
+  let searchEl = null;
+  function searchBox() {
+    if (searchEl) { syncSearch(); return searchEl; }
+    const { state } = WDApp;
+    const input = h('input', { type: 'search', class: 'task-search-input', placeholder: 'ค้นหางาน ชื่อ คนมอบหมาย หรือรายละเอียด', 'aria-label': 'ค้นหางาน', autocomplete: 'off', value: state.taskQuery || '' });
+    const count = h('span', { class: 'task-search-count num', 'aria-live': 'polite' });
+    const clearBtn = h('button', { type: 'button', class: 'task-search-clear', 'aria-label': 'ล้างคำค้นหา', html: X_ICON,
+      onclick: () => { input.value = ''; apply(''); input.focus(); } });
+    let timer = null;
+    const apply = (v) => {
+      state.taskQuery = v.trim();
+      renderTable();
+      const body = tableEl.querySelector('tbody');
+      if (body) WDDom.replay(body, 'is-dealing', 600);
+      syncSearch();
+      // the head was redrawn around the field: put the caret back where it was
+      const at = input.selectionStart; input.focus(); input.setSelectionRange(at, at);
+    };
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => apply(input.value), 120); syncSearch(true); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; apply(''); } });
+    searchEl = h('label', { class: 'task-search' }, h('span', { class: 'task-search-icon', 'aria-hidden': 'true', html: SEARCH_ICON }), input, count, clearBtn);
+    searchEl._input = input; searchEl._count = count;
+    syncSearch();
+    return searchEl;
+  }
+  function syncSearch(typing) {
+    if (!searchEl) return;
+    const { state } = WDApp;
+    const has = !!(typing ? searchEl._input.value.trim() : state.taskQuery);
+    searchEl.classList.toggle('has-query', has);
+    if (!typing) {
+      const filter = FILTERS.find((f) => f.id === state.taskFilter) || FILTERS[0];
+      const n = state.data.tasks.filter((t) => filter.test(t) && WDSearch.taskMatches(t, state.taskQuery)).length;
+      const before = searchEl._count.textContent;
+      searchEl._count.textContent = state.taskQuery ? 'พบ ' + n + ' งาน' : '';
+      if (state.taskQuery && before !== searchEl._count.textContent) WDDom.replay(searchEl._count, 'is-popping', 500);
+    }
+  }
+  function highlight(text, q) {
+    const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return text;
+    const lower = text.toLowerCase();
+    const out = []; let i = 0;
+    while (i < text.length) {
+      let hit = null;
+      for (const w of words) { const j = lower.indexOf(w, i); if (j >= 0 && (!hit || j < hit.j)) hit = { j, w }; }
+      if (!hit) { out.push(text.slice(i)); break; }
+      if (hit.j > i) out.push(text.slice(i, hit.j));
+      out.push(h('mark', { text: text.slice(hit.j, hit.j + hit.w.length) }));
+      i = hit.j + hit.w.length;
+    }
+    return out;
+  }
+  // lucide "search" and "x" (ISC licence)
+  const SEARCH_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+  const X_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+  function toggleOpen(id) {
+    const { state } = WDApp;
+    if (state.openTaskId === id) { state.openTaskId = null; WDApp.render(); return; }
+    WDApp.openTask(id);
+  }
+
+  return { render, renderTable };
+})();
