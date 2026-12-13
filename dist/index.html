@@ -1707,9 +1707,10 @@ const WDDates = (() => {
     for (let i = 0; i < 7; i++) days.push(addDays(start, i));
     return { start, end: days[6], days };
   }
+  // calendar pages run Sunday to Saturday; weekStart stays Monday, as the weekly summary is kept by it
   function monthGrid(year, month0) {
     const first = toISO(new Date(year, month0, 1));
-    const start = weekStart(first);
+    const start = addDays(first, -weekday(first));
     const out = [];
     for (let i = 0; i < 42; i++) out.push(addDays(start, i));
     return out;
@@ -3982,7 +3983,7 @@ const WDDom = (() => {
 const WDDatePicker = (() => {
   const { h, fill } = WDDom;
   const D = WDDates;
-  const DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+  const DAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
   let openOne = null, openWrap = null;
   document.addEventListener('mousedown', (e) => { if (openOne && openWrap && !openWrap.contains(e.target)) openOne(); });
 
@@ -4453,7 +4454,7 @@ const WDCalendarView = (() => {
         h('button', { type: 'button', class: 'btn btn-quiet', text: 'วันนี้', onclick: () => WDApp.goToDate(D.today()) }),
         h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'เดือนถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => shift(1) })));
     const weekHead = h('div', { class: 'cal-week cal-weekhead', 'aria-hidden': 'true' },
-      ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map((d) => h('span', { text: d })));
+      ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((d) => h('span', { text: d })));
     const cells = grid.map((iso, i) => {
       const d = D.parseISO(iso);
       const out = d.getMonth() !== m0;

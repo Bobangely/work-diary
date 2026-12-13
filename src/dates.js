@@ -36,9 +36,10 @@ const WDDates = (() => {
     for (let i = 0; i < 7; i++) days.push(addDays(start, i));
     return { start, end: days[6], days };
   }
+  // calendar pages run Sunday to Saturday; weekStart stays Monday, as the weekly summary is kept by it
   function monthGrid(year, month0) {
     const first = toISO(new Date(year, month0, 1));
-    const start = weekStart(first);
+    const start = addDays(first, -weekday(first));
     const out = [];
     for (let i = 0; i < 42; i++) out.push(addDays(start, i));
     return out;

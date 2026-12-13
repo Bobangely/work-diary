@@ -64,7 +64,7 @@ const WDCalendarView = (() => {
         h('button', { type: 'button', class: 'btn btn-quiet', text: 'วันนี้', onclick: () => WDApp.goToDate(D.today()) }),
         h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'เดือนถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => shift(1) })));
     const weekHead = h('div', { class: 'cal-week cal-weekhead', 'aria-hidden': 'true' },
-      ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map((d) => h('span', { text: d })));
+      ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((d) => h('span', { text: d })));
     const cells = grid.map((iso, i) => {
       const d = D.parseISO(iso);
       const out = d.getMonth() !== m0;

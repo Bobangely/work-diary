@@ -3,7 +3,7 @@
 const WDDatePicker = (() => {
   const { h, fill } = WDDom;
   const D = WDDates;
-  const DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+  const DAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
   let openOne = null, openWrap = null;
   document.addEventListener('mousedown', (e) => { if (openOne && openWrap && !openWrap.contains(e.target)) openOne(); });
 

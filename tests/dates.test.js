@@ -18,6 +18,11 @@ test('diffDays', () => {
   assert.equal(D.diffDays('2026-12-11', '2026-12-08'), -3);
   assert.equal(D.diffDays('2026-12-30', '2027-01-02'), 3);
 });
+test('monthGrid rows run Sunday to Saturday', () => {
+  assert.equal(D.monthGrid(2026, 11)[0], '2026-11-29');
+  assert.equal(D.monthGrid(2026, 10)[0], '2026-11-01'); // the 1st is itself a Sunday
+  assert.equal(D.monthGrid(2026, 7)[6], '2026-08-01'); // the 1st is a Saturday: end of the first row
+});
 test('weekStart', () => {
   assert.equal(D.weekStart('2026-12-09'), '2026-12-07');
   assert.equal(D.weekStart('2026-12-13'), '2026-12-07');
@@ -29,7 +34,7 @@ test('weekRange crosses year', () => {
 });
 test('monthGrid', () => {
   const g = D.monthGrid(2026, 11);
-  assert.equal(g[0], '2026-11-30'); assert.equal(g.length, 42); assert.ok(g.includes('2026-12-31'));
+  assert.equal(g[0], '2026-11-29'); assert.equal(g.length, 42); assert.ok(g.includes('2026-12-31'));
 });
 test('formatThai', () => {
   assert.equal(D.formatThai('2026-12-09', { weekday: true }), 'พ. 9 ธ.ค. 2569');
