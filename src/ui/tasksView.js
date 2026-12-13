@@ -31,9 +31,14 @@ const WDTasksView = (() => {
     lastOpen = state.openTaskId;
   }
 
+  let openBefore = null;
   function renderTable() {
     const { state } = WDApp;
     const today = D.today();
+    // the last open task just closed: a small party over the table
+    const openNow = state.data.tasks.filter((t) => t.status !== 'done').length;
+    if (openBefore > 0 && openNow === 0) setTimeout(() => { if (tableEl.isConnected) WDDom.celebrate(tableEl.querySelector('.sheet-head') || tableEl, 'ปิดงานครบทุกงานแล้ว'); }, 450);
+    openBefore = openNow;
     const filter = FILTERS.find((f) => f.id === state.taskFilter) || FILTERS[0];
     const q = state.taskQuery || '';
     const found = state.data.tasks.filter((t) => WDSearch.taskMatches(t, q));

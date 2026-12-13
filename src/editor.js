@@ -385,6 +385,29 @@ const WDEditor = (() => {
       for (let i = 0; i < 8; i++) { const s = document.createElement('i'); s.style.setProperty('--a', (i * 45) + 'deg'); b.appendChild(s); }
       wrap.appendChild(b);
       setTimeout(() => b.remove(), 700);
+      // the underline is drawn left to right, line by line, then the real one takes over
+      const range = document.createRange();
+      range.selectNodeContents(li);
+      const lines = [];
+      for (const rc of range.getClientRects()) {
+        if (rc.width < 2) continue;
+        const same = lines.find((x) => Math.abs(x.bottom - rc.bottom) < 4);
+        if (same) { same.left = Math.min(same.left, rc.left); same.right = Math.max(same.right, rc.right); }
+        else lines.push({ left: rc.left, right: rc.right, bottom: rc.bottom });
+      }
+      li.classList.add('is-sweeping');
+      lines.forEach((ln, i) => {
+        const s = document.createElement('span');
+        s.className = 'tick-sweep';
+        s.setAttribute('aria-hidden', 'true');
+        s.style.left = (ln.left - w.left) + 'px';
+        s.style.top = (ln.bottom - w.top + 2) + 'px';
+        s.style.width = (ln.right - ln.left) + 'px';
+        s.style.setProperty('--delay', (120 + i * 200) + 'ms');
+        wrap.appendChild(s);
+        setTimeout(() => s.remove(), 120 + i * 200 + 340);
+      });
+      setTimeout(() => li.classList.remove('is-sweeping'), 120 + lines.length * 200 + 120);
     };
     const toggle = (li) => {
       li.setAttribute('data-check', li.getAttribute('data-check') === '1' ? '0' : '1');

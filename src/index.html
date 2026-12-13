@@ -9,7 +9,14 @@
 <!-- STYLES -->
 </head>
 <body>
-<div id="app"></div>
+<div id="app">
+<!-- shown while the data file opens; the app replaces it -->
+<div class="skeleton" aria-hidden="true">
+<div class="sk-bar"><span class="sk-pill sk-w1"></span><span class="sk-pill"></span><span class="sk-pill"></span><span class="sk-pill"></span><span class="sk-pill"></span></div>
+<div class="sk-grid"><div class="sk-col"><span class="sk-card sk-tall"></span><span class="sk-card"></span></div><div class="sk-col"><span class="sk-card sk-tall"></span><span class="sk-card sk-tall"></span></div></div>
+<p class="sk-note">กำลังเปิดสมุดบันทึก…</p>
+</div>
+</div>
 <!-- SCRIPTS -->
 </body>
 </html>

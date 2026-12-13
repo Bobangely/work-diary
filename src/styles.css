@@ -191,7 +191,7 @@ input[type="checkbox"]:checked::after { scale: 1; }
   background: linear-gradient(color-mix(in oklab, var(--color-glint) 50%, transparent), transparent 30%), color-mix(in oklab, var(--t) 94%, var(--color-paper));
   box-shadow: inset 0 1.5px 0 var(--color-glint), 0 var(--depth) 0 0 color-mix(in oklab, var(--t) 62%, var(--color-ink)), 4px calc(var(--depth) + 8px) 14px -6px var(--shade-25);
   transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap); }
-.pod:hover { translate: 0 -2px; --depth: 10px; }
+.pod:hover { translate: calc(var(--px, 0) * 6px) calc(-2px + var(--py, 0) * 5px); --depth: 10px; }
 .pod:active { translate: 0 6px; --depth: 2px; }
 /* the lid: its own slab with its own edge, hinged at the back left corner */
 .pod-lid { position: absolute; inset: 0 0 auto; z-index: 2; display: grid; place-items: center; height: 40px; border-radius: var(--radius-plastic) var(--radius-plastic) 6px 6px;
@@ -201,10 +201,8 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .pod:hover .pod-lid { transform: translateY(-5px) rotate(-3deg); box-shadow: inset 0 1.5px 0 var(--color-glint), 0 4px 0 0 color-mix(in oklab, var(--t) 55%, var(--color-ink)), 2px 10px 10px -4px var(--shade-25); }
 .pod-letter { font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); line-height: 1; color: color-mix(in oklab, var(--t) 25%, var(--color-ink)); }
 .pod-tray { grid-row: 2; display: grid; align-content: space-between; justify-items: center; gap: var(--space-2xs); margin: var(--space-xs); padding: var(--space-2xs); border-radius: 10px; background: color-mix(in oklab, var(--t) 55%, var(--color-paper)); box-shadow: inset 0 3px 6px -2px var(--shade-25); }
-.pod-date, .pod-pills { transition: translate var(--dur-short) var(--ease-out); }
-.pod-date { translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px); }
-.pod-pills { translate: calc(var(--px, 0) * 9px) calc(var(--py, 0) * 7px); }
-.pod-label > * { translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 3px); transition: translate var(--dur-long) var(--ease-spring); }
+/* the whole box (and the day card under it) leans and slides toward the pointer; what is inside stays put */
+.pod-label { translate: calc(var(--px, 0) * 6px) calc(var(--py, 0) * 4px); }
 .pod-date { font-family: var(--font-display); font-size: var(--text-md); font-weight: 500; line-height: 1.4; }
 .pod-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2xs); min-height: 20px; }
 .pill { display: block; width: 9px; height: 16px; border-radius: 99px; box-shadow: inset 0 1.5px 0 var(--color-glint), 1px 2px 0 var(--shade-25); rotate: 18deg; }
@@ -614,6 +612,8 @@ input.sub-add-input:focus-visible { outline: none; }
 .rte-body li[data-check="1"]::after, .rich li[data-check="1"]::after { scale: 1; }
 /* a ticked line stays fully readable: the green box and a green underline say it is done */
 .rte { position: relative; }
+.tick-sweep { position: absolute; z-index: 1; height: 2px; border-radius: 1px; background: var(--color-mint-deep); transform-origin: left; pointer-events: none; }
+.rte-body li.is-sweeping { text-decoration-color: transparent; }
 .tick-burst { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; }
 .tick-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-mint-deep); transform: rotate(var(--a)) translateX(0) scale(0); }
 .tick-burst i:nth-child(even) { background: var(--pill-note); width: 5px; height: 5px; }
@@ -748,7 +748,7 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 .paper-line { max-width: 44ch; color: var(--color-ink-2); font-size: var(--text-sm); }
 
 /* ---------- A1: week box cards lean toward the pointer */
-.pod, .pod-label, .sum-figure { transform: perspective(600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform var(--dur-short) var(--ease-out), translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap); }
+.pod, .pod-label, .sum-figure { transform: perspective(600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform var(--dur-short) var(--ease-out), translate var(--dur-short) var(--ease-out), box-shadow var(--dur-micro) var(--ease-snap); }
 
 /* ---------- A2: done! a stamp lands and pills burst */
 .party { position: absolute; z-index: var(--z-toast); width: 0; height: 0; pointer-events: none; }
@@ -833,10 +833,20 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 
 /* ---------- motion: plays when something changes, once */
 @media (prefers-reduced-motion: no-preference) {
+  .sk-pill, .sk-card { animation: sk-pulse 1.2s ease-in-out infinite alternate; }
+  @keyframes sk-pulse { to { opacity: 0.55; } }
+  .save-status.is-stamped { animation: save-stamp 520ms var(--ease-spring); }
+  @keyframes save-stamp { 0% { transform: scale(1.7) rotate(-10deg); opacity: 0; } 55% { transform: scale(0.92) rotate(2deg); opacity: 1; } 100% { transform: none; } }
+  .main[data-dir="next"].view-enter > * { animation: page-from-right 420ms var(--ease-out) both; }
+  .main[data-dir="prev"].view-enter > * { animation: page-from-left 420ms var(--ease-out) both; }
+  @keyframes page-from-right { from { opacity: 0; transform: translateX(36px); } }
+  @keyframes page-from-left { from { opacity: 0; transform: translateX(-36px); } }
+  .cal-cell:not(.has-entry):not(.is-out):hover::before { animation: pencil-wiggle 600ms var(--ease-out); }
+  @keyframes pencil-wiggle { 0% { transform: translateY(4px) rotate(-8deg); } 50% { transform: rotate(6deg); } 100% { transform: none; } }
   .tick-burst i { animation: tick-spark 620ms var(--ease-out) forwards; }
   @keyframes tick-spark { 0% { transform: rotate(var(--a)) translateX(4px) scale(1); } 70% { transform: rotate(var(--a)) translateX(20px) scale(0.9); } 100% { transform: rotate(var(--a)) translateX(24px) scale(0); } }
-  .rte-body li.is-ticked[data-check="1"] { animation: tick-line 520ms var(--ease-out); }
-  @keyframes tick-line { 0% { text-decoration-color: transparent; text-underline-offset: 12px; } 100% { text-decoration-color: var(--color-mint-deep); text-underline-offset: 4px; } }
+  .tick-sweep { animation: tick-sweep 300ms var(--ease-out) both; animation-delay: var(--delay, 0ms); }
+  @keyframes tick-sweep { from { transform: scaleX(0); } }
   .rte-body li.is-ticked[data-check="1"]::before { animation: tick-pop 420ms var(--ease-spring) both; }
   /* notebook: the pencil writes each line left to right, top to bottom */
   :is(.pod:hover, .legend-ic:hover) .ic-note .nb-pen { animation: nb-pen 1.4s var(--ease-out) var(--d, 0ms) both; }
@@ -1238,6 +1248,69 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 .db-dart::before { content: ""; position: absolute; left: -3px; top: -1px; border-right: 3px solid var(--color-ink); border-top: 2px solid transparent; border-bottom: 2px solid transparent; }
 .db-dart::after { content: ""; position: absolute; right: -2px; top: -3px; width: 5px; height: 8px; background: var(--day-3); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
 .pill-legend .legend-ic { cursor: default; }
+
+/* ---------- narrow screens: one row of tabs that scrolls sideways; search folds behind a magnifier */
+.search-toggle { display: none; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--grain), var(--color-card); color: var(--color-ink); cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge); }
+@media (max-width: 40rem) {
+  .topbar-inner { gap: var(--space-xs); }
+  .tabs { order: 6; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: var(--space-3xs) var(--space-3xs) var(--space-xs); margin-inline: calc(-1 * var(--space-3xs)); }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; height: 36px; padding: 0 var(--space-sm); }
+  .tab-ink { height: 36px; }
+  .search-slot { order: 2; flex: none; min-width: 0; margin-left: auto; }
+  .search-slot:not(.is-open) .search-input { display: none; }
+  .search-slot:not(.is-open) .search-toggle { display: grid; }
+  .search-slot.is-open { order: 7; flex: 1 1 100%; }
+  .save-status { min-width: 0; font-size: var(--text-xs); }
+  .wordmark-year { display: none; }
+  .dn { order: 2; }
+}
+
+/* ---------- bigger places to tap: small marks keep their look, their hit area grows */
+.done-ring::before, .star-btn::before, .group-tape::before, .row-del::before { content: ""; position: absolute; inset: -9px; }
+.star-btn, .group-tape, .row-del { position: relative; }
+@media (pointer: coarse) {
+  .btn-small, .view-btn, .idea-chip, .chip, .evening-chip, .palette-item { min-height: 44px; }
+  .done-ring { width: 26px; height: 26px; }
+}
+
+/* ---------- the task table as a stack of cards on a narrow screen */
+@media (max-width: 40rem) {
+  .tasks-sheet .table-wrap { overflow: visible; }
+  .tasks-table, .tasks-table tbody { display: block; }
+  .tasks-table thead { display: none; }
+  .tasks-table tr.group-row, .tasks-table tr.detail-row { display: block; }
+  .tasks-table tr.group-row td, .tasks-table tr.detail-row td { display: block; }
+  .tasks-table tr.task-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title title" "subs subs" "dates status" "who result"; position: relative; gap: var(--space-2xs) var(--space-sm); align-items: center; margin-bottom: var(--space-xs); padding: var(--space-sm); border-radius: 16px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge); }
+  .tasks-table tr.task-row td { display: block; padding: 0; min-width: 0; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+  .tasks-table td.col-title { grid-area: title; min-width: 0; }
+  .tasks-table td.col-subs { grid-area: subs; }
+  .tasks-table td.col-dates { grid-area: dates; }
+  .tasks-table td.col-status { grid-area: status; }
+  .tasks-table td.col-who { grid-area: who; font-size: var(--text-sm); color: var(--color-ink-2); }
+  .tasks-table td.col-result { grid-area: result; justify-self: end; }
+  .tasks-table td.col-title { padding-right: var(--space-xl) !important; }
+  .tasks-table td.col-del { position: absolute; top: var(--space-xs); right: var(--space-xs); width: auto; }
+  .tasks-table tr.task-row.is-open { box-shadow: inset 0 0 0 2px var(--color-accent-deep), 0 3px 0 var(--color-edge); }
+}
+
+/* ---------- while the data file opens: a faint outline of the page */
+.skeleton { max-width: 1240px; margin: 0 auto; padding: var(--space-md) var(--gutter, 24px); }
+.sk-bar { display: flex; gap: var(--space-xs); margin-bottom: var(--space-lg); }
+.sk-pill { width: 92px; height: 38px; border-radius: 14px; background: var(--color-paper-3); }
+.sk-pill.sk-w1 { width: 160px; }
+.sk-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); }
+.sk-col { display: grid; gap: var(--space-lg); align-content: start; }
+.sk-card { display: block; height: 180px; border-radius: 24px; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.sk-card.sk-tall { height: 300px; }
+.sk-note { margin-top: var(--space-lg); text-align: center; color: var(--color-muted); font-size: var(--text-sm); }
+@media (max-width: 60rem) { .sk-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- an empty day says it can be written: a pencil and a word, on hover */
+.cal-cell:not(.has-entry):not(.is-out)::before, .cal-cell:not(.has-entry):not(.is-out)::after { position: absolute; bottom: 7px; opacity: 0; transform: translateY(4px) rotate(-8deg); transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-spring); pointer-events: none; }
+.cal-cell:not(.has-entry):not(.is-out)::before { content: ""; right: 30px; width: 13px; height: 13px; background: var(--color-accent-2); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E") center / contain no-repeat; }
+.cal-cell:not(.has-entry):not(.is-out)::after { content: "จด"; right: 10px; font-size: var(--text-xs); font-weight: 700; line-height: 1; color: var(--color-accent-2); }
+.cal-cell:not(.has-entry):not(.is-out):hover::before, .cal-cell:not(.has-entry):not(.is-out):hover::after { opacity: 1; transform: none; }
 
 .print-only { display: none; }
 /* the weekly summary as one tidy A4 report: no paper grain or tinted fills, cards never split across pages */

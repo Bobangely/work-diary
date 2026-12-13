@@ -204,6 +204,7 @@ const WDApp = (() => {
   }
 
   // ---------- render
+  let lastSaveState = null;
   function renderStatus() {
     if (!statusEl) return;
     clear(statusEl);
@@ -219,6 +220,9 @@ const WDApp = (() => {
     } else {
       statusEl.textContent = map[state.saveState];
     }
+    // saved: the tick lands like a little rubber stamp
+    if (state.saveState === 'saved' && lastSaveState === 'saving') WDDom.replay(statusEl, 'is-stamped', 700);
+    lastSaveState = state.saveState;
   }
 
   function renderShell() {
@@ -272,7 +276,12 @@ const WDApp = (() => {
       if (t) { if (t.id === state.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
     }
     const tabChanged = lastTab !== state.tab;
-    if (tabChanged) { clear(mainEl); lastTab = state.tab; }
+    if (tabChanged) {
+      // the new page slides in from the side of the tab that was picked
+      const from = TABS.findIndex((t) => t.id === lastTab), to = TABS.findIndex((t) => t.id === state.tab);
+      mainEl.dataset.dir = from < 0 || to > from ? 'next' : 'prev';
+      clear(mainEl); lastTab = state.tab;
+    }
     moveTabInk();
     const views = {
       calendar: typeof WDCalendarView !== 'undefined' ? WDCalendarView : null,

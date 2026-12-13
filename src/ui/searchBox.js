@@ -47,8 +47,13 @@ const WDSearchBox = (() => {
       if (e.key === 'ArrowUp') { e.preventDefault(); (i > 0 ? hits[i - 1] : input).focus(); }
       if (e.key === 'Escape') { close(); input.focus(); }
     });
-    document.addEventListener('click', (e) => { if (!slot.contains(e.target)) close(); });
-    fill(slot, input, box);
+    document.addEventListener('click', (e) => { if (!slot.contains(e.target)) { close(); if (!input.value) slot.classList.remove('is-open'); } });
+    // on a narrow screen the box folds behind a magnifier until it is wanted
+    const toggle = h('button', { type: 'button', class: 'search-toggle', 'aria-label': 'ค้นหาบันทึกและงาน',
+      html: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+      onclick: () => { slot.classList.add('is-open'); input.focus(); } });
+    input.addEventListener('blur', () => setTimeout(() => { if (!input.value && !slot.contains(document.activeElement)) slot.classList.remove('is-open'); }, 150));
+    fill(slot, toggle, input, box);
   }
   return { mount };
 })();
