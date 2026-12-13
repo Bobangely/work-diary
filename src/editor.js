@@ -924,6 +924,7 @@ const WDEditor = (() => {
       bar.appendChild(holder);
     }
 
+    let paper = null; // the full-page editor while it is open
     // Focus Paper Mode: distraction-free ruled/dot stationery writing dialog synced live with this slot
     if (opts.focusPaper) {
       const fbtn = document.createElement('button');
@@ -962,6 +963,7 @@ const WDEditor = (() => {
             if (opts.onChange) opts.onChange(html);
           },
         });
+        paper = { sub, dlg, updateCount };
         updateCount(lastHtml);
         const switcher = document.createElement('div');
         switcher.className = 'view-switch';
@@ -1023,6 +1025,8 @@ const WDEditor = (() => {
         lastHtml = clean;
         undoStack.length = 0; undoStack.push(clean); redoStack.length = 0;
         el.classList.toggle('is-empty', S.isEmptyHtml(clean));
+        // text merged in from the other machine must reach the open page too, or its next keystroke would save over it
+        if (paper && paper.dlg.isConnected) { paper.sub.setHtml(clean); paper.updateCount(clean); }
       },
       focus: () => el.focus(),
       hasFocus: () => document.activeElement === el,
