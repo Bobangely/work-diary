@@ -526,15 +526,14 @@ input.search-input { width: 100%; border-radius: 99px; padding-left: var(--space
 
 /* ---------- the peek: a day's contents fanned out beside it, macOS stack style */
 .cal-grid-wrap { position: relative; }
-.peek { position: absolute; z-index: var(--z-dropdown); width: 240px; display: grid; gap: var(--space-2xs); padding: var(--space-xs); pointer-events: none; transform-origin: 0 0; }
-.peek.is-left { translate: -100% 0; transform-origin: 100% 0; justify-items: end; }
+.peek { --mx: 0; --my: 0; position: absolute; z-index: var(--z-dropdown); width: 300px; display: grid; gap: var(--space-3xs); padding: var(--space-xs); border-radius: 16px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); pointer-events: none; transform-origin: 0 0; transform: translate(calc(var(--mx) * 6px), calc(var(--my) * 5px)) rotate(calc(var(--mx) * 1.2deg)); transition: transform var(--dur-long) var(--ease-spring); }
+.peek.is-left { translate: -100% 0; transform-origin: 100% 0; }
 .peek-date { justify-self: start; padding: 0 var(--space-xs); border-radius: 99px; background: var(--color-ink); color: var(--color-knockout); font-family: var(--font-display); font-size: var(--text-xs); }
-.peek.is-left .peek-date { justify-self: end; }
-.peek-item { --k: 0; display: flex; gap: var(--space-xs); align-items: baseline; max-width: 100%; padding: var(--space-2xs) var(--space-sm); border-radius: 99px; font-size: var(--text-sm); line-height: 1.4; color: var(--color-ink); background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge), 0 10px 18px -10px var(--shade-30); rotate: -0.6deg; translate: calc(var(--k) * 2px) 0; }
-.peek-item:nth-child(odd) { rotate: 0.5deg; }
-.peek.is-left .peek-item { translate: calc(var(--k) * -2px) 0; }
+/* one card; long lines wrap; each row drifts a little further with the pointer than the one above it */
+.peek-item { --k: 0; display: flex; gap: var(--space-xs); align-items: baseline; min-width: 0; padding: var(--space-2xs) var(--space-xs); border-radius: 10px; font-size: var(--text-sm); line-height: 1.45; color: var(--color-ink); translate: calc(var(--mx) * (2px + var(--k) * 1.6px)) calc(var(--my) * var(--k) * 0.6px); transition: translate var(--dur-long) var(--ease-spring), background-color var(--dur-short) var(--ease-out); }
+.peek-item + .peek-item { box-shadow: inset 0 1px 0 var(--color-rule); }
 .peek-item b { flex: none; font-family: var(--font-display); font-weight: 500; font-size: var(--text-xs); padding: 0 var(--space-2xs); border-radius: 6px; }
-.peek-item > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.peek-item > span { min-width: 0; overflow-wrap: anywhere; }
 .peek-item.is-note b { background: var(--color-accent); color: var(--color-accent-ink); }
 .peek-item.is-task b { background: color-mix(in oklab, var(--color-accent-2) 25%, var(--color-card)); }
 .peek-item.is-due b { background: color-mix(in oklab, var(--color-accent-3) 40%, var(--color-card)); }
@@ -618,8 +617,8 @@ input.sub-add-input:focus-visible { outline: none; }
 .rte-body li[data-check="1"]:hover::after { translate: 0 -2px; }
 .rte-body li[data-check="1"]::before, .rich li[data-check="1"]::before { background: var(--color-mint); box-shadow: inset 0 0 0 1.5px var(--color-mint-deep), 0 2px 0 var(--color-mint-deep); }
 .rte-body li[data-check="1"]::after, .rich li[data-check="1"]::after { scale: 1; }
-/* a ticked line stays fully readable: only the green box says it is done */
-.rte-body li[data-check="1"], .rich li[data-check="1"] { color: var(--color-ink-2); }
+/* a ticked line stays fully readable: the green box and a green underline say it is done */
+.rte-body li[data-check="1"], .rich li[data-check="1"] { text-decoration: underline; text-decoration-color: var(--color-mint-deep); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .task-notes { width: 100%; }
 .task-notes .rte-body { min-height: 48px; background: var(--color-cell); }
 
@@ -836,10 +835,10 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 /* ---------- motion: plays when something changes, once */
 @media (prefers-reduced-motion: no-preference) {
   /* notebook: the pencil writes each line left to right, top to bottom */
-  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-pen { animation: nb-pen 1.4s var(--ease-out) both; }
-  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(1) { animation: nb-l1 1.4s linear both; }
-  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(2) { animation: nb-l2 1.4s linear both; }
-  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(3) { animation: nb-l3 1.4s linear both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-pen { animation: nb-pen 1.4s var(--ease-out) var(--d, 0ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(1) { animation: nb-l1 1.4s linear var(--d, 0ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(2) { animation: nb-l2 1.4s linear var(--d, 0ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(3) { animation: nb-l3 1.4s linear var(--d, 0ms) both; }
   @keyframes nb-l1 { 0% { transform: scaleX(0); } 25%, 100% { transform: scaleX(1); } }
   @keyframes nb-l2 { 0%, 30% { transform: scaleX(0); } 55%, 100% { transform: scaleX(1); } }
   @keyframes nb-l3 { 0%, 60% { transform: scaleX(0); } 82%, 100% { transform: scaleX(1); } }
@@ -853,15 +852,15 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
     100% { opacity: 0; transform: translate(15px, 2px) rotate(36deg); }
   }
   /* paper stack: the sheets spring up and fan out */
-  :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(1) { animation: ps-1 700ms var(--ease-out) both; }
-  :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(2) { animation: ps-2 700ms var(--ease-out) 60ms both; }
-  :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(3) { animation: ps-3 700ms var(--ease-out) 120ms both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(1) { animation: ps-1 700ms var(--ease-out) var(--d, 0ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(2) { animation: ps-2 700ms var(--ease-out) calc(var(--d, 0ms) + 60ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(3) { animation: ps-3 700ms var(--ease-out) calc(var(--d, 0ms) + 120ms) both; }
   @keyframes ps-1 { 0% { transform: translate(2px, 2px) rotate(7deg); } 35% { transform: translate(6px, -9px) rotate(22deg); } 60% { transform: translate(7px, 3px) rotate(16deg); } 78% { transform: translate(6px, 0) rotate(18deg); } 100% { transform: translate(6px, 2px) rotate(16deg); } }
   @keyframes ps-2 { 0% { transform: translate(1px, 1px) rotate(-5deg); } 35% { transform: translate(-6px, -11px) rotate(-20deg); } 60% { transform: translate(-6px, 2px) rotate(-13deg); } 78% { transform: translate(-5px, -1px) rotate(-15deg); } 100% { transform: translate(-5px, 1px) rotate(-14deg); } }
   @keyframes ps-3 { 0% { transform: none; } 35% { transform: translateY(-13px) rotate(4deg); } 60% { transform: translateY(1px) rotate(-2deg); } 78% { transform: translateY(-3px); } 100% { transform: translateY(-2px); } }
   /* dartboard: a dart flies in and lands on the centre; the board shudders */
-  :is(.pod:hover, .legend-ic:hover) .ic-due .db-dart { animation: db-throw 700ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-  :is(.pod:hover, .legend-ic:hover) .ic-due { animation: db-hit 700ms var(--ease-out); }
+  :is(.pod:hover, .legend-ic:hover) .ic-due .db-dart { animation: db-throw 700ms cubic-bezier(0.2, 0.8, 0.3, 1) var(--d, 0ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-due { animation: db-hit 700ms var(--ease-out) var(--d, 0ms); }
   @keyframes db-throw { 0% { opacity: 0; transform: translateY(-1px) rotate(-38deg) translateX(22px); } 15% { opacity: 1; } 40%, 100% { opacity: 1; transform: translateY(-1px) rotate(-38deg) translateX(0); } }
   @keyframes db-hit { 0%, 38% { transform: none; } 46% { transform: translate(-1px, 1px) rotate(-5deg); } 60% { transform: rotate(4deg); } 74% { transform: rotate(-2deg); } 100% { transform: none; } }
   .receipt.is-printing { animation: rc-print 1400ms var(--ease-out) backwards; }
@@ -1107,7 +1106,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 .board-card.is-lifted { rotate: -3deg; opacity: 0.85; }
 .board-card-title { font-weight: 500; font-size: var(--text-sm); overflow-wrap: anywhere; }
 .board-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); }
-.board-col.is-done .board-card-title { color: var(--color-muted); text-decoration: line-through; text-decoration-color: var(--color-mint-deep); }
+.board-col.is-done .board-card-title { text-decoration: underline; text-decoration-color: var(--color-mint-deep); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .board-empty { padding: var(--space-md) var(--space-xs); border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--color-rule); text-align: center; font-size: var(--text-xs); color: var(--color-muted); }
 
 /* ---------- month heatmap: the more a day holds, the warmer its cell; a star where a task was finished */
@@ -1143,7 +1142,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 .done-ring:hover::after { transform: scale(0.75); opacity: 0.5; }
 .done-ring.is-done { background: var(--color-mint); box-shadow: inset 0 0 0 2px var(--color-mint-deep); }
 .done-ring.is-done::after { transform: scale(1); opacity: 1; }
-.task-row:has(.done-ring.is-done) .row-title { color: var(--color-muted); text-decoration: line-through; text-decoration-color: var(--color-mint-deep); text-decoration-thickness: 2px; }
+/* finished work stays readable: a green underline marks it, never a strike-through */
+.task-row:has(.done-ring.is-done) .row-title { text-decoration: underline; text-decoration-color: var(--color-mint-deep); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .tasks-table td.col-title .row-title { display: inline-block; vertical-align: top; max-width: calc(100% - 64px); }
 .tasks-table td.col-title .block:not(.row-title), .tasks-table td.col-title .idle-tag { margin-left: 60px; }
 .idle-tag { display: inline-block; margin-top: var(--space-3xs); padding: 0 var(--space-xs); border-radius: 99px; background: var(--color-paper-3); color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 500; }
@@ -1207,7 +1207,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 .idea-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 28px; padding: 0 var(--space-sm); border: 0; border-radius: 99px; background: var(--color-paper-3); color: var(--color-ink-2); font: inherit; font-size: var(--text-xs); cursor: pointer; transition: translate var(--dur-micro) var(--ease-snap), background-color var(--dur-short) var(--ease-out); }
 .idea-chip:hover { translate: 0 -1px; background: color-mix(in oklab, var(--color-accent) 45%, var(--color-card)); color: var(--color-ink); }
 .mentor-preview { display: grid; justify-items: start; gap: var(--space-sm); }
-.chat-bubble { max-width: 100%; max-height: 22em; overflow: hidden; padding: var(--space-sm) var(--space-md); border-radius: 18px 18px 4px 18px; background: color-mix(in oklab, var(--color-mint) 55%, var(--color-card)); color: var(--color-ink); white-space: pre-wrap; font-size: var(--text-sm); line-height: 1.7; box-shadow: 0 3px 0 color-mix(in oklab, var(--color-mint-deep) 50%, transparent); justify-self: end; }
+.chat-bubble { max-width: 100%; max-height: 22em; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-mint-deep) transparent; padding: var(--space-sm) var(--space-md); border-radius: 18px 18px 4px 18px; background: color-mix(in oklab, var(--color-mint) 55%, var(--color-card)); color: var(--color-ink); white-space: pre-wrap; font-size: var(--text-sm); line-height: 1.7; box-shadow: 0 3px 0 color-mix(in oklab, var(--color-mint-deep) 50%, transparent); justify-self: end; }
 .monday-plan { margin-top: var(--space-3xs); font-weight: 500; }
 
 @media (max-width: 60rem) {
@@ -2240,7 +2240,22 @@ const WDSummary = (() => {
     const tail = [];
     if (extra.highlight && extra.highlight.trim()) tail.push('ไฮไลต์: ' + extra.highlight.trim());
     if (extra.next && extra.next.trim()) tail.push('สัปดาห์หน้า: ' + extra.next.trim());
-    if (mode === 'long') return [toText(summary)].concat(tail.length ? [tail.join('\n')] : []).join('\n\n');
+    if (mode === 'long') {
+      // the diary itself: each day written, its slots and lines; no task lists
+      const blocks = ['บันทึกการทำงาน ' + D.formatThaiRange(summary.start, summary.end)];
+      for (const day of summary.days) {
+        const lines = [D.formatThai(day.date, { weekday: true })];
+        for (const [key, label] of [['morning', 'เช้า'], ['afternoon', 'บ่าย']]) {
+          const text = S.htmlToText(day[key].notesHtml);
+          if (!text) continue;
+          lines.push(label);
+          for (const l of text.split('\n')) lines.push('  ' + l);
+        }
+        if (lines.length > 1) blocks.push(lines.join('\n'));
+      }
+      if (tail.length) blocks.push(tail.join('\n'));
+      return blocks.join('\n\n');
+    }
     const lines = ['สรุปงานสัปดาห์ ' + D.formatThaiRange(summary.start, summary.end)];
     if (summary.done.length) lines.push('เสร็จ: ' + summary.done.map((x) => M.taskLabel(x.task)).join(', '));
     if (summary.inProgress.length) lines.push('กำลังทำ: ' + summary.inProgress.map((x) => {
@@ -3643,6 +3658,13 @@ const WDCalendarView = (() => {
           WDApp.toast('ตั้งกำหนดส่ง ' + (t ? M.taskLabel(t) : 'งาน') + ' เป็น ' + D.formatThai(iso));
         },
         onmouseenter: (e) => peek(e.currentTarget, iso, hol),
+        // the card and its rows drift with the pointer as it moves over the day
+        onmousemove: (e) => {
+          if (!peekEl || peekEl.hidden) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          peekEl.style.setProperty('--mx', (((e.clientX - r.left) / r.width - 0.5) * 2).toFixed(2));
+          peekEl.style.setProperty('--my', (((e.clientY - r.top) / r.height - 0.5) * 2).toFixed(2));
+        },
         onmouseleave: unpeek,
         onfocus: (e) => peek(e.currentTarget, iso, hol),
         onblur: unpeek,
@@ -3783,7 +3805,9 @@ const WDCalendarView = (() => {
   // pointing at a day (or a legend item) plays each one: the pencil writes its lines, the papers bounce apart, a dart lands dead centre
   function icon(kind, n = 0) {
     const parts = kind === 'note' ? ['nb-line', 'nb-line', 'nb-line', 'nb-pen'] : kind === 'task' ? ['ps-sheet', 'ps-sheet', 'ps-sheet'] : ['db-dart'];
-    return h('i', { class: 'ic ic-' + kind, style: '--n:' + n, 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
+    // each mark starts a little apart from its neighbours, in no set order
+    const d = Math.round(Math.random() * 380);
+    return h('i', { class: 'ic ic-' + kind, style: '--n:' + n + ';--d:' + d + 'ms', 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
   }
 
   // A+B: this week's working days as pills to fill (starts fresh every Monday, so a missed day costs nothing later),

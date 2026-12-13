@@ -98,6 +98,13 @@ const WDCalendarView = (() => {
           WDApp.toast('ตั้งกำหนดส่ง ' + (t ? M.taskLabel(t) : 'งาน') + ' เป็น ' + D.formatThai(iso));
         },
         onmouseenter: (e) => peek(e.currentTarget, iso, hol),
+        // the card and its rows drift with the pointer as it moves over the day
+        onmousemove: (e) => {
+          if (!peekEl || peekEl.hidden) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          peekEl.style.setProperty('--mx', (((e.clientX - r.left) / r.width - 0.5) * 2).toFixed(2));
+          peekEl.style.setProperty('--my', (((e.clientY - r.top) / r.height - 0.5) * 2).toFixed(2));
+        },
         onmouseleave: unpeek,
         onfocus: (e) => peek(e.currentTarget, iso, hol),
         onblur: unpeek,
@@ -238,7 +245,9 @@ const WDCalendarView = (() => {
   // pointing at a day (or a legend item) plays each one: the pencil writes its lines, the papers bounce apart, a dart lands dead centre
   function icon(kind, n = 0) {
     const parts = kind === 'note' ? ['nb-line', 'nb-line', 'nb-line', 'nb-pen'] : kind === 'task' ? ['ps-sheet', 'ps-sheet', 'ps-sheet'] : ['db-dart'];
-    return h('i', { class: 'ic ic-' + kind, style: '--n:' + n, 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
+    // each mark starts a little apart from its neighbours, in no set order
+    const d = Math.round(Math.random() * 380);
+    return h('i', { class: 'ic ic-' + kind, style: '--n:' + n + ';--d:' + d + 'ms', 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
   }
 
   // A+B: this week's working days as pills to fill (starts fresh every Monday, so a missed day costs nothing later),

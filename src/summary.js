@@ -98,7 +98,22 @@ const WDSummary = (() => {
     const tail = [];
     if (extra.highlight && extra.highlight.trim()) tail.push('ไฮไลต์: ' + extra.highlight.trim());
     if (extra.next && extra.next.trim()) tail.push('สัปดาห์หน้า: ' + extra.next.trim());
-    if (mode === 'long') return [toText(summary)].concat(tail.length ? [tail.join('\n')] : []).join('\n\n');
+    if (mode === 'long') {
+      // the diary itself: each day written, its slots and lines; no task lists
+      const blocks = ['บันทึกการทำงาน ' + D.formatThaiRange(summary.start, summary.end)];
+      for (const day of summary.days) {
+        const lines = [D.formatThai(day.date, { weekday: true })];
+        for (const [key, label] of [['morning', 'เช้า'], ['afternoon', 'บ่าย']]) {
+          const text = S.htmlToText(day[key].notesHtml);
+          if (!text) continue;
+          lines.push(label);
+          for (const l of text.split('\n')) lines.push('  ' + l);
+        }
+        if (lines.length > 1) blocks.push(lines.join('\n'));
+      }
+      if (tail.length) blocks.push(tail.join('\n'));
+      return blocks.join('\n\n');
+    }
     const lines = ['สรุปงานสัปดาห์ ' + D.formatThaiRange(summary.start, summary.end)];
     if (summary.done.length) lines.push('เสร็จ: ' + summary.done.map((x) => M.taskLabel(x.task)).join(', '));
     if (summary.inProgress.length) lines.push('กำลังทำ: ' + summary.inProgress.map((x) => {

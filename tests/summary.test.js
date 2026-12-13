@@ -110,6 +110,14 @@ test('toMessage: a short chat message for the mentor, with highlight and next we
   assert.ok(short.includes('สัปดาห์หน้า: ต่อ API'));
   const plain = W.toMessage(sum, {}, 'short');
   assert.ok(!plain.includes('ไฮไลต์'));
-  const long = W.toMessage(sum, { highlight: 'h' }, 'long');
-  assert.ok(long.includes('ไฮไลต์: h') && long.includes(W.toText(sum)));
+  M.ensureDay(d, '2026-12-08').morning.notesHtml = '<ul><li>ลงโค้ดหน้า login</li></ul>';
+  M.linkTask(d, '2026-12-08', 'morning', a.id);
+  const long = W.toMessage(W.buildWeek(d, '2026-12-10'), { highlight: 'h' }, 'long');
+  // the long message is the diary itself: dates, slots and what was written, no task lists
+  assert.ok(long.startsWith('บันทึกการทำงาน 7 – 13 ธ.ค. 2569'));
+  assert.ok(long.includes('อ. 8 ธ.ค. 2569'));
+  assert.ok(long.includes('เช้า'));
+  assert.ok(long.includes('ลงโค้ดหน้า login'));
+  assert.ok(!long.includes('งานใหม่') && !long.includes('fuelapp') && !long.includes('🔗'));
+  assert.ok(long.includes('ไฮไลต์: h'));
 });
