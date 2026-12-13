@@ -3,7 +3,8 @@ const WDSummaryView = (() => {
   const { h, clear, fill } = WDDom;
   const D = WDDates, M = WDModel, W = WDSummary, S = WDSanitize;
 
-  let previewEl = null, receiptEl = null;
+  let previewEl = null, receiptEl = null, flipDir = null;
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const weekNote = (start) => WDApp.state.data.weeks[start] || { highlight: '', next: '' };
   const message = (sum) => W.toMessage(sum, weekNote(sum.start), WDApp.state.msgMode || 'short');
 
@@ -12,13 +13,14 @@ const WDSummaryView = (() => {
     const sum = W.buildWeek(state.data, state.summaryWeek);
     // typing the highlight or the plan: only the message preview changes, the fields keep focus
     if (opts.fromWeekNote && previewEl && previewEl.isConnected) { previewEl.textContent = message(sum); return; }
-    const go = (n) => { state.summaryWeek = D.addDays(state.summaryWeek, n * 7); WDApp.render(); };
+    const go = (n) => { state.summaryWeek = D.addDays(state.summaryWeek, n * 7); flipDir = n > 0 ? 'next' : 'prev'; WDApp.render(); };
     const isLastWeek = state.summaryWeek === D.weekStart(D.addDays(D.today(), -7));
     const isThisWeek = state.summaryWeek === D.weekStart(D.today());
 
     const copy = async () => {
       const text = message(sum);
       if (receiptEl) WDDom.replay(receiptEl, 'is-printing', 1600);
+      if (previewEl && previewEl.isConnected) flyPlane(previewEl);
       try { await navigator.clipboard.writeText(text); WDApp.toast('คัดลอกแล้ว วางในแชตหรืออีเมลได้เลย'); }
       catch (e) {
         const ta = h('textarea', { class: 'visually-hidden' }); ta.value = text; document.body.appendChild(ta);
@@ -157,16 +159,16 @@ const WDSummaryView = (() => {
         h('div', { class: 'mentor-fields' },
           h('label', { class: 'field' }, h('span', { text: 'ไฮไลต์ของสัปดาห์' }), hlField),
           ideas.length ? h('div', { class: 'idea-chips', 'aria-label': 'หยิบจากบันทึก' }, ideas.map((t) => h('button', { type: 'button', class: 'idea-chip', text: t,
-            onclick: () => { hlField.value = t; saveNote('highlight', t); WDDom.replay(hlField, 'is-filled', 500); } }))) : null,
+            onclick: (e) => { flyTo(e.currentTarget, hlField, () => { hlField.value = t; saveNote('highlight', t); WDDom.replay(hlField, 'is-filled', 500); }); } }))) : null,
           h('label', { class: 'field' }, h('span', { text: 'สัปดาห์หน้า (จะขึ้นในแถบวันจันทร์)' }), nextField)),
         h('div', { class: 'mentor-preview' },
           h('div', { class: 'view-switch', role: 'group', 'aria-label': 'ความยาวข้อความ' },
             [['short', 'สั้น'], ['long', 'ละเอียด']].map(([id, label]) => h('button', { type: 'button', class: 'view-btn', 'aria-pressed': mode === id ? 'true' : 'false', text: label,
-              onclick: () => { state.msgMode = id; previewEl.textContent = message(sum); [...e_switch().querySelectorAll('.view-btn')].forEach((b) => b.setAttribute('aria-pressed', b.textContent === label ? 'true' : 'false')); } }))),
+              onclick: () => { state.msgMode = id; typeOut(previewEl, message(sum)); [...e_switch().querySelectorAll('.view-btn')].forEach((b) => b.setAttribute('aria-pressed', b.textContent === label ? 'true' : 'false')); } }))),
           previewEl,
           h('button', { type: 'button', class: 'btn btn-primary', text: 'คัดลอกข้อความนี้', onclick: copy }))));
     const e_switch = () => mentor.querySelector('.mentor-preview .view-switch');
-    fill(main, h('section', { class: 'sheet summary-sheet' },
+    const sheet = h('section', { class: 'sheet summary-sheet' + (flipDir ? ' is-flipping' : ''), dataset: flipDir ? { dir: flipDir } : {} },
       h('div', { class: 'sum-band' },
         h('div', { class: 'sum-band-text' },
           h('p', { class: 'sum-when', text: isLastWeek ? 'สัปดาห์ที่แล้ว' : isThisWeek ? 'สัปดาห์นี้' : 'สถานะงานนับ ณ วันอาทิตย์ของสัปดาห์นั้น' }),
@@ -180,8 +182,11 @@ const WDSummaryView = (() => {
           h('button', { type: 'button', class: 'btn btn-primary', text: 'ส่งออก PDF', title: 'เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์', onclick: () => exportPdf(sum) }))),
       h('p', { class: 'print-only print-foot', text: 'พิมพ์จากบันทึกฝึกงาน เมื่อ ' + D.formatThai(D.today()) }),
       parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
-        h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }))));
-    countUp(main);
+        h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) })));
+    fill(main, sheet);
+    flipDir = null;
+    reels(main);
+    reveal(sheet);
     // like the week box: the receipt leans toward the pointer, and swings like paper hung at the top when the pointer sweeps across
     WDDom.tilt(main, '.receipt', 12);
     if (receiptEl && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -205,6 +210,91 @@ const WDSummaryView = (() => {
     window.addEventListener('afterprint', back);
     window.print();
     setTimeout(back, 1000);
+  }
+
+  // M7: each receipt number rolls into place like a slot-machine reel, digit by digit
+  function reels(root) {
+    root.querySelectorAll('.receipt .sum-figure-num[data-to]').forEach((el, i) => {
+      const to = String(Number(el.dataset.to));
+      if (calm()) { el.textContent = to; return; }
+      el.textContent = '';
+      el.classList.add('is-reel');
+      el.setAttribute('aria-label', to);
+      [...to].forEach((ch, j) => {
+        const win = document.createElement('span');
+        win.className = 'reel';
+        win.setAttribute('aria-hidden', 'true');
+        const strip = document.createElement('span');
+        strip.className = 'reel-strip';
+        strip.style.setProperty('--to', String(10 + Number(ch)));
+        strip.style.setProperty('--delay', (250 + i * 90 + j * 70) + 'ms');
+        strip.textContent = '01234567890123456789';
+        win.appendChild(strip);
+        el.appendChild(win);
+      });
+    });
+  }
+
+  // M3: sections rise into place as they scroll into view
+  function reveal(sheet) {
+    if (calm() || typeof IntersectionObserver !== 'function') return;
+    sheet.classList.add('js-reveal');
+    const io = new IntersectionObserver((entries) => {
+      for (const en of entries) if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
+    }, { rootMargin: '0px 0px -8% 0px' });
+    sheet.querySelectorAll('.sum-section').forEach((sec) => io.observe(sec));
+  }
+
+  // M4: the bubble shows "typing" dots, then the message runs out line by line
+  let typing = null;
+  function typeOut(el, text) {
+    clearInterval(typing);
+    if (calm()) { el.textContent = text; return; }
+    el.textContent = '';
+    el.classList.add('is-typing');
+    const dots = document.createElement('span');
+    dots.className = 'typing-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+    el.appendChild(dots);
+    setTimeout(() => {
+      el.classList.remove('is-typing');
+      el.textContent = '';
+      const step = Math.max(6, Math.ceil(text.length / 40));
+      let n = 0;
+      typing = setInterval(() => {
+        n = Math.min(text.length, n + step);
+        el.textContent = text.slice(0, n);
+        if (n >= text.length) clearInterval(typing);
+      }, 16);
+    }, 520);
+  }
+
+  // M5: a copy of the bubble folds into a paper plane and flies off
+  function flyPlane(from) {
+    if (calm()) return;
+    const r = from.getBoundingClientRect();
+    const p = document.createElement('div');
+    p.className = 'plane';
+    p.setAttribute('aria-hidden', 'true');
+    p.style.left = r.left + 'px'; p.style.top = r.top + 'px'; p.style.width = r.width + 'px'; p.style.height = Math.min(r.height, 220) + 'px';
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1100);
+  }
+
+  // M6: a clone of the chip flies into the field, then the field takes its text
+  function flyTo(chip, field, done) {
+    if (calm()) { done(); return; }
+    const a = chip.getBoundingClientRect(), b = field.getBoundingClientRect();
+    const c = chip.cloneNode(true);
+    c.classList.add('chip-flying');
+    c.setAttribute('aria-hidden', 'true');
+    c.style.left = a.left + 'px'; c.style.top = a.top + 'px'; c.style.width = a.width + 'px';
+    c.style.setProperty('--dx', (b.left + 12 - a.left) + 'px');
+    c.style.setProperty('--dy', (b.top + 10 - a.top) + 'px');
+    document.body.appendChild(c);
+    chip.classList.add('is-sent');
+    setTimeout(() => { c.remove(); chip.classList.remove('is-sent'); done(); }, 520);
   }
 
   // the counts run up from zero once when the summary opens
