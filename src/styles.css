@@ -819,9 +819,10 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 .jar-sticker { position: absolute; top: -9px; right: -10px; padding: 0 var(--space-2xs); border-radius: 6px; background: var(--color-accent-3); color: var(--color-knockout); font-size: var(--text-xs); font-weight: 700; rotate: 10deg; box-shadow: 0 2px 0 var(--color-accent-3-deep); }
 /* hovering a template shows a tilted card with its outline: bars for headings, - for list lines, boxes for checklist lines */
 .tpl-item { position: relative; }
-.tpl-item .tpl-peek { position: absolute; top: 0; left: calc(100% + var(--space-sm)); z-index: 1; display: flex; flex-direction: column; gap: var(--space-2xs); width: 128px; padding: var(--space-sm); border-radius: 12px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); transform: rotate(-2deg); transform-origin: left top; pointer-events: none; }
-.tpl-item:not(:hover, :focus-visible) .tpl-peek, .tpl-menu:hover .tpl-item:not(:hover) .tpl-peek { display: none; }
-.tpl-menu.is-left .tpl-peek { left: auto; right: calc(100% + var(--space-sm)); transform: rotate(2deg); transform-origin: right top; }
+.tpl-item .tpl-peek { position: absolute; top: 0; left: calc(100% + var(--space-sm)); z-index: 1; display: flex; flex-direction: column; gap: var(--space-2xs); width: 128px; padding: var(--space-sm); border-radius: 12px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); opacity: 0; transform: rotate(-2deg) scale(0.92); transform-origin: left top; pointer-events: none; transition: transform var(--dur-short) var(--ease-spring), opacity var(--dur-micro) var(--ease-out); }
+.tpl-menu.is-left .tpl-peek { left: auto; right: calc(100% + var(--space-sm)); transform: rotate(2deg) scale(0.92); transform-origin: right top; }
+:is(.tpl-item:hover, .tpl-menu:not(:hover) .tpl-item:focus-visible) .tpl-peek { opacity: 1; transform: rotate(-2deg) scale(1); }
+.tpl-menu.is-left :is(.tpl-item:hover, .tpl-menu:not(:hover) .tpl-item:focus-visible) .tpl-peek { opacity: 1; transform: rotate(2deg) scale(1); }
 .tpl-peek i { font-style: normal; }
 .tpl-peek .pk-row { display: flex; align-items: center; gap: var(--space-2xs); height: 8px; transform: translateX(-12px); transition: transform var(--dur-short) var(--ease-spring); }
 :is(.tpl-item:hover, .tpl-menu:not(:hover) .tpl-item:focus-visible) .pk-row { transform: none; }
@@ -867,10 +868,8 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   .chip-flying { animation: chip-fly 500ms linear forwards; }
   @keyframes chip-fly { 0% { transform: none; animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.7); } 45% { animation-timing-function: cubic-bezier(0.2, 0.3, 0.3, 1); transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 40px)) scale(1.08) rotate(-6deg); } 100% { transform: translate(var(--dx), var(--dy)) scale(0.7); opacity: 0.2; } }
   .tl-bar.is-done::after, .tl-bar.is-done::before { animation: tick-pop 260ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms + 520ms); }
-  .tl-bar.is-over::after { animation: over-pulse 1.6s ease-in-out 600ms 3; }
-  .timeline:hover .tl-bar.is-over::after { animation-name: over-pulse-again; }
+  .tl-bar.is-over::after { animation: over-pulse 1.6s ease-in-out infinite; }
   @keyframes over-pulse { 0%, 100% { opacity: 0.15; transform: scale(1); } 50% { opacity: 0.75; transform: scale(1.03); } }
-  @keyframes over-pulse-again { 0%, 100% { opacity: 0.15; transform: scale(1); } 50% { opacity: 0.75; transform: scale(1.03); } }
   .tl-pop.is-popping { animation: label-pop 320ms var(--ease-settle) both; }
   .sk-pill, .sk-card { animation: sk-pulse 1.2s ease-in-out infinite alternate; }
   @keyframes sk-pulse { to { opacity: 0.55; } }
@@ -998,8 +997,6 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   .monday { animation: slide-down 360ms var(--ease-settle) both; }
   .monday-slot.is-leaving .monday { animation: none; opacity: 0; translate: 0 -16px; transition: opacity 240ms var(--ease-in), translate 240ms var(--ease-in); }
   .tpl-menu:not([hidden]) { animation: drop var(--dur-short) var(--ease-out) both; }
-  .tpl-peek { animation: peek-in 180ms var(--ease-settle); }
-  @keyframes peek-in { from { opacity: 0; scale: 0.92; } }
   .is-templated .rte-body { animation: land 480ms var(--ease-spring); }
   @keyframes star-pop { 0% { scale: 0.6; rotate: -40deg; } 60% { scale: 1.35; rotate: 25deg; } 100% { scale: 1; rotate: 15deg; } }
   .star-btn.is-popping { animation: star-pop 520ms var(--ease-out); }
@@ -1468,17 +1465,15 @@ button.rail-station:hover { transform: scale(1.25); }
 @media (prefers-reduced-motion: no-preference) {
   .date-stamp-tear { animation: date-tear 480ms var(--ease-in) forwards; }
   @keyframes date-tear { 0% { transform: translate(0, 0) rotate(-4deg); opacity: 1; } 35% { transform: translate(8px, 14px) rotate(6deg); opacity: 0.95; } 100% { transform: translate(24px, 76px) rotate(24deg); opacity: 0; } }
-  .pod.is-rattling :is(.pill, .ic) { animation: pod-rattle 380ms var(--ease-out) calc(var(--n, 0) * 45ms) both; }
-  @keyframes pod-rattle { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-7px) rotate(10deg); animation-timing-function: var(--ease-fall); } 75% { transform: translateY(2px); } 100% { transform: none; } }
+  .pod.is-rattling :is(.pill, .ic) { animation: pod-rattle 420ms var(--ease-spring) calc(var(--n, 0) * 45ms) both; }
+  @keyframes pod-rattle { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-7px) scale(1.12) rotate(10deg); } 75% { transform: translateY(2px) scale(0.96); } 100% { transform: none; } }
   .mood-btn.is-slamming { animation: mood-slam 360ms var(--ease-spring); }
   @keyframes mood-slam { 0% { transform: scale(1.38) rotate(-12deg); } 65% { transform: scale(0.93) rotate(-1deg); } 100% { transform: none; } }
   .rail.is-running .rail-puff { animation: rail-puff 900ms var(--ease-out) 2; }
   .rail.is-running .rail-puff.p2 { animation-delay: 320ms; }
   @keyframes rail-puff { 0% { opacity: 0.85; transform: translate(0, 0) scale(0.5); } 100% { opacity: 0; transform: translate(-18px, -18px) scale(1.8); } }
-  .tl-bar.is-active::after { animation: active-dot 1.6s ease-in-out 600ms 3; }
-  .timeline:hover .tl-bar.is-active::after { animation-name: active-dot-again; }
-  @keyframes active-dot { 50% { transform: scale(1.35); } }
-  @keyframes active-dot-again { 50% { transform: scale(1.35); } }
+  .tl-bar.is-active::after { animation: active-dot 1.8s ease-in-out infinite; }
+  @keyframes active-dot { 0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-accent-2) 25%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-accent-2) 10%, transparent); } }
 }
 
 .print-only { display: none; }
