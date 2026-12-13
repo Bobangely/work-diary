@@ -191,6 +191,8 @@ input[type="checkbox"]:checked::after { scale: 1; }
 /* ---------- the week box, 2.5D: each day a plastic slab with an offset base, the lid a second slab that lifts off */
 .weekbox { position: relative; padding: 0 0 var(--space-xs); }
 .weekbox-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.weekbox-head > div:first-child { min-width: 0; }
+.weekbox-head .cal-nav { flex: none; flex-wrap: nowrap; align-self: flex-start; }
 .weekbox-title { font-size: var(--text-lg); }
 .weekbox-title .num { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 300; }
 .pods { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-sm) var(--space-xs); padding-top: var(--space-lg); }
@@ -833,6 +835,35 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 
 /* ---------- motion: plays when something changes, once */
 @media (prefers-reduced-motion: no-preference) {
+  /* notebook: the pencil writes each line left to right, top to bottom */
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-pen { animation: nb-pen 1.4s var(--ease-out) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(1) { animation: nb-l1 1.4s linear both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(2) { animation: nb-l2 1.4s linear both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(3) { animation: nb-l3 1.4s linear both; }
+  @keyframes nb-l1 { 0% { transform: scaleX(0); } 25%, 100% { transform: scaleX(1); } }
+  @keyframes nb-l2 { 0%, 30% { transform: scaleX(0); } 55%, 100% { transform: scaleX(1); } }
+  @keyframes nb-l3 { 0%, 60% { transform: scaleX(0); } 82%, 100% { transform: scaleX(1); } }
+  @keyframes nb-pen {
+    0% { opacity: 1; transform: translate(5px, 4px) rotate(32deg); }
+    25% { opacity: 1; transform: translate(12px, 4px) rotate(28deg); }
+    30% { transform: translate(5px, 8px) rotate(34deg); }
+    55% { transform: translate(12px, 8px) rotate(28deg); }
+    60% { transform: translate(5px, 12px) rotate(34deg); }
+    82% { opacity: 1; transform: translate(9px, 12px) rotate(28deg); }
+    100% { opacity: 0; transform: translate(15px, 2px) rotate(36deg); }
+  }
+  /* paper stack: the sheets spring up and fan out */
+  :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(1) { animation: ps-1 700ms var(--ease-out) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(2) { animation: ps-2 700ms var(--ease-out) 60ms both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(3) { animation: ps-3 700ms var(--ease-out) 120ms both; }
+  @keyframes ps-1 { 0% { transform: translate(2px, 2px) rotate(7deg); } 35% { transform: translate(6px, -9px) rotate(22deg); } 60% { transform: translate(7px, 3px) rotate(16deg); } 78% { transform: translate(6px, 0) rotate(18deg); } 100% { transform: translate(6px, 2px) rotate(16deg); } }
+  @keyframes ps-2 { 0% { transform: translate(1px, 1px) rotate(-5deg); } 35% { transform: translate(-6px, -11px) rotate(-20deg); } 60% { transform: translate(-6px, 2px) rotate(-13deg); } 78% { transform: translate(-5px, -1px) rotate(-15deg); } 100% { transform: translate(-5px, 1px) rotate(-14deg); } }
+  @keyframes ps-3 { 0% { transform: none; } 35% { transform: translateY(-13px) rotate(4deg); } 60% { transform: translateY(1px) rotate(-2deg); } 78% { transform: translateY(-3px); } 100% { transform: translateY(-2px); } }
+  /* dartboard: a dart flies in and lands on the centre; the board shudders */
+  :is(.pod:hover, .legend-ic:hover) .ic-due .db-dart { animation: db-throw 700ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-due { animation: db-hit 700ms var(--ease-out); }
+  @keyframes db-throw { 0% { opacity: 0; transform: translateY(-1px) rotate(-38deg) translateX(22px); } 15% { opacity: 1; } 40%, 100% { opacity: 1; transform: translateY(-1px) rotate(-38deg) translateX(0); } }
+  @keyframes db-hit { 0%, 38% { transform: none; } 46% { transform: translate(-1px, 1px) rotate(-5deg); } 60% { transform: rotate(4deg); } 74% { transform: rotate(-2deg); } 100% { transform: none; } }
   .receipt.is-printing { animation: rc-print 1400ms var(--ease-out) backwards; }
   @keyframes rc-print { 0% { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); transform: translateY(-24px); } 100% { transform: none; } }
   .tl-bar { animation: tl-grow 700ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms + 200ms); }
@@ -893,7 +924,7 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   @keyframes tick-pop { 0% { scale: 0.7; } 60% { scale: 1.15; } 100% { scale: 1; } }
   .rte-body li.is-ticked::before { animation: tick-pop 320ms var(--ease-out) both; }
   @keyframes pill-drop { 0% { opacity: 0; translate: 0 -14px; } 70% { translate: 0 2px; } 100% { opacity: 1; translate: 0 0; } }
-  .is-popping .pod.is-open .pill { animation: pill-drop 420ms var(--ease-out) both; animation-delay: calc(180ms + var(--n, 0) * 60ms); }
+  .is-popping .pod.is-open :is(.pill, .ic) { animation: pill-drop 420ms var(--ease-out) both; animation-delay: calc(180ms + var(--n, 0) * 60ms); }
   @keyframes dp-in { from { opacity: 0; translate: 0 -8px; scale: 0.97; } to { opacity: 1; translate: 0 0; scale: 1; } }
   .dp-pop:not([hidden]) { animation: dp-in var(--dur-short) var(--ease-out) both; transform-origin: 20% 0; }
   .dp-grid[data-dir="next"] .dp-day { animation: row-next var(--dur-short) var(--ease-out) both; }
@@ -1183,6 +1214,26 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
   .mentor-grid { grid-template-columns: minmax(0, 1fr); }
   .tl-row { grid-template-columns: minmax(6em, 9em) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); }
 }
+
+/* ---------- week box marks: notebook + pencil (notes), paper stack (tasks received), dartboard (due) */
+.ic { position: relative; display: inline-block; flex: none; width: 15px; height: 17px; font-style: normal; rotate: calc((var(--n, 0) - 1) * 6deg); }
+.ic i { position: absolute; display: block; font-style: normal; }
+.ic-note { border-radius: 2px 4px 4px 2px; background: var(--pill-note); box-shadow: inset 3px 0 0 var(--color-accent-deep), inset 0 0 0 1px color-mix(in oklab, var(--color-accent-deep) 70%, var(--color-ink)), 1px 2px 0 var(--shade-25); }
+.nb-line { left: 5px; height: 1.5px; border-radius: 1px; background: color-mix(in oklab, var(--color-accent-deep) 55%, var(--color-ink)); transform-origin: left; }
+.nb-line:nth-child(1) { top: 4px; right: 3px; } .nb-line:nth-child(2) { top: 8px; right: 3px; } .nb-line:nth-child(3) { top: 12px; right: 6px; }
+.nb-pen { left: 0; top: -11px; width: 3px; height: 11px; border-radius: 1px 1px 0 0; background: var(--color-accent-2); transform-origin: 50% 100%; transform: translate(14px, 2px) rotate(32deg); }
+.nb-pen::after { content: ""; position: absolute; left: 0; bottom: -3px; border-left: 1.5px solid transparent; border-right: 1.5px solid transparent; border-top: 3px solid var(--color-ink); }
+.ic-task { width: 16px; }
+.ps-sheet { inset: 0; border-radius: 2px; background: var(--color-card); box-shadow: inset 0 0 0 1px var(--pill-task); }
+.ps-sheet::after { content: ""; position: absolute; left: 3px; right: 3px; top: 4px; height: 1.5px; background: var(--pill-task); box-shadow: 0 3px 0 color-mix(in oklab, var(--pill-task) 45%, var(--color-card)), 0 6px 0 color-mix(in oklab, var(--pill-task) 45%, var(--color-card)); }
+.ps-sheet:nth-child(1) { transform: translate(2px, 2px) rotate(7deg); background: color-mix(in oklab, var(--pill-task) 18%, var(--color-card)); }
+.ps-sheet:nth-child(2) { transform: translate(1px, 1px) rotate(-5deg); background: color-mix(in oklab, var(--pill-task) 8%, var(--color-card)); }
+.ic-due { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle, var(--pill-due) 0 17%, var(--color-card) 17% 37%, var(--pill-due) 37% 58%, var(--color-card) 58% 74%, var(--color-accent-3-deep) 74%); box-shadow: 1px 2px 0 var(--shade-25); }
+/* the dart's tip sits on the board's centre; its shaft runs up and to the right from there */
+.db-dart { left: 50%; top: 50%; width: 11px; height: 2px; border-radius: 1px; background: var(--color-ink); transform-origin: 0 50%; transform: translateY(-1px) rotate(-38deg); }
+.db-dart::before { content: ""; position: absolute; left: -3px; top: -1px; border-right: 3px solid var(--color-ink); border-top: 2px solid transparent; border-bottom: 2px solid transparent; }
+.db-dart::after { content: ""; position: absolute; right: -2px; top: -3px; width: 5px; height: 8px; background: var(--day-3); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+.pill-legend .legend-ic { cursor: default; }
 
 .print-only { display: none; }
 /* the weekly summary as one tidy A4 report: no paper grain or tinted fills, cards never split across pages */
@@ -3669,11 +3720,11 @@ const WDCalendarView = (() => {
     const today = D.today();
     const go = (n) => { WDApp.setSelected(D.addDays(sel, n * 7)); WDApp.render(); };
     const pills = (s) => [
-      s.morning ? 'pill-note' : null,
-      s.afternoon ? 'pill-note' : null,
-      ...Array(Math.min(s.received, 3)).fill('pill-task'),
-      ...Array(Math.min(s.due, 2)).fill('pill-due'),
-    ].filter(Boolean).map((k, n) => h('i', { class: 'pill ' + k, style: '--n:' + n }));
+      s.morning ? 'note' : null,
+      s.afternoon ? 'note' : null,
+      ...Array(Math.min(s.received, 3)).fill('task'),
+      ...Array(Math.min(s.due, 2)).fill('due'),
+    ].filter(Boolean).map((k, n) => icon(k, n));
     const boxes = days.map((iso, i) => {
       const s = M.daySnapshot(state.data, iso, byDate);
       const open = iso === sel;
@@ -3717,15 +3768,22 @@ const WDCalendarView = (() => {
             h('h2', { class: 'weekbox-title' }, 'กล่องสัปดาห์ ', h('span', { class: 'num muted', text: D.formatThaiRange(start, end) })),
             writeMeter(start)),
           h('p', { class: 'pill-legend' },
-            h('span', {}, h('i', { class: 'pill pill-note', 'aria-hidden': 'true' }), 'จดบันทึก (1 เม็ดต่อช่วง)'),
-            h('span', {}, h('i', { class: 'pill pill-task', 'aria-hidden': 'true' }), 'ได้รับงาน'),
-            h('span', {}, h('i', { class: 'pill pill-due', 'aria-hidden': 'true' }), 'ครบกำหนดส่ง'))),
+            h('span', { class: 'legend-ic' }, icon('note'), 'จดบันทึก (1 เล่มต่อช่วง)'),
+            h('span', { class: 'legend-ic' }, icon('task'), 'ได้รับงาน'),
+            h('span', { class: 'legend-ic' }, icon('due'), 'ครบกำหนดส่ง'))),
         h('div', { class: 'cal-nav' },
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ก่อน', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => go(-1) }),
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => go(1) }))),
       h('div', { class: 'pods' }, boxes, label));
     if (lastSel !== null && lastSel !== sel) WDDom.replay(weekEl, 'is-popping', 900);
     lastSel = sel;
+  }
+
+  // the week box marks: a notebook with a pencil for notes, a stack of papers for tasks received, a dartboard for due dates;
+  // pointing at a day (or a legend item) plays each one: the pencil writes its lines, the papers bounce apart, a dart lands dead centre
+  function icon(kind, n = 0) {
+    const parts = kind === 'note' ? ['nb-line', 'nb-line', 'nb-line', 'nb-pen'] : kind === 'task' ? ['ps-sheet', 'ps-sheet', 'ps-sheet'] : ['db-dart'];
+    return h('i', { class: 'ic ic-' + kind, style: '--n:' + n, 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
   }
 
   // A+B: this week's working days as pills to fill (starts fresh every Monday, so a missed day costs nothing later),

@@ -175,11 +175,11 @@ const WDCalendarView = (() => {
     const today = D.today();
     const go = (n) => { WDApp.setSelected(D.addDays(sel, n * 7)); WDApp.render(); };
     const pills = (s) => [
-      s.morning ? 'pill-note' : null,
-      s.afternoon ? 'pill-note' : null,
-      ...Array(Math.min(s.received, 3)).fill('pill-task'),
-      ...Array(Math.min(s.due, 2)).fill('pill-due'),
-    ].filter(Boolean).map((k, n) => h('i', { class: 'pill ' + k, style: '--n:' + n }));
+      s.morning ? 'note' : null,
+      s.afternoon ? 'note' : null,
+      ...Array(Math.min(s.received, 3)).fill('task'),
+      ...Array(Math.min(s.due, 2)).fill('due'),
+    ].filter(Boolean).map((k, n) => icon(k, n));
     const boxes = days.map((iso, i) => {
       const s = M.daySnapshot(state.data, iso, byDate);
       const open = iso === sel;
@@ -223,15 +223,22 @@ const WDCalendarView = (() => {
             h('h2', { class: 'weekbox-title' }, 'กล่องสัปดาห์ ', h('span', { class: 'num muted', text: D.formatThaiRange(start, end) })),
             writeMeter(start)),
           h('p', { class: 'pill-legend' },
-            h('span', {}, h('i', { class: 'pill pill-note', 'aria-hidden': 'true' }), 'จดบันทึก (1 เม็ดต่อช่วง)'),
-            h('span', {}, h('i', { class: 'pill pill-task', 'aria-hidden': 'true' }), 'ได้รับงาน'),
-            h('span', {}, h('i', { class: 'pill pill-due', 'aria-hidden': 'true' }), 'ครบกำหนดส่ง'))),
+            h('span', { class: 'legend-ic' }, icon('note'), 'จดบันทึก (1 เล่มต่อช่วง)'),
+            h('span', { class: 'legend-ic' }, icon('task'), 'ได้รับงาน'),
+            h('span', { class: 'legend-ic' }, icon('due'), 'ครบกำหนดส่ง'))),
         h('div', { class: 'cal-nav' },
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ก่อน', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => go(-1) }),
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => go(1) }))),
       h('div', { class: 'pods' }, boxes, label));
     if (lastSel !== null && lastSel !== sel) WDDom.replay(weekEl, 'is-popping', 900);
     lastSel = sel;
+  }
+
+  // the week box marks: a notebook with a pencil for notes, a stack of papers for tasks received, a dartboard for due dates;
+  // pointing at a day (or a legend item) plays each one: the pencil writes its lines, the papers bounce apart, a dart lands dead centre
+  function icon(kind, n = 0) {
+    const parts = kind === 'note' ? ['nb-line', 'nb-line', 'nb-line', 'nb-pen'] : kind === 'task' ? ['ps-sheet', 'ps-sheet', 'ps-sheet'] : ['db-dart'];
+    return h('i', { class: 'ic ic-' + kind, style: '--n:' + n, 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
   }
 
   // A+B: this week's working days as pills to fill (starts fresh every Monday, so a missed day costs nothing later),
