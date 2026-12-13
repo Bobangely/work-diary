@@ -373,9 +373,23 @@ const WDEditor = (() => {
         }
       }
     });
+    // a ticked box throws a few sparks; they live beside the text, never inside it, so nothing is saved
+    const burst = (li) => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const w = wrap.getBoundingClientRect(), l = li.getBoundingClientRect();
+      const b = document.createElement('span');
+      b.className = 'tick-burst';
+      b.setAttribute('aria-hidden', 'true');
+      b.style.left = (l.left - w.left + 11) + 'px';
+      b.style.top = (l.top - w.top + 12) + 'px';
+      for (let i = 0; i < 8; i++) { const s = document.createElement('i'); s.style.setProperty('--a', (i * 45) + 'deg'); b.appendChild(s); }
+      wrap.appendChild(b);
+      setTimeout(() => b.remove(), 700);
+    };
     const toggle = (li) => {
       li.setAttribute('data-check', li.getAttribute('data-check') === '1' ? '0' : '1');
       li.classList.remove('is-ticked'); void li.offsetWidth; li.classList.add('is-ticked');
+      if (li.getAttribute('data-check') === '1') burst(li);
       emit();
     };
     el.addEventListener('mousedown', (e) => {

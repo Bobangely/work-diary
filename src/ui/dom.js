@@ -125,10 +125,12 @@ const WDDom = (() => {
       const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
       card.style.setProperty('--ry', (px * max).toFixed(2) + 'deg');
       card.style.setProperty('--rx', (-py * max).toFixed(2) + 'deg');
+      card.style.setProperty('--px', (px * 2).toFixed(2));
+      card.style.setProperty('--py', (py * 2).toFixed(2));
     });
     container.addEventListener('pointerout', (e) => {
       const card = e.target.closest && e.target.closest(selector);
-      if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
+      if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); card.style.removeProperty('--px'); card.style.removeProperty('--py'); }
     });
   }
 

@@ -210,6 +210,10 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .pod:hover .pod-lid { transform: translateY(-5px) rotate(-3deg); box-shadow: inset 0 1.5px 0 var(--color-glint), 0 4px 0 0 color-mix(in oklab, var(--t) 55%, var(--color-ink)), 2px 10px 10px -4px var(--shade-25); }
 .pod-letter { font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); line-height: 1; color: color-mix(in oklab, var(--t) 25%, var(--color-ink)); }
 .pod-tray { grid-row: 2; display: grid; align-content: space-between; justify-items: center; gap: var(--space-2xs); margin: var(--space-xs); padding: var(--space-2xs); border-radius: 10px; background: color-mix(in oklab, var(--t) 55%, var(--color-paper)); box-shadow: inset 0 3px 6px -2px var(--shade-25); }
+.pod-date, .pod-pills { transition: translate var(--dur-short) var(--ease-out); }
+.pod-date { translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px); }
+.pod-pills { translate: calc(var(--px, 0) * 9px) calc(var(--py, 0) * 7px); }
+.pod-label > * { translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 3px); transition: translate var(--dur-long) var(--ease-spring); }
 .pod-date { font-family: var(--font-display); font-size: var(--text-md); font-weight: 500; line-height: 1.4; }
 .pod-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2xs); min-height: 20px; }
 .pill { display: block; width: 9px; height: 16px; border-radius: 99px; box-shadow: inset 0 1.5px 0 var(--color-glint), 1px 2px 0 var(--shade-25); rotate: 18deg; }
@@ -526,12 +530,12 @@ input.search-input { width: 100%; border-radius: 99px; padding-left: var(--space
 
 /* ---------- the peek: a day's contents fanned out beside it, macOS stack style */
 .cal-grid-wrap { position: relative; }
-.peek { --mx: 0; --my: 0; position: absolute; z-index: var(--z-dropdown); width: 300px; display: grid; gap: var(--space-3xs); padding: var(--space-xs); border-radius: 16px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); pointer-events: none; transform-origin: 0 0; transform: translate(calc(var(--mx) * 6px), calc(var(--my) * 5px)) rotate(calc(var(--mx) * 1.2deg)); transition: transform var(--dur-long) var(--ease-spring); }
+.peek { --mx: 0; --my: 0; position: absolute; z-index: var(--z-dropdown); width: 300px; display: grid; gap: var(--space-2xs); padding: var(--space-xs); pointer-events: none; transform-origin: 0 0; transform: translate(calc(var(--mx) * 6px), calc(var(--my) * 5px)) rotate(calc(var(--mx) * 1.2deg)); transition: transform var(--dur-long) var(--ease-spring); }
 .peek.is-left { translate: -100% 0; transform-origin: 100% 0; }
 .peek-date { justify-self: start; padding: 0 var(--space-xs); border-radius: 99px; background: var(--color-ink); color: var(--color-knockout); font-family: var(--font-display); font-size: var(--text-xs); }
-/* one card; long lines wrap; each row drifts a little further with the pointer than the one above it */
-.peek-item { --k: 0; display: flex; gap: var(--space-xs); align-items: baseline; min-width: 0; padding: var(--space-2xs) var(--space-xs); border-radius: 10px; font-size: var(--text-sm); line-height: 1.45; color: var(--color-ink); translate: calc(var(--mx) * (2px + var(--k) * 1.6px)) calc(var(--my) * var(--k) * 0.6px); transition: translate var(--dur-long) var(--ease-spring), background-color var(--dur-short) var(--ease-out); }
-.peek-item + .peek-item { box-shadow: inset 0 1px 0 var(--color-rule); }
+/* a card per line, fanned like a stack; long lines wrap inside their card; each drifts a little further with the pointer than the one above */
+.peek-item { --k: 0; display: flex; gap: var(--space-xs); align-items: baseline; min-width: 0; padding: var(--space-2xs) var(--space-sm); border-radius: 14px; font-size: var(--text-sm); line-height: 1.45; color: var(--color-ink); background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge), 0 10px 18px -10px var(--shade-30); rotate: -0.6deg; translate: calc(var(--mx) * (2px + var(--k) * 1.6px)) calc(var(--my) * var(--k) * 0.6px); transition: translate var(--dur-long) var(--ease-spring), background-color var(--dur-short) var(--ease-out); }
+.peek-item:nth-child(odd) { rotate: 0.5deg; }
 .peek-item b { flex: none; font-family: var(--font-display); font-weight: 500; font-size: var(--text-xs); padding: 0 var(--space-2xs); border-radius: 6px; }
 .peek-item > span { min-width: 0; overflow-wrap: anywhere; }
 .peek-item.is-note b { background: var(--color-accent); color: var(--color-accent-ink); }
@@ -618,6 +622,10 @@ input.sub-add-input:focus-visible { outline: none; }
 .rte-body li[data-check="1"]::before, .rich li[data-check="1"]::before { background: var(--color-mint); box-shadow: inset 0 0 0 1.5px var(--color-mint-deep), 0 2px 0 var(--color-mint-deep); }
 .rte-body li[data-check="1"]::after, .rich li[data-check="1"]::after { scale: 1; }
 /* a ticked line stays fully readable: the green box and a green underline say it is done */
+.rte { position: relative; }
+.tick-burst { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; }
+.tick-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-mint-deep); transform: rotate(var(--a)) translateX(0) scale(0); }
+.tick-burst i:nth-child(even) { background: var(--pill-note); width: 5px; height: 5px; }
 .rte-body li[data-check="1"], .rich li[data-check="1"] { text-decoration: underline; text-decoration-color: var(--color-mint-deep); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .task-notes { width: 100%; }
 .task-notes .rte-body { min-height: 48px; background: var(--color-cell); }
@@ -834,6 +842,11 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 
 /* ---------- motion: plays when something changes, once */
 @media (prefers-reduced-motion: no-preference) {
+  .tick-burst i { animation: tick-spark 620ms var(--ease-out) forwards; }
+  @keyframes tick-spark { 0% { transform: rotate(var(--a)) translateX(4px) scale(1); } 70% { transform: rotate(var(--a)) translateX(20px) scale(0.9); } 100% { transform: rotate(var(--a)) translateX(24px) scale(0); } }
+  .rte-body li.is-ticked[data-check="1"] { animation: tick-line 520ms var(--ease-out); }
+  @keyframes tick-line { 0% { text-decoration-color: transparent; text-underline-offset: 12px; } 100% { text-decoration-color: var(--color-mint-deep); text-underline-offset: 4px; } }
+  .rte-body li.is-ticked[data-check="1"]::before { animation: tick-pop 420ms var(--ease-spring) both; }
   /* notebook: the pencil writes each line left to right, top to bottom */
   :is(.pod:hover, .legend-ic:hover) .ic-note .nb-pen { animation: nb-pen 1.4s var(--ease-out) var(--d, 0ms) both; }
   :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(1) { animation: nb-l1 1.4s linear var(--d, 0ms) both; }
@@ -2956,9 +2969,23 @@ const WDEditor = (() => {
         }
       }
     });
+    // a ticked box throws a few sparks; they live beside the text, never inside it, so nothing is saved
+    const burst = (li) => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const w = wrap.getBoundingClientRect(), l = li.getBoundingClientRect();
+      const b = document.createElement('span');
+      b.className = 'tick-burst';
+      b.setAttribute('aria-hidden', 'true');
+      b.style.left = (l.left - w.left + 11) + 'px';
+      b.style.top = (l.top - w.top + 12) + 'px';
+      for (let i = 0; i < 8; i++) { const s = document.createElement('i'); s.style.setProperty('--a', (i * 45) + 'deg'); b.appendChild(s); }
+      wrap.appendChild(b);
+      setTimeout(() => b.remove(), 700);
+    };
     const toggle = (li) => {
       li.setAttribute('data-check', li.getAttribute('data-check') === '1' ? '0' : '1');
       li.classList.remove('is-ticked'); void li.offsetWidth; li.classList.add('is-ticked');
+      if (li.getAttribute('data-check') === '1') burst(li);
       emit();
     };
     el.addEventListener('mousedown', (e) => {
@@ -3250,10 +3277,12 @@ const WDDom = (() => {
       const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
       card.style.setProperty('--ry', (px * max).toFixed(2) + 'deg');
       card.style.setProperty('--rx', (-py * max).toFixed(2) + 'deg');
+      card.style.setProperty('--px', (px * 2).toFixed(2));
+      card.style.setProperty('--py', (py * 2).toFixed(2));
     });
     container.addEventListener('pointerout', (e) => {
       const card = e.target.closest && e.target.closest(selector);
-      if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
+      if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); card.style.removeProperty('--px'); card.style.removeProperty('--py'); }
     });
   }
 
@@ -3716,7 +3745,10 @@ const WDCalendarView = (() => {
     peekTimer = setTimeout(() => {
       const wrap = peekEl.parentElement;
       const r = cell.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-      const leftSide = r.left - w.left > w.width / 2;
+      // open toward whichever side of the screen has room; narrow the cards if neither has 300px
+      const roomRight = window.innerWidth - r.right - 16, roomLeft = r.left - 16;
+      const leftSide = roomRight < 300 && roomLeft > roomRight;
+      peekEl.style.width = Math.max(200, Math.min(300, leftSide ? roomLeft : roomRight)) + 'px';
       fill(peekEl,
         h('span', { class: 'peek-date', text: D.formatThai(iso, { weekday: true }) }),
         items.map((it, i) => h('span', { class: 'peek-item ' + it.cls, style: '--k:' + i },
@@ -3806,7 +3838,7 @@ const WDCalendarView = (() => {
   function icon(kind, n = 0) {
     const parts = kind === 'note' ? ['nb-line', 'nb-line', 'nb-line', 'nb-pen'] : kind === 'task' ? ['ps-sheet', 'ps-sheet', 'ps-sheet'] : ['db-dart'];
     // each mark starts a little apart from its neighbours, in no set order
-    const d = Math.round(Math.random() * 380);
+    const d = Math.round(Math.random() * 800);
     return h('i', { class: 'ic ic-' + kind, style: '--n:' + n + ';--d:' + d + 'ms', 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
   }
 

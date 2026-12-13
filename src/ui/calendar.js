@@ -156,7 +156,10 @@ const WDCalendarView = (() => {
     peekTimer = setTimeout(() => {
       const wrap = peekEl.parentElement;
       const r = cell.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-      const leftSide = r.left - w.left > w.width / 2;
+      // open toward whichever side of the screen has room; narrow the cards if neither has 300px
+      const roomRight = window.innerWidth - r.right - 16, roomLeft = r.left - 16;
+      const leftSide = roomRight < 300 && roomLeft > roomRight;
+      peekEl.style.width = Math.max(200, Math.min(300, leftSide ? roomLeft : roomRight)) + 'px';
       fill(peekEl,
         h('span', { class: 'peek-date', text: D.formatThai(iso, { weekday: true }) }),
         items.map((it, i) => h('span', { class: 'peek-item ' + it.cls, style: '--k:' + i },
@@ -246,7 +249,7 @@ const WDCalendarView = (() => {
   function icon(kind, n = 0) {
     const parts = kind === 'note' ? ['nb-line', 'nb-line', 'nb-line', 'nb-pen'] : kind === 'task' ? ['ps-sheet', 'ps-sheet', 'ps-sheet'] : ['db-dart'];
     // each mark starts a little apart from its neighbours, in no set order
-    const d = Math.round(Math.random() * 380);
+    const d = Math.round(Math.random() * 800);
     return h('i', { class: 'ic ic-' + kind, style: '--n:' + n + ';--d:' + d + 'ms', 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
   }
 
