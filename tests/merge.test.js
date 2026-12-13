@@ -83,3 +83,12 @@ test('weekly notes merge per week like day notes', () => {
   assert.equal(data.weeks['2026-12-07'].next, 'plan from mac');
   assert.equal(data.weeks['2026-12-14'].highlight, 'win');
 });
+
+test('the day mood set on one machine survives the join', () => {
+  const b = base(), local = clone(b), remote = clone(b);
+  remote.days['2026-12-01'].mood = 'proud';
+  M.ensureDay(local, '2026-12-01').morning.notesHtml = '<p>win</p>';
+  const { data } = G.mergeData(local, remote, b);
+  assert.equal(data.days['2026-12-01'].mood, 'proud');
+  assert.equal('hours' in data.days['2026-12-01'], false);
+});

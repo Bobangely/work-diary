@@ -69,3 +69,9 @@ test('linkify turns bare addresses in plain text into links', () => {
   assert.equal(S.linkify('a <b> & c'), 'a &lt;b&gt; &amp; c');
   assert.equal(S.linkify('end https://x.co/a.'), 'end <a href="https://x.co/a">https://x.co/a</a>.');
 });
+
+test('code marks from the version that had them become plain lines, with no text lost', () => {
+  assert.equal(S.sanitizeHtml('<p>run <code>npm test</code></p>'), '<p>run npm test</p>');
+  assert.equal(S.sanitizeHtml('<pre><code>a &lt;b&gt;\n  c\nd</code></pre><p>e</p>'), '<p>a &lt;b&gt;<br>  c<br>d</p><p>e</p>');
+  assert.equal(S.htmlToText('<pre><code>a\nb</code></pre>'), 'a\nb');
+});

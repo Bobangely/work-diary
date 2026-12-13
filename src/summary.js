@@ -35,8 +35,7 @@ const WDSummary = (() => {
         const slot = (s) => ({ notesHtml: day[s].notesHtml, linked: M.linkedTasks(data, iso, s) });
         return { date: iso, morning: slot('morning'), afternoon: slot('afternoon') };
       });
-    const hours = typeof WDInsights !== 'undefined' ? WDInsights.weekHours(data, start) : { totalMins: 0, daysLogged: 0, entries: [] };
-    return { start, end, done, inProgress, waiting, received, days: dayEntries, hours };
+    return { start, end, done, inProgress, waiting, received, days: dayEntries };
   }
 
   function latenessText(l) {
@@ -73,9 +72,6 @@ const WDSummary = (() => {
         }
       }
       blocks.push(lines.join('\n'));
-    }
-    if (summary.hours && summary.hours.totalMins > 0 && typeof WDInsights !== 'undefined') {
-      blocks.push('⏱ ชั่วโมงทำงานสัปดาห์นี้: ' + WDInsights.formatDuration(summary.hours.totalMins) + ' (' + summary.hours.daysLogged + ' วัน)');
     }
     return blocks.join('\n\n');
   }
@@ -121,9 +117,6 @@ const WDSummary = (() => {
         if (lines.length > 1) blocks.push(lines.join('\n'));
       }
       if (tail.length) blocks.push(tail.join('\n'));
-      if (summary.hours && summary.hours.totalMins > 0 && typeof WDInsights !== 'undefined') {
-        blocks.push('ชั่วโมงทำงานสัปดาห์นี้: ' + WDInsights.formatDuration(summary.hours.totalMins) + ' (' + summary.hours.daysLogged + ' วัน)');
-      }
       return blocks.join('\n\n');
     }
     const lines = ['สรุปงานสัปดาห์ ' + D.formatThaiRange(summary.start, summary.end)];

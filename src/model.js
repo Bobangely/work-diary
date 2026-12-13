@@ -19,38 +19,9 @@ const WDModel = (() => {
     return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) + counter.toString(36);
   }
 
-  const DEFAULT_TEMPLATES = [
-    { id: 'tpl_standup', name: 'Standup', hint: 'เมื่อวาน วันนี้ ติดอะไร', html: '<h3>เมื่อวานทำ</h3><ul><li><br></li></ul><h3>วันนี้จะทำ</h3><ul><li data-check="0"><br></li></ul><h3>ติดอะไร / ต้องถามใคร</h3><ul><li><br></li></ul>' },
-    { id: 'tpl_summary', name: 'สรุปงาน', hint: 'เสร็จ กำลังทำ ส่งต่อ', html: '<h3>ทำเสร็จ</h3><ul><li data-check="1"><br></li></ul><h3>กำลังทำ</h3><ul><li data-check="0"><br></li></ul><h3>ส่งต่อ / รอคนอื่น</h3><ul><li><br></li></ul>' },
-    { id: 'tpl_meeting', name: 'ประชุม', hint: 'หัวข้อ ข้อสรุป สิ่งที่ต้องทำ', html: '<h3>ประชุมเรื่อง</h3><p><br></p><h3>ข้อสรุป</h3><ul><li><br></li></ul><h3>สิ่งที่ต้องทำ</h3><ul><li data-check="0"><br></li></ul>' },
-    { id: 'tpl_bugfix', name: 'แก้บัค', hint: 'อาการ สาเหตุ วิธีแก้ + โค้ด', html: '<h3>อาการ</h3><p><br></p><h3>สาเหตุ</h3><p><br></p><h3>วิธีแก้</h3><ul><li data-check="0"><br></li></ul><pre><code>// โค้ดหรือคำสั่งที่เกี่ยวข้อง</code></pre>' },
-  ];
-  function normalizeTemplate(t) {
-    return {
-      id: t && t.id ? String(t.id) : newId('tpl'),
-      name: t && typeof t.name === 'string' ? t.name.trim() : '',
-      hint: t && typeof t.hint === 'string' ? t.hint.trim() : '',
-      html: t && typeof t.html === 'string' ? S.sanitizeHtml(t.html) : '',
-    };
-  }
-  function getTemplates(data) {
-    const list = data && data.settings && Array.isArray(data.settings.templates) ? data.settings.templates : null;
-    return list ? list : DEFAULT_TEMPLATES.map((t) => Object.assign({}, t));
-  }
-
-  const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
   const MOODS = ['flow', 'fire', 'focus', 'bug', 'proud'];
-  const emptyHours = (breakMins = 60) => ({ checkIn: '', checkOut: '', breakMins });
-  function normalizeHours(h, fallbackBreak = 60) {
-    if (!h || typeof h !== 'object') return emptyHours(fallbackBreak);
-    const checkIn = typeof h.checkIn === 'string' && TIME_RE.test(h.checkIn.trim()) ? h.checkIn.trim() : '';
-    const checkOut = typeof h.checkOut === 'string' && TIME_RE.test(h.checkOut.trim()) ? h.checkOut.trim() : '';
-    const rawBreak = Number(h.breakMins);
-    const breakMins = Number.isFinite(rawBreak) && rawBreak >= 0 && rawBreak <= 360 ? Math.round(rawBreak) : fallbackBreak;
-    return { checkIn, checkOut, breakMins };
-  }
   const emptySlot = () => ({ notesHtml: '', linkedTaskIds: [] });
-  const emptyDay = () => ({ morning: emptySlot(), afternoon: emptySlot(), hours: emptyHours(), mood: '' });
+  const emptyDay = () => ({ morning: emptySlot(), afternoon: emptySlot(), mood: '' });
   function emptyData() {
     return { version: 1, tasks: [], days: {}, weeks: {}, settings: { customHolidays: [] } };
   }
@@ -119,15 +90,12 @@ const WDModel = (() => {
     const data = emptyData();
     data.tasks = Array.isArray(r.tasks) ? r.tasks.filter((t) => t && typeof t === 'object').map(normalizeTask) : [];
     const days = r.days && typeof r.days === 'object' ? r.days : {};
-    const defBreak = r.settings && r.settings.internship && Number.isFinite(Number(r.settings.internship.defaultBreakMins))
-      ? Math.max(0, Math.min(360, Math.round(Number(r.settings.internship.defaultBreakMins)))) : 60;
     for (const [iso, day] of Object.entries(days)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue;
       const mood = day && typeof day.mood === 'string' && MOODS.includes(day.mood) ? day.mood : '';
       data.days[iso] = {
         morning: normalizeSlot(day && day.morning),
         afternoon: normalizeSlot(day && day.afternoon),
-        hours: normalizeHours(day && day.hours, defBreak),
         mood,
       };
     }
@@ -141,8 +109,11 @@ const WDModel = (() => {
     data.settings = Object.assign({}, settings, {
       customHolidays: Array.isArray(settings.customHolidays) ? settings.customHolidays.filter((h) => h && h.date) : [],
     });
-    if (Array.isArray(settings.templates)) {
-      data.settings.templates = settings.templates.filter((t) => t && typeof t === 'object' && String(t.name || '').trim()).map(normalizeTemplate);
+    // an earlier version kept work hours and custom templates here
+    delete data.settings.templates;
+    if (data.settings.internship) {
+      const { targetHours, defaultBreakMins, ...rest } = data.settings.internship;
+      data.settings.internship = rest;
     }
     return data;
   }
@@ -361,7 +332,7 @@ const WDModel = (() => {
   }
 
   return {
-    STATUSES, STATUS_LABEL, SLOTS, SLOT_LABEL, MOODS, DEFAULT_TEMPLATES, normalizeTemplate, getTemplates, normalizeHours, emptyHours, newId, emptyData, normalizeData, parseData, findTask,
+    STATUSES, STATUS_LABEL, SLOTS, SLOT_LABEL, MOODS, newId, emptyData, normalizeData, parseData, findTask,
     createTask, updateTask, setStatus, statusAsOf, lateness,
     checklist, setDetail, deleteTask,
     getDay, ensureDay, receivedOn, linkTask, unlinkTask, linkedTasks, dueOn, hasEntry, daySnapshot, dayDigest, dateIndex, streak, weekWritten, totalWritten, sortTasks, slotHasContent,

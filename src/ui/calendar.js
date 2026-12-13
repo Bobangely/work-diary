@@ -32,19 +32,7 @@ const WDCalendarView = (() => {
   function renderRail() {
     const s = WDApp.state.data.settings;
     const key = JSON.stringify(s.internship || null) + '|' + D.today() + '|' + s.customHolidays.length;
-    if (key === railKey) {
-      // update cumulative hours text in place without restarting the train animation
-      const hrsEl = railEl && railEl.querySelector('.rail-hours');
-      if (s.internship && s.internship.start && s.internship.end) {
-        const hrs = WDInsights.totalInternshipHours(WDApp.state.data, s.internship.start, s.internship.end);
-        const text = hrs.targetHours > 0
-          ? 'สะสม ' + WDInsights.formatHoursDec(hrs.totalMins) + ' / ' + hrs.targetHours + ' ชม. (' + Math.round(hrs.pct) + '%)'
-          : (hrs.totalMins > 0 ? 'สะสม ' + WDInsights.formatDuration(hrs.totalMins) : '');
-        if (hrsEl && text) hrsEl.textContent = text;
-        else if (!hrsEl && text) { railKey = null; renderRail(); }
-      }
-      return;
-    }
+    if (key === railKey) return;
     railKey = key;
     fill(railEl, WDExtras.rail());
   }

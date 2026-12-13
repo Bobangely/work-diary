@@ -11,6 +11,8 @@
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.488rem; --text-4xl: 3.6rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  /* settle: a card landing (about 3% past and back). fall: what a tossed thing does on the way down. glide: there and back on screen */
+  --ease-settle: cubic-bezier(0.3, 1.3, 0.5, 1); --ease-fall: cubic-bezier(0.5, 0, 0.85, 0.6); --ease-glide: cubic-bezier(0.4, 0, 0.2, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --stagger: 35ms;
   --container: 1360px; --gutter: 32px; --gap-columns: 28px;
   --z-dropdown: 100; --z-sticky-nav: 300; --z-toast: 500;
@@ -23,7 +25,7 @@
   --color-mint: oklch(82% 0.15 152); --color-mint-deep: oklch(45% 0.12 155); --color-focus: oklch(50% 0.17 250);
   --color-card: oklch(98.8% 0.007 95); --color-edge: oklch(83% 0.04 88);
   --color-sugar: oklch(89% 0.035 236);
-  --color-glint: oklch(99.5% 0.006 95); --color-white-paper: oklch(99.5% 0.004 95); --color-cell: oklch(97% 0.012 95); --color-knockout: oklch(97% 0.012 95); --color-ink-edge: oklch(10% 0.01 255);
+  --color-glint: oklch(99.5% 0.006 95); --color-white-paper: oklch(99.5% 0.004 95); --color-headlight: oklch(92% 0.16 95 / 0.55); --color-cell: oklch(97% 0.012 95); --color-knockout: oklch(97% 0.012 95); --color-ink-edge: oklch(10% 0.01 255);
   --shade-8: oklch(20% 0.014 255 / 0.08); --shade-15: oklch(20% 0.014 255 / 0.15); --shade-25: oklch(20% 0.014 255 / 0.25); --shade-30: oklch(20% 0.014 255 / 0.3);
   /* Dose plastic, tinted in the Thai colour of each day: Mon yellow, Tue pink, Wed green, Thu orange, Fri blue, Sat purple, Sun red */
   --day-0: oklch(89% 0.165 98); --day-1: oklch(81% 0.145 350); --day-2: oklch(83% 0.16 150); --day-3: oklch(83% 0.15 60);
@@ -31,7 +33,6 @@
   --day-4: oklch(81% 0.125 235); --day-5: oklch(77% 0.135 300); --day-6: oklch(77% 0.155 25);
   --font-display: "Mitr", "Sukhumvit Set", "Leelawadee UI", ui-rounded, system-ui, sans-serif;
   --font-body: "Anuphan", "Sukhumvit Set", "Leelawadee UI", system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
   --radius-card: 24px; --radius-stock: 14px; --radius-input: 12px; --radius-pill: 999px; --radius-plastic: 14px; --rule-hair: 1px;
   --shadow-card: 0 1px 2px oklch(20% 0.014 255 / 0.06), 0 12px 28px -14px oklch(20% 0.014 255 / 0.22);
   --shadow-lift: 0 1px 1px oklch(20% 0.014 255 / 0.1), 6px 14px 24px -12px oklch(20% 0.014 255 / 0.3);
@@ -220,7 +221,7 @@ input[type="checkbox"]:checked::after { scale: 1; }
 .pod.is-open .pod-lid { transform: translate(-4px, -24px) rotate(-9deg); box-shadow: inset 0 1.5px 0 var(--color-glint), 0 4px 0 0 color-mix(in oklab, var(--t) 55%, var(--color-ink)), 4px 16px 14px -6px var(--shade-30); }
 .pod[aria-pressed="true"]:focus-visible { outline-offset: 4px; }
 .pod-label { --at: 0; position: relative; grid-column: 1 / -1; margin-top: var(--space-sm); padding: var(--space-sm) var(--space-md) var(--space-md); border-radius: 12px; background: var(--grain), var(--color-card); box-shadow: 0 5px 0 var(--color-edge), var(--shadow-lift); rotate: -0.6deg; transform-origin: calc(100% / 7 * (var(--at) + 0.5)) 0; }
-.pod-label::before { content: ""; position: absolute; top: -8px; left: calc((100% + var(--space-xs)) / 7 * (var(--at) + 0.5) - 8px - var(--space-2xs)); width: 16px; height: 16px; background: var(--color-card); rotate: 45deg; border-radius: 3px; transition: left 360ms var(--ease-spring); }
+.pod-label::before { content: ""; position: absolute; top: -8px; left: calc((100% + var(--space-xs)) / 7 * (var(--at) + 0.5) - 8px - var(--space-2xs)); width: 16px; height: 16px; background: var(--color-card); rotate: 45deg; border-radius: 3px; }
 .pod-label-head { display: flex; align-items: baseline; gap: var(--space-xs); padding-bottom: var(--space-2xs); margin-bottom: var(--space-xs); border-bottom: 2px dashed var(--color-rule); }
 .pod-label-head > span:first-child { font-family: var(--font-display); font-weight: 500; font-size: var(--text-lg); }
 .pod-label-today { font-size: var(--text-xs); font-weight: 600; background: var(--color-accent); padding: 0 var(--space-xs); border-radius: 99px; }
@@ -818,10 +819,9 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 .jar-sticker { position: absolute; top: -9px; right: -10px; padding: 0 var(--space-2xs); border-radius: 6px; background: var(--color-accent-3); color: var(--color-knockout); font-size: var(--text-xs); font-weight: 700; rotate: 10deg; box-shadow: 0 2px 0 var(--color-accent-3-deep); }
 /* hovering a template shows a tilted card with its outline: bars for headings, - for list lines, boxes for checklist lines */
 .tpl-item { position: relative; }
-.tpl-item .tpl-peek { position: absolute; top: 0; left: calc(100% + var(--space-sm)); z-index: 1; display: flex; flex-direction: column; gap: var(--space-2xs); width: 128px; padding: var(--space-sm); border-radius: 12px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); opacity: 0; transform: rotate(-2deg) scale(0.92); transform-origin: left top; pointer-events: none; transition: transform var(--dur-short) var(--ease-spring), opacity var(--dur-micro) var(--ease-out); }
-.tpl-menu.is-left .tpl-peek { left: auto; right: calc(100% + var(--space-sm)); transform: rotate(2deg) scale(0.92); transform-origin: right top; }
-:is(.tpl-item:hover, .tpl-menu:not(:hover) .tpl-item:focus-visible) .tpl-peek { opacity: 1; transform: rotate(-2deg) scale(1); }
-.tpl-menu.is-left :is(.tpl-item:hover, .tpl-menu:not(:hover) .tpl-item:focus-visible) .tpl-peek { opacity: 1; transform: rotate(2deg) scale(1); }
+.tpl-item .tpl-peek { position: absolute; top: 0; left: calc(100% + var(--space-sm)); z-index: 1; display: flex; flex-direction: column; gap: var(--space-2xs); width: 128px; padding: var(--space-sm); border-radius: 12px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); transform: rotate(-2deg); transform-origin: left top; pointer-events: none; }
+.tpl-item:not(:hover, :focus-visible) .tpl-peek, .tpl-menu:hover .tpl-item:not(:hover) .tpl-peek { display: none; }
+.tpl-menu.is-left .tpl-peek { left: auto; right: calc(100% + var(--space-sm)); transform: rotate(2deg); transform-origin: right top; }
 .tpl-peek i { font-style: normal; }
 .tpl-peek .pk-row { display: flex; align-items: center; gap: var(--space-2xs); height: 8px; transform: translateX(-12px); transition: transform var(--dur-short) var(--ease-spring); }
 :is(.tpl-item:hover, .tpl-menu:not(:hover) .tpl-item:focus-visible) .pk-row { transform: none; }
@@ -844,45 +844,54 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 
 /* ---------- motion: plays when something changes, once */
 @media (prefers-reduced-motion: no-preference) {
-  .summary-sheet.is-flipping { animation: sheet-flip-next 620ms var(--ease-out) both; transform-origin: 50% 0; }
+  .summary-sheet.is-flipping { animation: sheet-flip-next 560ms var(--ease-out) both; transform-origin: 50% 0; }
   .summary-sheet.is-flipping[data-dir="prev"] { animation-name: sheet-flip-prev; }
   @keyframes sheet-flip-next { 0% { transform: perspective(1400px) rotateX(-14deg) translateY(-14px); opacity: 0; } 60% { transform: perspective(1400px) rotateX(3deg); opacity: 1; } 100% { transform: none; } }
   @keyframes sheet-flip-prev { 0% { transform: perspective(1400px) rotateX(14deg) translateY(14px); opacity: 0; } 60% { transform: perspective(1400px) rotateX(-3deg); opacity: 1; } 100% { transform: none; } }
-  .js-reveal .sum-section { animation: none; transition: transform 560ms var(--ease-spring), opacity 360ms var(--ease-out); }
+  .js-reveal .sum-section { animation: none; transition: transform 420ms var(--ease-out), opacity 260ms var(--ease-out); }
   .js-reveal .sum-section:not(.is-in) { transform: translateY(28px) scale(0.98); opacity: 0; }
-  .reel-strip { animation: reel-spin 1100ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both; animation-delay: var(--delay, 0ms); }
+  .reel-strip { animation: reel-spin 760ms cubic-bezier(0.2, 0.9, 0.25, 1.1) both; animation-delay: var(--delay, 0ms); }
   @keyframes reel-spin { from { transform: translateY(0); } }
   .typing-dots i { animation: dot-bob 900ms ease-in-out infinite; }
   .typing-dots i:nth-child(2) { animation-delay: 150ms; } .typing-dots i:nth-child(3) { animation-delay: 300ms; }
   @keyframes dot-bob { 0%, 60%, 100% { transform: none; opacity: 0.5; } 30% { transform: translateY(-5px); opacity: 1; } }
-  .plane { animation: plane-fly 1050ms cubic-bezier(0.5, 0, 0.75, 0.2) forwards; }
-  @keyframes plane-fly { 0% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; } 30% { clip-path: polygon(0 35%, 100% 50%, 0 65%, 20% 50%); transform: scale(0.35) rotate(-8deg); } 100% { clip-path: polygon(0 35%, 100% 50%, 0 65%, 20% 50%); transform: translate(60vw, -70vh) scale(0.12) rotate(-25deg); opacity: 0.4; } }
-  .chip-flying { animation: chip-fly 500ms var(--ease-out) forwards; }
-  @keyframes chip-fly { 0% { transform: none; } 45% { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 40px)) scale(1.08) rotate(-6deg); } 100% { transform: translate(var(--dx), var(--dy)) scale(0.7); opacity: 0.2; } }
-  .tl-bar.is-done::after, .tl-bar.is-done::before { animation: tick-pop 420ms var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 60ms + 820ms); }
-  .tl-bar.is-over::after { animation: over-pulse 1.6s ease-in-out infinite; }
+  .plane { animation: plane-fly 1050ms linear forwards; }
+  /* fold, dip back for a breath, then climb in a curve that gathers speed */
+  @keyframes plane-fly {
+    0% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; animation-timing-function: var(--ease-glide); }
+    32% { clip-path: polygon(0 35%, 100% 50%, 0 65%, 20% 50%); transform: scale(0.35) rotate(-4deg); animation-timing-function: var(--ease-glide); }
+    46% { clip-path: polygon(0 35%, 100% 50%, 0 65%, 20% 50%); transform: translate(-3vw, 2vh) scale(0.35) rotate(6deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7); }
+    74% { clip-path: polygon(0 35%, 100% 50%, 0 65%, 20% 50%); transform: translate(18vw, -14vh) scale(0.26) rotate(-18deg); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.3, 0.8, 0.9); }
+    100% { clip-path: polygon(0 35%, 100% 50%, 0 65%, 20% 50%); transform: translate(52vw, -62vh) scale(0.1) rotate(-38deg); opacity: 0; }
+  }
+  .chip-flying { animation: chip-fly 500ms linear forwards; }
+  @keyframes chip-fly { 0% { transform: none; animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.7); } 45% { animation-timing-function: cubic-bezier(0.2, 0.3, 0.3, 1); transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 40px)) scale(1.08) rotate(-6deg); } 100% { transform: translate(var(--dx), var(--dy)) scale(0.7); opacity: 0.2; } }
+  .tl-bar.is-done::after, .tl-bar.is-done::before { animation: tick-pop 260ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms + 520ms); }
+  .tl-bar.is-over::after { animation: over-pulse 1.6s ease-in-out 600ms 3; }
+  .timeline:hover .tl-bar.is-over::after { animation-name: over-pulse-again; }
   @keyframes over-pulse { 0%, 100% { opacity: 0.15; transform: scale(1); } 50% { opacity: 0.75; transform: scale(1.03); } }
-  .tl-pop.is-popping { animation: label-pop var(--dur-long) var(--ease-spring) both; }
+  @keyframes over-pulse-again { 0%, 100% { opacity: 0.15; transform: scale(1); } 50% { opacity: 0.75; transform: scale(1.03); } }
+  .tl-pop.is-popping { animation: label-pop 320ms var(--ease-settle) both; }
   .sk-pill, .sk-card { animation: sk-pulse 1.2s ease-in-out infinite alternate; }
   @keyframes sk-pulse { to { opacity: 0.55; } }
-  .save-status.is-stamped { animation: save-stamp 520ms var(--ease-spring); }
-  @keyframes save-stamp { 0% { transform: scale(1.7) rotate(-10deg); opacity: 0; } 55% { transform: scale(0.92) rotate(2deg); opacity: 1; } 100% { transform: none; } }
-  .main[data-dir="next"].view-enter > * { animation: page-from-right 420ms var(--ease-out) both; }
-  .main[data-dir="prev"].view-enter > * { animation: page-from-left 420ms var(--ease-out) both; }
-  @keyframes page-from-right { from { opacity: 0; transform: translateX(36px); } }
-  @keyframes page-from-left { from { opacity: 0; transform: translateX(-36px); } }
+  .save-status.is-stamped { animation: save-stamp 260ms var(--ease-settle); }
+  @keyframes save-stamp { from { transform: scale(1.18) rotate(-4deg); opacity: 0.3; } }
+  .main[data-dir="next"].view-enter > * { animation: page-from-right 360ms var(--ease-out) both; }
+  .main[data-dir="prev"].view-enter > * { animation: page-from-left 360ms var(--ease-out) both; }
+  @keyframes page-from-right { from { opacity: 0; transform: translateX(24px); } }
+  @keyframes page-from-left { from { opacity: 0; transform: translateX(-24px); } }
   .cal-cell:not(.has-entry):not(.is-out):hover::before { animation: pencil-wiggle 600ms var(--ease-out); }
   @keyframes pencil-wiggle { 0% { transform: translateY(4px) rotate(-8deg); } 50% { transform: rotate(6deg); } 100% { transform: none; } }
-  .tick-burst i { animation: tick-spark 620ms var(--ease-out) forwards; }
+  .tick-burst i { animation: tick-spark 460ms var(--ease-out) forwards; }
   @keyframes tick-spark { 0% { transform: rotate(var(--a)) translateX(4px) scale(1); } 70% { transform: rotate(var(--a)) translateX(20px) scale(0.9); } 100% { transform: rotate(var(--a)) translateX(24px) scale(0); } }
-  .tick-sweep { animation: tick-sweep 300ms var(--ease-out) both; animation-delay: var(--delay, 0ms); }
+  .tick-sweep { animation: tick-sweep 260ms var(--ease-glide) both; animation-delay: var(--delay, 0ms); }
   @keyframes tick-sweep { from { transform: scaleX(0); } }
-  .rte-body li.is-ticked[data-check="1"]::before { animation: tick-pop 420ms var(--ease-spring) both; }
+  .rte-body li.is-ticked[data-check="1"]::before { animation: tick-pop 280ms var(--ease-out) both; }
   /* notebook: the pencil writes each line left to right, top to bottom */
-  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-pen { animation: nb-pen 1.4s var(--ease-out) var(--d, 0ms) both; }
-  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(1) { animation: nb-l1 1.4s linear var(--d, 0ms) both; }
-  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(2) { animation: nb-l2 1.4s linear var(--d, 0ms) both; }
-  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(3) { animation: nb-l3 1.4s linear var(--d, 0ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-pen { animation: nb-pen 1.2s var(--ease-glide) var(--d, 0ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(1) { animation: nb-l1 1.2s var(--ease-glide) var(--d, 0ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(2) { animation: nb-l2 1.2s var(--ease-glide) var(--d, 0ms) both; }
+  :is(.pod:hover, .legend-ic:hover) .ic-note .nb-line:nth-child(3) { animation: nb-l3 1.2s var(--ease-glide) var(--d, 0ms) both; }
   @keyframes nb-l1 { 0% { transform: scaleX(0); } 25%, 100% { transform: scaleX(1); } }
   @keyframes nb-l2 { 0%, 30% { transform: scaleX(0); } 55%, 100% { transform: scaleX(1); } }
   @keyframes nb-l3 { 0%, 60% { transform: scaleX(0); } 82%, 100% { transform: scaleX(1); } }
@@ -899,17 +908,17 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(1) { animation: ps-1 700ms var(--ease-out) var(--d, 0ms) both; }
   :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(2) { animation: ps-2 700ms var(--ease-out) calc(var(--d, 0ms) + 60ms) both; }
   :is(.pod:hover, .legend-ic:hover) .ic-task .ps-sheet:nth-child(3) { animation: ps-3 700ms var(--ease-out) calc(var(--d, 0ms) + 120ms) both; }
-  @keyframes ps-1 { 0% { transform: translate(2px, 2px) rotate(7deg); } 35% { transform: translate(6px, -9px) rotate(22deg); } 60% { transform: translate(7px, 3px) rotate(16deg); } 78% { transform: translate(6px, 0) rotate(18deg); } 100% { transform: translate(6px, 2px) rotate(16deg); } }
-  @keyframes ps-2 { 0% { transform: translate(1px, 1px) rotate(-5deg); } 35% { transform: translate(-6px, -11px) rotate(-20deg); } 60% { transform: translate(-6px, 2px) rotate(-13deg); } 78% { transform: translate(-5px, -1px) rotate(-15deg); } 100% { transform: translate(-5px, 1px) rotate(-14deg); } }
-  @keyframes ps-3 { 0% { transform: none; } 35% { transform: translateY(-13px) rotate(4deg); } 60% { transform: translateY(1px) rotate(-2deg); } 78% { transform: translateY(-3px); } 100% { transform: translateY(-2px); } }
+  @keyframes ps-1 { 0% { transform: translate(2px, 2px) rotate(7deg); } 35% { transform: translate(6px, -9px) rotate(22deg); animation-timing-function: var(--ease-fall); } 60% { transform: translate(7px, 3px) rotate(16deg); } 78% { transform: translate(6px, 0) rotate(18deg); } 100% { transform: translate(6px, 2px) rotate(16deg); } }
+  @keyframes ps-2 { 0% { transform: translate(1px, 1px) rotate(-5deg); } 35% { transform: translate(-6px, -11px) rotate(-20deg); animation-timing-function: var(--ease-fall); } 60% { transform: translate(-6px, 2px) rotate(-13deg); } 78% { transform: translate(-5px, -1px) rotate(-15deg); } 100% { transform: translate(-5px, 1px) rotate(-14deg); } }
+  @keyframes ps-3 { 0% { transform: none; } 35% { transform: translateY(-13px) rotate(4deg); animation-timing-function: var(--ease-fall); } 60% { transform: translateY(1px) rotate(-2deg); } 78% { transform: translateY(-3px); } 100% { transform: translateY(-2px); } }
   /* dartboard: a dart flies in and lands on the centre; the board shudders */
   :is(.pod:hover, .legend-ic:hover) .ic-due .db-dart { animation: db-throw 700ms cubic-bezier(0.2, 0.8, 0.3, 1) var(--d, 0ms) both; }
   :is(.pod:hover, .legend-ic:hover) .ic-due { animation: db-hit 700ms var(--ease-out) var(--d, 0ms); }
   @keyframes db-throw { 0% { opacity: 0; transform: translateY(-1px) rotate(-38deg) translateX(22px); } 15% { opacity: 1; } 40%, 100% { opacity: 1; transform: translateY(-1px) rotate(-38deg) translateX(0); } }
   @keyframes db-hit { 0%, 38% { transform: none; } 46% { transform: translate(-1px, 1px) rotate(-5deg); } 60% { transform: rotate(4deg); } 74% { transform: rotate(-2deg); } 100% { transform: none; } }
-  .receipt.is-printing { animation: rc-print 1400ms var(--ease-out) backwards; }
+  .receipt.is-printing { animation: rc-print 900ms var(--ease-out) backwards; }
   @keyframes rc-print { 0% { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); transform: translateY(-24px); } 100% { transform: none; } }
-  .tl-bar { animation: tl-grow 700ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms + 200ms); }
+  .tl-bar { animation: tl-grow 480ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms + 120ms); }
   @keyframes tl-grow { from { transform: scaleX(0); } }
   .week-field.is-filled { animation: tick-pop 360ms var(--ease-out); }
   .rail .rail-done { transition: transform 1400ms var(--ease-out); }
@@ -918,21 +927,21 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   .rail:not(.is-running) .rail-run { transform: none; }
   .rail.is-running .rail-train svg { animation: train-chug 420ms steps(2) 4; }
   @keyframes train-chug { 50% { translate: 0 -1px; } }
-  .wr-slide[data-dir="next"] { animation: wr-in-next 460ms var(--ease-spring) both; }
-  .wr-slide[data-dir="prev"] { animation: wr-in-prev 460ms var(--ease-spring) both; }
-  .wr-slide .wr-big { animation: wr-pop 600ms 120ms var(--ease-spring) both; }
+  .wr-slide[data-dir="next"] { animation: wr-in-next 420ms var(--ease-settle) both; }
+  .wr-slide[data-dir="prev"] { animation: wr-in-prev 420ms var(--ease-settle) both; }
+  .wr-slide .wr-big { animation: wr-pop 420ms 120ms var(--ease-spring) both; }
   @keyframes wr-in-next { from { opacity: 0; transform: translateX(40px) rotate(3deg) scale(0.96); } }
   @keyframes wr-in-prev { from { opacity: 0; transform: translateX(-40px) rotate(-3deg) scale(0.96); } }
   @keyframes wr-pop { from { opacity: 0; transform: scale(0.4); } }
   @keyframes palette-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
   .palette[open] .palette-box { animation: palette-in 130ms var(--ease-out) both; }
-  .evening { animation: label-pop var(--dur-long) var(--ease-spring) both; }
+  .evening { animation: label-pop 320ms var(--ease-settle) both; }
   .evening-chip.is-picked { animation: tick-pop 320ms var(--ease-out); }
   .due-tag.is-tomorrow { animation: due-nudge 2.4s var(--ease-out) 600ms 2; }
   @keyframes due-nudge { 0%, 20%, 100% { transform: none; } 5% { transform: rotate(-6deg); } 10% { transform: rotate(5deg); } 15% { transform: rotate(-3deg); } }
-  .board-card.is-landed { animation: label-pop 600ms var(--ease-spring); }
-  .tasks-sheet.is-switching .board, .tasks-sheet.is-switching .table-wrap { animation: wr-in-next 420ms var(--ease-spring) both; }
-  .drawer.is-sliding .drawer-body { animation: drawer-out 420ms var(--ease-spring) both; }
+  .board-card.is-landed { animation: label-pop 380ms var(--ease-settle); }
+  .tasks-sheet.is-switching .board, .tasks-sheet.is-switching .table-wrap { animation: slide-next 320ms var(--ease-out) both; }
+  .drawer.is-sliding .drawer-body { animation: drawer-out 300ms var(--ease-out) both; }
   @keyframes drawer-out { from { opacity: 0; transform: translateY(-12px); } }
   .jar.is-growing .jar-glass { animation: jar-plink 640ms var(--ease-out); }
   @keyframes jar-plink { 0% { transform: none; } 35% { transform: translateY(-3px) rotate(-8deg); } 70% { transform: rotate(5deg); } 100% { transform: none; } }
@@ -954,7 +963,7 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   .peek.is-fanning .peek-item { animation: fan-out 360ms var(--ease-spring) both; animation-delay: calc(40ms + var(--k) * 45ms); }
   /* a newly opened task drops in tilted; a task marked done gets its stamp */
   @keyframes drawer-down { from { clip-path: inset(0 0 100% 0 round 0 0 18px 18px); translate: 0 -10px; } to { clip-path: inset(0 0 0 0 round 0 0 18px 18px); translate: 0 0; } }
-  .task-detail.is-popping { animation: drawer-down 460ms var(--ease-out) both; }
+  .task-detail.is-popping { animation: drawer-down 360ms var(--ease-out) both; }
   .task-detail.is-popping .detail-part, .task-detail.is-popping .detail-meta { animation: rise var(--dur-long) var(--ease-out) both; animation-delay: 160ms; }
   @keyframes bump { 0% { translate: 0 0; } 40% { translate: 0 -3px; } 100% { translate: 0 0; } }
   @keyframes shine { from { translate: -100% 0; } to { translate: 260% 0; } }
@@ -986,9 +995,11 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   @keyframes land { 0% { scale: 1; } 40% { scale: 1.08; rotate: -2deg; } 100% { scale: 1; rotate: 0deg; } }
   .cal-cell.is-dropped { animation: land 520ms var(--ease-spring); }
   @keyframes slide-down { from { opacity: 0; translate: 0 -24px; } to { opacity: 1; translate: 0 0; } }
-  .monday { animation: slide-down 520ms var(--ease-spring) both; }
+  .monday { animation: slide-down 360ms var(--ease-settle) both; }
   .monday-slot.is-leaving .monday { animation: none; opacity: 0; translate: 0 -16px; transition: opacity 240ms var(--ease-in), translate 240ms var(--ease-in); }
   .tpl-menu:not([hidden]) { animation: drop var(--dur-short) var(--ease-out) both; }
+  .tpl-peek { animation: peek-in 180ms var(--ease-settle); }
+  @keyframes peek-in { from { opacity: 0; scale: 0.92; } }
   .is-templated .rte-body { animation: land 480ms var(--ease-spring); }
   @keyframes star-pop { 0% { scale: 0.6; rotate: -40deg; } 60% { scale: 1.35; rotate: 25deg; } 100% { scale: 1; rotate: 15deg; } }
   .star-btn.is-popping { animation: star-pop 520ms var(--ease-out); }
@@ -996,7 +1007,7 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   /* the week box: pick a day, its lid swings open and the label springs up with its stamp */
   .is-popping .pod.is-open .pod-lid { animation: lid-open 520ms var(--ease-out) both; }
   .is-popping .pod.is-open { animation: sink 420ms var(--ease-out) both; }
-  .is-popping .pod-label { animation: label-pop 520ms var(--ease-spring) both; }
+  .is-popping .pod-label { animation: label-pop 380ms var(--ease-settle) both; }
   .is-popping .pod-label li { animation: rise var(--dur-short) var(--ease-out) both; }
   .is-popping .pod-label li:nth-child(2) { animation-delay: 60ms; } .is-popping .pod-label li:nth-child(3) { animation-delay: 110ms; }
   .is-popping .pod-label li:nth-child(4) { animation-delay: 160ms; } .is-popping .pod-label li:nth-child(5) { animation-delay: 210ms; }
@@ -1017,12 +1028,12 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   @keyframes roll-next { from { opacity: 0; translate: 0 60%; } to { opacity: 1; translate: 0 0; } }
   @keyframes roll-prev { from { opacity: 0; translate: 0 -60%; } to { opacity: 1; translate: 0 0; } }
   @keyframes badge-pop { 0% { scale: 0.6; rotate: -10deg; } 70% { scale: 1.12; rotate: 4deg; } 100% { scale: 1; rotate: 0deg; } }
-  .cal.is-turning .cal-cell { animation: row-next 460ms var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .cal.is-turning .cal-cell { animation: row-next 360ms var(--ease-settle) both; animation-delay: calc(var(--i, 0) * 35ms); }
   .cal.is-turning[data-turn="prev"] .cal-cell { animation-name: row-prev; }
   .cal.is-turning .cal-title .misreg { animation: roll-next 420ms var(--ease-out) both; }
   .cal.is-turning[data-turn="prev"] .cal-title .misreg { animation-name: roll-prev; }
   .cal.is-turning .cal-year { animation: badge-pop 520ms var(--ease-out) 120ms both; }
-  .cal.is-turning .cal-cell.is-today .cal-day { animation: badge-pop 520ms var(--ease-out) 380ms both; }
+  .cal.is-turning .cal-cell.is-today .cal-day { animation: badge-pop 420ms var(--ease-out) 300ms both; }
 
   /* a new day: the page slides in, the date tile drops onto it */
   .day.is-paging > * { animation: slide-next var(--dur-long) var(--ease-out) both; }
@@ -1033,11 +1044,11 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 
   /* filters deal the rows; the detail docks from the right */
   .is-dealing .task-row { animation: rise var(--dur-short) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
-  .inline-ask { animation: label-pop var(--dur-long) var(--ease-spring) both; }
+  .inline-ask { animation: label-pop 320ms var(--ease-settle) both; }
   .search-results { animation: drop var(--dur-short) var(--ease-out) both; }
   .quick-add:not([hidden]) { animation: drop var(--dur-short) var(--ease-out) both; }
-  .dialog[open] { animation: label-pop var(--dur-long) var(--ease-spring) both; }
-  .save-status.is-saved { animation: drop var(--dur-short) var(--ease-out) both; }
+  .dialog[open] { animation: dialog-in 340ms var(--ease-out) both; }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
 
@@ -1151,7 +1162,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 .board-card:hover { translate: 0 -2px; box-shadow: inset 0 0 0 1px var(--color-edge), 0 5px 0 var(--color-edge); }
 .board-card.is-lifted { rotate: -3deg; opacity: 0.85; }
 .board-card-title { font-weight: 500; font-size: var(--text-sm); overflow-wrap: anywhere; }
-.board-card-title .star-mark { margin-right: 4px; vertical-align: -2px; }
+.board-card-title .star-mark { margin-right: var(--space-2xs); vertical-align: -2px; }
 .board-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); }
 .board-col.is-done .board-card-title { text-decoration: underline; text-decoration-color: var(--color-mint-deep); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .board-empty { padding: var(--space-md) var(--space-xs); border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--color-rule); text-align: center; font-size: var(--text-xs); color: var(--color-muted); }
@@ -1210,7 +1221,6 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 
 /* ---------- S1: the week's numbers on a receipt with a torn foot */
 .receipt { position: relative; width: min(360px, 100%); padding: var(--space-sm) var(--space-md) var(--space-md); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-md); background: var(--grain), var(--color-card); color: var(--color-ink); font-size: var(--text-md); font-weight: 600; rotate: 1.5deg; transform-origin: 50% 0; transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotateZ(var(--sway, 0deg)); transition: transform var(--dur-long) var(--ease-spring), rotate var(--dur-long) var(--ease-spring), translate var(--dur-long) var(--ease-spring), scale var(--dur-long) var(--ease-spring); filter: drop-shadow(0 6px 0 var(--shade-15)); clip-path: polygon(0 0, 100% 0, 100% 95%, 95% 100%, 90% 95%, 85% 100%, 80% 95%, 75% 100%, 70% 95%, 65% 100%, 60% 95%, 55% 100%, 50% 95%, 45% 100%, 40% 95%, 35% 100%, 30% 95%, 25% 100%, 20% 95%, 15% 100%, 10% 95%, 5% 100%, 0 95%); }
-.rc-line-wide { grid-column: 1 / -1; }
 .rc-head, .rc-sub, .rc-foot { grid-column: 1 / -1; }
 .rc-head { text-align: center; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; }
 .rc-sub { text-align: center; color: var(--color-ink-2); font-size: var(--text-sm); margin-bottom: var(--space-2xs); }
@@ -1383,30 +1393,8 @@ button.tl-day.is-pinned { box-shadow: inset 0 0 0 2px var(--color-accent-2), 0 3
 .tl-bar.is-active { border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
 .tl-bar.is-active::after { content: ""; position: absolute; right: -5px; top: 50%; width: 10px; height: 10px; translate: 0 -50%; border-radius: 50%; background: var(--color-accent-2); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent-2) 30%, transparent); }
 
-/* ---------- Dev editor: inline code, code blocks, nested lists, custom templates */
-.rte-tool .f-code { font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: -0.04em; }
-.rte-tip-sample.is-code { font-family: var(--font-mono); font-size: var(--text-xs); background: color-mix(in oklab, var(--color-accent) 26%, transparent); color: var(--color-accent); }
-.rte-tip-sample.is-codeblock { font-family: var(--font-mono); font-size: var(--text-xs); background: oklch(14% 0.015 255); color: oklch(92% 0.02 95); padding: var(--space-2xs) var(--space-xs); }
-.pk-code { width: 100%; height: 12px; border-radius: 3px; background: color-mix(in oklab, var(--color-ink) 75%, var(--color-paper)); }
-.rte-body code, .rich code { font-family: var(--font-mono); font-size: 0.87em; padding: 1px 6px; border-radius: 6px; background: color-mix(in oklab, var(--color-accent-2) 12%, var(--color-paper-2)); color: var(--color-ink); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-accent-2) 22%, var(--color-rule)); }
-.rte-body pre, .rich pre { position: relative; margin: var(--space-xs) 0; padding: var(--space-sm) var(--space-md); border-radius: 12px; background: oklch(21% 0.018 255); color: oklch(93% 0.012 95); font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.55; overflow-x: auto; box-shadow: inset 0 3px 0 var(--color-accent), 0 3px 0 var(--shade-15); tab-size: 2; }
-[data-mode="dark"] .rte-body pre, [data-mode="dark"] .rich pre { background: oklch(13% 0.015 255); box-shadow: inset 0 3px 0 var(--color-accent), inset 0 0 0 1px var(--color-rule); }
-@media (prefers-color-scheme: dark) { :root:not([data-mode]) .rte-body pre, :root:not([data-mode]) .rich pre { background: oklch(13% 0.015 255); box-shadow: inset 0 3px 0 var(--color-accent), inset 0 0 0 1px var(--color-rule); } }
-.rte-body pre code, .rich pre code { display: block; padding: 0; background: none; color: inherit; box-shadow: none; font-size: inherit; white-space: pre; }
-.pre-copy { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border: 0; border-radius: 7px; background: oklch(30% 0.02 255); color: oklch(92% 0.01 95); font-family: var(--font-display); font-size: var(--text-xs); cursor: pointer; opacity: 0; transition: opacity var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
-.rich pre:hover .pre-copy, .rich pre:focus-within .pre-copy { opacity: 1; }
-.pre-copy:hover { background: var(--color-accent); color: var(--color-accent-ink); }
 /* nested lists: clear indentation and a subtle stationery guide line */
 .rte-body :is(ul, ol) :is(ul, ol), .rich :is(ul, ol) :is(ul, ol) { margin: var(--space-3xs) 0 var(--space-3xs) var(--space-xs); padding-left: 1.35em; border-left: 2px dotted var(--color-rule); }
-.tpl-manage { border-top: 1.5px dashed var(--color-rule); margin-top: var(--space-3xs); padding-top: var(--space-xs); color: var(--color-accent-2); font-size: var(--text-xs); font-weight: 600; }
-.tpl-manage-list { display: grid; gap: var(--space-xs); }
-.tpl-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-xs) var(--space-sm); border-radius: 12px; background: var(--color-cell); box-shadow: inset 0 0 0 1px var(--color-rule); }
-.tpl-row-info { display: grid; min-width: 0; }
-.tpl-row-info b { font-family: var(--font-display); font-weight: 500; }
-.tpl-row-actions { display: flex; gap: var(--space-3xs); flex: none; }
-.tpl-form { display: grid; gap: var(--space-sm); padding: var(--space-sm); margin-top: var(--space-xs); border-radius: 14px; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule); }
-.tpl-form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-xs); }
-@media (max-width: 40rem) { .tpl-form-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Kanban board modal + quick status move */
 .board-detail-dlg { width: min(820px, 94vw); max-width: none; padding: 0; background: transparent; box-shadow: none; overflow: visible; }
@@ -1416,45 +1404,22 @@ button.tl-day.is-pinned { box-shadow: inset 0 0 0 2px var(--color-accent-2), 0 3
 .board-more { width: 100%; justify-content: center; }
 .detail-ask:not(:empty) { margin-top: var(--space-sm); }
 
-/* ---------- Work hours: tactile punch-card strip + summary table */
-.timecard-slot { margin-top: var(--space-sm); }
-.timecard { display: grid; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border-radius: 18px; background: var(--grain), var(--color-card); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-rule); }
-.timecard-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
-.timecard-title { display: inline-flex; align-items: center; gap: var(--space-2xs); font-family: var(--font-display); font-weight: 600; font-size: var(--text-md); }
-.timecard-icon { display: inline-grid; color: var(--color-accent-2); }
-.timecard-total { padding: 1px var(--space-sm); border-radius: 99px; font-size: var(--text-xs); font-weight: 700; background: var(--color-paper-3); color: var(--color-ink-2); }
-.timecard-total.is-running { background: var(--color-accent); color: var(--color-accent-ink); }
-.timecard-total.is-done { background: var(--color-mint); color: var(--color-accent-ink); }
-.timecard-punch { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin-left: auto; }
-.timecard-fields { display: flex; flex-wrap: wrap; gap: var(--space-sm); padding-top: var(--space-xs); border-top: 2px dashed var(--color-rule); }
-.tc-field { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
-.tc-field input.timecard-input { min-height: 34px; padding: 0 var(--space-xs); width: auto; font-size: var(--text-sm); }
-.tc-field input.timecard-break { min-height: 34px; padding: 0 var(--space-xs); width: 76px; font-size: var(--text-sm); }
-.rail-hours { margin-top: var(--space-3xs); font-weight: 600; color: var(--color-mint-deep); }
-.hours-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-sm); }
-.hours-head .sum-title { margin-bottom: 0; }
-.hours-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-md); }
-.hours-kpi { display: grid; gap: var(--space-3xs); padding: var(--space-sm) var(--space-md); border-radius: 14px; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule); }
-.hours-kpi b { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; }
-.hours-meter { display: inline-flex; align-items: center; gap: var(--space-xs); margin-top: var(--space-3xs); }
-.hours-meter .progress-track { flex: 1 1 auto; width: auto; max-width: 180px; }
-.hours-table td:last-child, .hours-table th:last-child { text-align: right; }
 
 /* ---------- Signature Upgrades (Step 7): tear-off date, mood stamp, night train, focus paper, wrapped export */
 .date-stamp-tear { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; transform-origin: 18% 6%; }
 .mood-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); margin-top: var(--space-2xs); }
-.mood-btn { --mc: var(--color-paper-3); display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 var(--space-xs); border: 0; border-radius: 99px; background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-rule); transition: translate var(--dur-micro) var(--ease-snap), background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.mood-btn { --mc: var(--color-paper-3); display: inline-flex; align-items: center; gap: var(--space-2xs); height: 28px; padding: 0 var(--space-xs); border: 0; border-radius: 99px; background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-rule); transition: translate var(--dur-micro) var(--ease-snap), background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
 .mood-btn:hover { translate: 0 -1px; background: color-mix(in oklab, var(--mc) 35%, var(--color-card)); color: var(--color-ink); }
 .mood-btn[aria-pressed="true"] { background: var(--mc); color: var(--color-accent-ink); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--mc) 55%, var(--color-ink)), 0 2px 0 var(--shade-15); rotate: -2deg; }
 .mood-btn svg { width: 13px; height: 13px; flex: none; }
 .cal-mood { position: absolute; right: 6px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--mc); box-shadow: inset 0 0 0 1.5px var(--shade-25); }
-.pod-mood-stamp { display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--space-xs); border-radius: 99px; font-size: var(--text-xs); font-weight: 700; background: var(--mc); color: var(--color-accent-ink); rotate: -2deg; }
+.pod-mood-stamp { display: inline-flex; align-items: center; gap: var(--space-2xs); padding: 0 var(--space-xs); border-radius: 99px; font-size: var(--text-xs); font-weight: 700; background: var(--mc); color: var(--color-accent-ink); rotate: -2deg; }
 /* internship rail: steam puffs, dark-mode headlight + stars, clickable stations */
 button.rail-station { padding: 0; border: 0; cursor: pointer; transition: transform var(--dur-micro) var(--ease-spring); }
 button.rail-station:hover { transform: scale(1.25); }
 .rail-puff { position: absolute; left: -12px; top: -10px; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in oklab, var(--color-glint) 80%, var(--color-paper-3)); opacity: 0; pointer-events: none; }
 .rail-puff.p2 { left: -18px; top: -16px; width: 12px; height: 12px; }
-.rail-headlight { position: absolute; left: 28px; top: 50%; width: 52px; height: 28px; translate: 0 -50%; clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 62%); background: linear-gradient(90deg, oklch(92% 0.16 95 / 0.55), transparent); opacity: 0; pointer-events: none; transition: opacity var(--dur-short) var(--ease-out); }
+.rail-headlight { position: absolute; left: 28px; top: 50%; width: 52px; height: 28px; translate: 0 -50%; clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 62%); background: linear-gradient(90deg, var(--color-headlight), transparent); opacity: 0; pointer-events: none; transition: opacity var(--dur-short) var(--ease-out); }
 [data-mode="dark"] .rail-headlight { opacity: 1; }
 .rail-stars { position: absolute; inset: -6px 10px auto; height: 14px; pointer-events: none; opacity: 0; transition: opacity var(--dur-short) var(--ease-out); background: radial-gradient(circle 1.2px at 14% 40%, var(--color-accent) 99%, transparent), radial-gradient(circle 1px at 37% 25%, var(--color-glint) 99%, transparent), radial-gradient(circle 1.3px at 62% 55%, var(--color-accent) 99%, transparent), radial-gradient(circle 1px at 84% 30%, var(--color-glint) 99%, transparent); }
 [data-mode="dark"] .rail-stars { opacity: 0.9; }
@@ -1465,7 +1430,7 @@ button.rail-station:hover { transform: scale(1.25); }
 .rail-pop { position: absolute; top: calc(100% + 6px); left: clamp(96px, var(--at, 50%), calc(100% - 96px)); translate: -50% 0; z-index: var(--z-dropdown); min-width: 192px; padding: var(--space-xs) var(--space-sm); border-radius: 14px; background: var(--grain), var(--color-card); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); display: grid; gap: var(--space-3xs); text-align: left; }
 .rail-pop b { font-family: var(--font-display); font-size: var(--text-sm); }
 /* focus paper writing dialog */
-.rte-focus-btn { margin-left: auto; padding: 0 var(--space-xs); display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); font-size: var(--text-xs); font-weight: 500; }
+.rte-focus-btn { margin-left: auto; padding: 0 var(--space-xs); display: inline-flex; align-items: center; gap: var(--space-2xs); font-family: var(--font-display); font-size: var(--text-xs); font-weight: 500; }
 .focus-paper-dlg { width: min(820px, 94vw); max-width: none; padding: 0; border: 0; border-radius: var(--radius-card); background: var(--grain), var(--color-card); color: var(--color-ink); box-shadow: var(--shadow-lift), inset 0 0 0 1px var(--color-rule); overflow: hidden; overscroll-behavior: contain; }
 .focus-paper-dlg::backdrop { background: color-mix(in oklab, var(--color-ink) 55%, transparent); backdrop-filter: blur(4px); }
 .fp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) var(--space-lg); border-bottom: 2px dashed var(--color-rule); background: var(--color-paper-2); }
@@ -1478,7 +1443,7 @@ button.rail-station:hover { transform: scale(1.25); }
 .fp-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-xs) var(--space-lg); border-top: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--color-muted); background: var(--color-paper-2); }
 /* wrapped story bars, confetti, export action */
 .wr-top { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-sm); }
-.wr-bars { flex: 1 1 auto; display: flex; gap: 6px; }
+.wr-bars { flex: 1 1 auto; display: flex; gap: var(--space-2xs); }
 .wr-bar { flex: 1 1 0; height: 5px; border: 0; padding: 0; border-radius: 99px; background: color-mix(in oklab, var(--color-knockout) 25%, transparent); cursor: pointer; overflow: hidden; }
 .wr-bar i { display: block; height: 100%; width: 100%; background: var(--color-knockout); transform-origin: left; transform: scaleX(0); transition: transform 320ms var(--ease-out); }
 .wr-bar.is-past i, .wr-bar.is-now i { transform: scaleX(1); }
@@ -1503,15 +1468,17 @@ button.rail-station:hover { transform: scale(1.25); }
 @media (prefers-reduced-motion: no-preference) {
   .date-stamp-tear { animation: date-tear 480ms var(--ease-in) forwards; }
   @keyframes date-tear { 0% { transform: translate(0, 0) rotate(-4deg); opacity: 1; } 35% { transform: translate(8px, 14px) rotate(6deg); opacity: 0.95; } 100% { transform: translate(24px, 76px) rotate(24deg); opacity: 0; } }
-  .pod.is-rattling :is(.pill, .ic) { animation: pod-rattle 420ms var(--ease-spring) calc(var(--n, 0) * 45ms) both; }
-  @keyframes pod-rattle { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-7px) scale(1.12) rotate(10deg); } 75% { transform: translateY(2px) scale(0.96); } 100% { transform: none; } }
+  .pod.is-rattling :is(.pill, .ic) { animation: pod-rattle 380ms var(--ease-out) calc(var(--n, 0) * 45ms) both; }
+  @keyframes pod-rattle { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-7px) rotate(10deg); animation-timing-function: var(--ease-fall); } 75% { transform: translateY(2px); } 100% { transform: none; } }
   .mood-btn.is-slamming { animation: mood-slam 360ms var(--ease-spring); }
   @keyframes mood-slam { 0% { transform: scale(1.38) rotate(-12deg); } 65% { transform: scale(0.93) rotate(-1deg); } 100% { transform: none; } }
   .rail.is-running .rail-puff { animation: rail-puff 900ms var(--ease-out) 2; }
   .rail.is-running .rail-puff.p2 { animation-delay: 320ms; }
   @keyframes rail-puff { 0% { opacity: 0.85; transform: translate(0, 0) scale(0.5); } 100% { opacity: 0; transform: translate(-18px, -18px) scale(1.8); } }
-  .tl-bar.is-active::after { animation: active-dot 1.8s ease-in-out infinite; }
-  @keyframes active-dot { 0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-accent-2) 25%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-accent-2) 10%, transparent); } }
+  .tl-bar.is-active::after { animation: active-dot 1.6s ease-in-out 600ms 3; }
+  .timeline:hover .tl-bar.is-active::after { animation-name: active-dot-again; }
+  @keyframes active-dot { 50% { transform: scale(1.35); } }
+  @keyframes active-dot-again { 50% { transform: scale(1.35); } }
 }
 
 .print-only { display: none; }

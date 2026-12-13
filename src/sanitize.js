@@ -8,7 +8,7 @@ const WDSanitize = (() => {
     h1: 'h3', h2: 'h3', h3: 'h3', h4: 'h3', h5: 'h3', h6: 'h3',
     p: 'p', div: 'p',
     ul: 'ul', ol: 'ol', li: 'li', br: 'br', a: 'a',
-    code: 'code', pre: 'pre',
+    pre: 'p', // code blocks from an earlier version: plain lines now
   };
 
   function tokens(html) {
@@ -37,13 +37,15 @@ const WDSanitize = (() => {
   };
   function sanitizeHtml(html) {
     let out = '';
-    let openA = 0;
+    let openA = 0, inPre = false;
     for (const t of tokens(html)) {
       if (t.text !== undefined) {
-        out += t.text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const text = t.text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        out += inPre ? text.replace(/\n/g, '<br>') : text;
         continue;
       }
       const tag = MAP[t.name];
+      if (t.name === 'pre') inPre = !t.close;
       if (!tag) continue;
       if (tag === 'br') { if (!t.close) out += '<br>'; continue; }
       if (tag === 'a') {
@@ -73,7 +75,7 @@ const WDSanitize = (() => {
     for (const t of tokens(html)) {
       if (t.text !== undefined) { out += inPre ? t.text : t.text.replace(/\s*\n\s*/g, ' '); continue; }
       const tag = MAP[t.name];
-      if (tag === 'pre') {
+      if (t.name === 'pre') {
         if (t.close) inPre = Math.max(0, inPre - 1); else inPre++;
         out += '\n';
       } else if (tag === 'ul' || tag === 'ol') {

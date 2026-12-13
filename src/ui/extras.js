@@ -53,17 +53,10 @@ const WDExtras = (() => {
           h('span', { class: 'rail-puff p2' }),
           h('span', { class: 'rail-headlight' }),
           h('span', { html: TRAIN }))));
-    const hrs = I.totalInternshipHours(WDApp.state.data, p.start, p.end);
-    const hrsBadge = (hrs.totalMins > 0 || hrs.targetHours > 0)
-      ? h('p', { class: 'rail-hours small num', text: hrs.targetHours > 0
-        ? 'สะสม ' + I.formatHoursDec(hrs.totalMins) + ' / ' + hrs.targetHours + ' ชม. (' + Math.round(hrs.pct) + '%)'
-        : 'สะสม ' + I.formatDuration(hrs.totalMins) })
-      : null;
     const el = h('section', { class: 'rail sheet', 'aria-label': 'ช่วงฝึกงาน' },
       h('div', { class: 'rail-text' },
         h('p', { class: 'rail-head' }, head),
-        h('p', { class: 'muted small num', text: D.formatThai(p.start) + ' – ' + D.formatThai(p.end) }),
-        hrsBadge),
+        h('p', { class: 'muted small num', text: D.formatThai(p.start) + ' – ' + D.formatThai(p.end) })),
       track,
       h('button', { type: 'button', class: 'btn' + (p.state === 'after' ? ' btn-primary' : ''), text: 'ดูสรุปฝึกงาน', onclick: openWrapped }));
     // the train sets off from the start each time the page opens
@@ -71,7 +64,7 @@ const WDExtras = (() => {
     return el;
   }
 
-  // ---------- 2. Wrapped: story progress bars, swipe support, mood & hours slides, confetti, and PNG card export
+  // ---------- 2. Wrapped: story progress bars, swipe support, a mood slide, confetti, and PNG card export
   function exportWrappedPng(slide, rangeText) {
     const W = 1080, H = 1350;
     const canvas = document.createElement('canvas');
@@ -143,8 +136,6 @@ const WDExtras = (() => {
         body: [h('span', { class: 'wr-title', text: 'สรุปการฝึกงาน' }), h('span', { class: 'wr-line', text: p ? 'ผ่านมาแล้ว ' + p.done + ' จาก ' + p.total + ' วันทำงาน' : 'ตั้งแต่วันแรกที่จด' })] },
       { c: 1, pngTop: 'จดบันทึกไป', pngBig: String(w.daysWritten) + ' วัน', pngBottom: 'รวมทั้งหมด ' + w.lines + ' บรรทัด',
         body: [h('span', { class: 'wr-line', text: 'จดบันทึกไป' }), big(w.daysWritten), h('span', { class: 'wr-line', text: 'วัน รวม ' + w.lines + ' บรรทัด' })] },
-      w.totalMins > 0 ? { c: 4, pngTop: 'ชั่วโมงฝึกงานสะสม', pngBig: I.formatHoursDec(w.totalMins) + ' ชม.', pngBottom: 'ลงเวลาทั้งหมด ' + w.hoursDays + ' วันทำงาน',
-        body: [h('span', { class: 'wr-line', text: 'ชั่วโมงฝึกงานสะสม' }), big(I.formatHoursDec(w.totalMins)), h('span', { class: 'wr-line', text: 'ชั่วโมง (' + w.hoursDays + ' วันทำงาน)' })] } : null,
       { c: 2, pngTop: 'ได้รับงาน ' + w.tasksReceived + ' ชิ้น · ทำเสร็จ', pngBig: String(w.tasksDone) + ' ชิ้น', pngBottom: w.tasksDone ? 'ทันกำหนด ' + w.onTime + ' ชิ้น' : 'งานแรกกำลังจะเสร็จ',
         body: [h('span', { class: 'wr-line', text: 'ได้รับงาน ' + w.tasksReceived + ' ชิ้น ทำเสร็จ' }), big(w.tasksDone), h('span', { class: 'wr-line', text: w.tasksDone ? 'ทันกำหนด ' + w.onTime + ' ชิ้น' : 'งานแรกกำลังจะเสร็จ' })] },
       { c: 3, pngTop: 'ติ๊กเช็กลิสต์ไป', pngBig: String(w.ticked) + ' ข้อ', pngBottom: 'ทีละก้าวก็ถึงเส้นชัย',

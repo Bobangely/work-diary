@@ -248,3 +248,14 @@ test('weeks: per-week highlight and plan are kept through normalize', () => {
   assert.deepEqual(d.weeks, { '2026-12-07': { highlight: 'h', next: 'n' } });
   assert.deepEqual(M.emptyData().weeks, {});
 });
+
+test('work hours and custom templates from the version that had them are dropped; notes and mood stay', () => {
+  const d = M.normalizeData({
+    days: { '2026-12-10': { morning: { notesHtml: '<p>a</p>' }, hours: { checkIn: '09:00', checkOut: '18:00', breakMins: 60 }, mood: 'flow' } },
+    settings: { templates: [{ name: 'x', html: '<p>y</p>' }], internship: { start: '2026-11-01', end: '2027-01-01', targetHours: 480, defaultBreakMins: 60, milestones: [] } },
+  });
+  assert.deepEqual(Object.keys(d.days['2026-12-10']).sort(), ['afternoon', 'mood', 'morning']);
+  assert.equal(d.days['2026-12-10'].mood, 'flow');
+  assert.equal('templates' in d.settings, false);
+  assert.deepEqual(d.settings.internship, { start: '2026-11-01', end: '2027-01-01', milestones: [] });
+});
