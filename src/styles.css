@@ -1174,6 +1174,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 
 /* ---------- settings as a toolbox of drawers */
 .toolbox .drawer { padding: 0; overflow: hidden; }
+/* an open date picker hangs out of its drawer, over the ones below */
+.toolbox .drawer:has(.dp-pop:not([hidden])) { position: relative; z-index: var(--z-dropdown); overflow: visible; }
 .drawer-front { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-lg); cursor: pointer; list-style: none; border-radius: var(--radius-card); transition: background-color var(--dur-short) var(--ease-out); }
 .drawer-front::-webkit-details-marker { display: none; }
 .drawer-front:hover { background: var(--color-paper-2); }
