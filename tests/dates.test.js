@@ -23,6 +23,12 @@ test('monthGrid rows run Sunday to Saturday', () => {
   assert.equal(D.monthGrid(2026, 10)[0], '2026-11-01'); // the 1st is itself a Sunday
   assert.equal(D.monthGrid(2026, 7)[6], '2026-08-01'); // the 1st is a Saturday: end of the first row
 });
+test('calendarWeek runs Sunday to Saturday', () => {
+  const w = D.calendarWeek('2026-12-16');
+  assert.equal(w.start, '2026-12-13'); assert.equal(w.end, '2026-12-19'); assert.equal(w.days.length, 7);
+  assert.equal(D.calendarWeek('2026-12-13').start, '2026-12-13');
+  assert.equal(D.calendarWeek('2026-12-19').start, '2026-12-13');
+});
 test('weekStart', () => {
   assert.equal(D.weekStart('2026-12-09'), '2026-12-07');
   assert.equal(D.weekStart('2026-12-13'), '2026-12-07');

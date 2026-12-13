@@ -36,10 +36,16 @@ const WDDates = (() => {
     for (let i = 0; i < 7; i++) days.push(addDays(start, i));
     return { start, end: days[6], days };
   }
-  // calendar pages run Sunday to Saturday; weekStart stays Monday, as the weekly summary is kept by it
+  // the calendar and the week box run Sunday to Saturday; weekStart stays Monday, as the weekly summary is kept by it
+  function calendarWeek(iso) {
+    const start = addDays(iso, -weekday(iso));
+    const days = [];
+    for (let i = 0; i < 7; i++) days.push(addDays(start, i));
+    return { start, end: days[6], days };
+  }
   function monthGrid(year, month0) {
     const first = toISO(new Date(year, month0, 1));
-    const start = addDays(first, -weekday(first));
+    const { start } = calendarWeek(first);
     const out = [];
     for (let i = 0; i < 42; i++) out.push(addDays(start, i));
     return out;
@@ -69,7 +75,7 @@ const WDDates = (() => {
     return w === 0 || w === 6;
   }
   return {
-    toISO, parseISO, today, addDays, diffDays, weekStart, weekRange, monthGrid,
+    toISO, parseISO, today, addDays, diffDays, weekStart, weekRange, calendarWeek, monthGrid,
     thaiMonthShort, thaiMonthLong, thaiDayShort, thaiYear, formatThai, formatThaiRange, isWeekend,
   };
 })();

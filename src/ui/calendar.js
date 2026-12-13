@@ -3,7 +3,9 @@ const WDCalendarView = (() => {
   const { h, clear, fill } = WDDom;
   const D = WDDates, M = WDModel;
   let layout = null, calEl = null, dayEl = null, upcomingEl = null, weekEl = null, turn = null;
-  const THAI_DAY = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+  const THAI_DAY = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+  // each weekday keeps its own colour: --day-0 is Monday, --day-6 Sunday
+  const dayColor = (iso) => 'var(--day-' + ((D.parseISO(iso).getDay() + 6) % 7) + ')';
   let bannerEl = null, droppedOn = null, railEl = null, railKey = null;
   let lastSel = null, refreshTimer = null, monthKey = null, monthData = null, upKey = null, upData = null;
 
@@ -186,7 +188,7 @@ const WDCalendarView = (() => {
     const mood = WDDom.moodMeta(M.getDay(data, sel).mood);
     const line = (ok, text) => h('li', { class: ok ? 'is-yes' : 'is-no' }, h('span', { class: 'tick', 'aria-hidden': 'true', text: ok ? '✓' : '–' }), text);
     const idx = days.indexOf(sel);
-    return h('div', { class: 'pod-label', role: 'status', style: '--at:' + idx + ';--tape: var(--day-' + idx + ')' },
+    return h('div', { class: 'pod-label', role: 'status', style: '--at:' + idx + ';--tape: ' + dayColor(sel) },
       h('p', { class: 'pod-label-head' },
         h('span', { text: D.formatThai(sel, { weekday: true }) }),
         sel === today ? h('span', { class: 'pod-label-today', text: 'วันนี้' }) : null,
@@ -208,7 +210,7 @@ const WDCalendarView = (() => {
   function renderWeek() {
     const { state } = WDApp;
     const sel = state.selectedDate;
-    const { start, end, days } = D.weekRange(sel);
+    const { start, end, days } = D.calendarWeek(sel);
     const today = D.today();
     const key = start + '|' + (state.rev || 0) + '|' + today;
     // same week, same data: keep existing pods so old lid springs shut smoothly while the new lid opens & rattles its pills
@@ -246,7 +248,7 @@ const WDCalendarView = (() => {
       const words = [s.morning && 'บันทึกเช้า', s.afternoon && 'บันทึกบ่าย', s.received && 'ได้รับ ' + s.received + ' งาน', s.due && 'ส่ง ' + s.due + ' งาน'].filter(Boolean);
       return h('button', {
         type: 'button', class: 'pod' + (open ? ' is-open' : '') + (iso === today ? ' is-today' : ''),
-        style: '--t: var(--day-' + i + '); --i:' + i,
+        style: '--t: ' + dayColor(iso) + '; --i:' + i,
         'aria-pressed': open ? 'true' : 'false',
         'aria-label': D.formatThai(iso, { long: true, weekday: true }) + (words.length ? ', ' + words.join(', ') : ', ยังว่าง'),
         onclick: () => { WDApp.setSelected(iso); WDApp.render(); },
@@ -262,7 +264,7 @@ const WDCalendarView = (() => {
         h('div', {},
           h('div', { class: 'weekbox-titlerow' },
             h('h2', { class: 'weekbox-title' }, 'กล่องสัปดาห์ ', h('span', { class: 'num muted', text: D.formatThaiRange(start, end) })),
-            writeMeter(start)),
+            writeMeter(D.addDays(start, 1))),
           h('p', { class: 'pill-legend' },
             h('span', { class: 'legend-ic' }, icon('note', 0, true), 'จดบันทึก (1 เล่มต่อช่วง)'),
             h('span', { class: 'legend-ic' }, icon('task', 0, true), 'ได้รับงาน'),
@@ -287,7 +289,7 @@ const WDCalendarView = (() => {
     return h('i', { class: 'ic ic-' + kind, style: '--n:' + n + ';--d:' + d + 'ms', 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
   }
 
-  // A+B: this week's working days as pills to fill (starts fresh every Monday, so a missed day costs nothing later),
+  // A+B: this week's working days as pills to fill (starts fresh every week, so a missed day costs nothing later),
   // and a jar of every day ever written that only fills up, with a sticker at each milestone
   const MILESTONES = [10, 30, 60, 100, 150, 200, 300];
   let lastTotal = null;
@@ -305,9 +307,9 @@ const WDCalendarView = (() => {
     const reached = MILESTONES.filter((m) => m <= total).pop();
     const full = w.total > 0 && w.done === w.total;
     return h('div', { class: 'meter' },
-      h('span', { class: 'week-pills' + (full ? ' is-full' : ''), title: 'วันทำงานสัปดาห์นี้ที่จดแล้ว เริ่มนับใหม่ทุกวันจันทร์' },
+      h('span', { class: 'week-pills' + (full ? ' is-full' : ''), title: 'วันทำงานสัปดาห์นี้ที่จดแล้ว เริ่มนับใหม่ทุกวันอาทิตย์' },
         h('span', { class: 'week-pills-row', 'aria-hidden': 'true' }, w.days.filter((x) => x.workday).map((x) =>
-          h('i', { class: 'wp' + (x.written ? ' is-on' : '') + (x.iso === D.today() ? ' is-today' : ''), style: '--c: var(--day-' + ((D.parseISO(x.iso).getDay() + 6) % 7) + ')' }))),
+          h('i', { class: 'wp' + (x.written ? ' is-on' : '') + (x.iso === D.today() ? ' is-today' : ''), style: '--c: ' + dayColor(x.iso) }))),
         h('span', { class: 'week-pills-text' }, full ? 'ครบทุกวัน ' : 'จดแล้ว ', h('b', { class: 'num', text: w.done + '/' + w.total }), ' วัน')),
       h('span', { class: 'jar' + (grew ? ' is-growing' : ''), title: 'วันที่จดมาแล้วทั้งหมด ตัวเลขนี้ไม่มีวันลดลง', style: '--fill:' + fill + '%' },
         h('span', { class: 'jar-glass', 'aria-hidden': 'true' }, h('span', { class: 'jar-lid' }), h('span', { class: 'jar-level' })),
