@@ -607,7 +607,8 @@ input.sub-add-input:focus-visible { outline: none; }
 .rte-body li[data-check="1"]:hover::after { translate: 0 -2px; }
 .rte-body li[data-check="1"]::before, .rich li[data-check="1"]::before { background: var(--color-mint); box-shadow: inset 0 0 0 1.5px var(--color-mint-deep), 0 2px 0 var(--color-mint-deep); }
 .rte-body li[data-check="1"]::after, .rich li[data-check="1"]::after { scale: 1; }
-.rte-body li[data-check="1"], .rich li[data-check="1"] { color: var(--color-muted); text-decoration: line-through; text-decoration-color: var(--color-mint-deep); text-decoration-thickness: 2px; }
+/* a ticked line stays fully readable: only the green box says it is done */
+.rte-body li[data-check="1"], .rich li[data-check="1"] { color: var(--color-ink-2); }
 .task-notes { width: 100%; }
 .task-notes .rte-body { min-height: 48px; background: var(--color-cell); }
 
