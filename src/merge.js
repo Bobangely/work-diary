@@ -62,6 +62,16 @@ const WDMerge = (() => {
         });
         day[s] = { notesHtml, linkedTaskIds: mergeIds(b && b.linkedTaskIds, l.linkedTaskIds, r.linkedTaskIds) };
       }
+      const ld = local.days[iso] || {}, rd = remote.days[iso] || {}, bd = base ? (base.days[iso] || {}) : null;
+      const lh = ld.hours || { checkIn: '', checkOut: '', breakMins: 60 };
+      const rh = rd.hours || { checkIn: '', checkOut: '', breakMins: 60 };
+      const bh = bd ? (bd.hours || { checkIn: '', checkOut: '', breakMins: 60 }) : undefined;
+      day.hours = {
+        checkIn: pick(bh && bh.checkIn, lh.checkIn || '', rh.checkIn || '', (x, y) => x || y),
+        checkOut: pick(bh && bh.checkOut, lh.checkOut || '', rh.checkOut || '', (x, y) => x || y),
+        breakMins: pick(bh && bh.breakMins, lh.breakMins ?? 60, rh.breakMins ?? 60, (x) => x),
+      };
+      day.mood = pick(bd && bd.mood, ld.mood || '', rd.mood || '', (x, y) => x || y);
       data.days[iso] = day;
     }
     // weekly highlight and plan, field by field
@@ -77,10 +87,12 @@ const WDMerge = (() => {
     // drop links to tasks that no longer exist
     const alive = new Set(data.tasks.map((t) => t.id));
     for (const day of Object.values(data.days)) for (const s of SLOTS) day[s].linkedTaskIds = day[s].linkedTaskIds.filter((id) => alive.has(id));
-    // settings: this machine's, with holidays from both
+    // settings: this machine's, with holidays from both and three-way templates
     const hol = new Map();
     for (const h of [...(remote.settings.customHolidays || []), ...(local.settings.customHolidays || [])]) hol.set(h.date, h);
+    const mergedTpl = pick(base && base.settings && base.settings.templates, local.settings.templates, remote.settings.templates, (l) => copy(l));
     data.settings = Object.assign({}, remote.settings, local.settings, { customHolidays: [...hol.values()] });
+    if (mergedTpl !== undefined) data.settings.templates = mergedTpl;
     return { data, clashes };
   }
 

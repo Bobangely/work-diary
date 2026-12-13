@@ -88,6 +88,7 @@ const WDDom = (() => {
     const stamp = h('span', { class: 'party-stamp', text: label });
     layer.appendChild(stamp);
     document.body.appendChild(layer);
+    if (typeof WDSound !== 'undefined') WDSound.play('chime');
     if (calm()) { setTimeout(() => layer.remove(), 900); return; }
     const kinds = ['pill-note', 'pill-task', 'pill-due', 'pill-mint'];
     for (let i = 0; i < 18; i++) {
@@ -113,7 +114,7 @@ const WDDom = (() => {
       action || null);
   }
 
-  // A1: cards lean a little toward the pointer; off under reduced motion and on touch
+  // A1: cards lean a little toward the pointer; zero-lag tracking while moving, smooth spring settle on release
   function tilt(container, selector, max = 7) {
     if (!container || container._tilt) return;
     container._tilt = true;
@@ -121,6 +122,7 @@ const WDDom = (() => {
       if (calm() || e.pointerType === 'touch') return;
       const card = e.target.closest && e.target.closest(selector);
       if (!card || !container.contains(card)) return;
+      card.classList.add('is-tilting');
       const r = card.getBoundingClientRect();
       const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
       card.style.setProperty('--ry', (px * max).toFixed(2) + 'deg');
@@ -130,9 +132,44 @@ const WDDom = (() => {
     });
     container.addEventListener('pointerout', (e) => {
       const card = e.target.closest && e.target.closest(selector);
-      if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); card.style.removeProperty('--px'); card.style.removeProperty('--py'); }
+      if (card && !card.contains(e.relatedTarget)) {
+        card.classList.remove('is-tilting');
+        card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); card.style.removeProperty('--px'); card.style.removeProperty('--py');
+      }
     });
   }
 
-  return { h, append, clear, fill, datalist, progressBar, setProgress, latenessBadge, statusTag, replay, celebrate, paperWord, tilt };
+  // FLIP animation: smoothly glides rows or cards from their old rects to their new positions
+  function flip(container, selector, mutateFn) {
+    if (!container || calm()) { mutateFn(); return; }
+    const before = new Map();
+    container.querySelectorAll(selector).forEach((el) => {
+      if (el.dataset.id) before.set(el.dataset.id, el.getBoundingClientRect());
+    });
+    mutateFn();
+    if (!before.size) return;
+    container.querySelectorAll(selector).forEach((el) => {
+      const old = el.dataset.id && before.get(el.dataset.id);
+      if (!old) return;
+      const now = el.getBoundingClientRect();
+      const dx = old.left - now.left, dy = old.top - now.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.animate([
+        { transform: 'translate(' + dx + 'px, ' + dy + 'px)' },
+        { transform: 'none' },
+      ], { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    });
+  }
+
+  // Daily mood ink stamps: custom crisp SVG icons (no raw emojis), palette-grounded
+  const MOOD_LIST = [
+    { id: 'flow', label: 'ลื่นปรื๊ด', color: 'var(--color-mint)', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M2 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/></svg>' },
+    { id: 'fire', label: 'งานเดือด', color: 'var(--color-accent-3)', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg>' },
+    { id: 'focus', label: 'โฟกัสจัด', color: 'var(--day-4)', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>' },
+    { id: 'bug', label: 'ติดบั๊ก', color: 'var(--day-3)', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>' },
+    { id: 'proud', label: 'ภูมิใจ', color: 'var(--color-accent)', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
+  ];
+  const moodMeta = (id) => MOOD_LIST.find((m) => m.id === id) || null;
+
+  return { h, append, clear, fill, datalist, progressBar, setProgress, latenessBadge, statusTag, replay, celebrate, paperWord, tilt, flip, MOOD_LIST, moodMeta };
 })();

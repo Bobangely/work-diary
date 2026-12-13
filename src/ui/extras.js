@@ -12,23 +12,58 @@ const WDExtras = (() => {
   }
   const progress = () => I.internship(WDApp.state.data.settings.internship, D.today(), workday());
 
-  // ---------- 1. the internship rail: a little train runs from the first day to the last, stations for milestones
+  // ---------- 1. the internship rail: a little train with steam puffs, night headlight + stars, and clickable stations
   function rail() {
     const p = progress();
     if (!p) return null;
     const head = p.state === 'before' ? ['อีก ', h('b', { class: 'num', text: String(D.diffDays(D.today(), p.start)) }), ' วันเริ่มฝึกงาน']
       : p.state === 'after' ? ['จบฝึกงานแล้ว ', h('b', { class: 'num', text: String(p.total) }), ' วันทำงาน']
         : ['เหลือ ', h('b', { class: 'num', text: String(p.left) }), ' วันทำงาน'];
-    const track = h('div', { class: 'rail-track', role: 'img', 'aria-label': 'ฝึกงานไปแล้ว ' + p.done + ' จาก ' + p.total + ' วันทำงาน' },
+    let openPop = null;
+    const closePop = () => { if (openPop) { openPop.remove(); openPop = null; } };
+    let track;
+    const showStation = (btn, label, dateIso, pctAt) => {
+      const same = openPop && openPop._for === btn;
+      closePop();
+      if (same) return;
+      const diff = D.diffDays(D.today(), dateIso);
+      const status = diff === 0 ? 'วันนี้!' : diff > 0 ? 'อีก ' + diff + ' วัน' : 'ผ่านมาแล้ว ' + (-diff) + ' วัน';
+      const pop = h('div', { class: 'rail-pop', role: 'dialog', 'aria-label': label, style: '--at:' + pctAt + '%' },
+        h('b', { text: label }),
+        h('span', { class: 'small num muted', text: D.formatThai(dateIso, { weekday: true }) + ' · ' + status }),
+        h('button', { type: 'button', class: 'btn btn-small', text: 'ไปวันนั้นในปฏิทิน', onclick: (e) => { e.stopPropagation(); closePop(); WDApp.goToDate(dateIso); } }));
+      pop._for = btn;
+      track.appendChild(pop);
+      openPop = pop;
+      const onOut = (e) => { if (!pop.contains(e.target) && !btn.contains(e.target)) { closePop(); document.removeEventListener('mousedown', onOut); } };
+      setTimeout(() => document.addEventListener('mousedown', onOut), 0);
+    };
+    track = h('div', { class: 'rail-track', role: 'group', 'aria-label': 'ฝึกงานไปแล้ว ' + p.done + ' จาก ' + p.total + ' วันทำงาน' },
+      h('span', { class: 'rail-stars', 'aria-hidden': 'true' }),
       h('span', { class: 'rail-done', style: '--p:' + p.pct.toFixed(1) }),
-      p.milestones.map((m) => h('span', { class: 'rail-station' + (m.passed ? ' is-passed' : ''), style: '--at:' + m.pct.toFixed(1) + '%', title: m.label + ' ' + D.formatThai(m.date) },
+      p.milestones.map((m) => h('button', { type: 'button', class: 'rail-station' + (m.passed ? ' is-passed' : ''), style: '--at:' + m.pct.toFixed(1) + '%', title: m.label + ' ' + D.formatThai(m.date),
+        'aria-label': 'สถานี ' + m.label + ' ' + D.formatThai(m.date), onclick: (e) => showStation(e.currentTarget, m.label, m.date, m.pct.toFixed(1)) },
         h('span', { class: 'rail-station-label', text: m.label }))),
-      h('span', { class: 'rail-station is-end', style: '--at:100%', title: 'วันสุดท้าย ' + D.formatThai(p.end) }, h('span', { class: 'rail-station-label', text: 'ปลายทาง' })),
-      h('span', { class: 'rail-run', style: '--p:' + p.pct.toFixed(1) }, h('span', { class: 'rail-train', html: TRAIN })));
+      h('button', { type: 'button', class: 'rail-station is-end', style: '--at:100%', title: 'วันสุดท้าย ' + D.formatThai(p.end),
+        'aria-label': 'ปลายทาง ' + D.formatThai(p.end), onclick: (e) => showStation(e.currentTarget, 'วันสุดท้ายของการฝึกงาน', p.end, '100') },
+        h('span', { class: 'rail-station-label', text: 'ปลายทาง' })),
+      h('span', { class: 'rail-run', style: '--p:' + p.pct.toFixed(1) },
+        h('span', { class: 'rail-train', 'aria-hidden': 'true' },
+          h('span', { class: 'rail-puff' }),
+          h('span', { class: 'rail-puff p2' }),
+          h('span', { class: 'rail-headlight' }),
+          h('span', { html: TRAIN }))));
+    const hrs = I.totalInternshipHours(WDApp.state.data, p.start, p.end);
+    const hrsBadge = (hrs.totalMins > 0 || hrs.targetHours > 0)
+      ? h('p', { class: 'rail-hours small num', text: hrs.targetHours > 0
+        ? 'สะสม ' + I.formatHoursDec(hrs.totalMins) + ' / ' + hrs.targetHours + ' ชม. (' + Math.round(hrs.pct) + '%)'
+        : 'สะสม ' + I.formatDuration(hrs.totalMins) })
+      : null;
     const el = h('section', { class: 'rail sheet', 'aria-label': 'ช่วงฝึกงาน' },
       h('div', { class: 'rail-text' },
         h('p', { class: 'rail-head' }, head),
-        h('p', { class: 'muted small num', text: D.formatThai(p.start) + ' – ' + D.formatThai(p.end) })),
+        h('p', { class: 'muted small num', text: D.formatThai(p.start) + ' – ' + D.formatThai(p.end) }),
+        hrsBadge),
       track,
       h('button', { type: 'button', class: 'btn' + (p.state === 'after' ? ' btn-primary' : ''), text: 'ดูสรุปฝึกงาน', onclick: openWrapped }));
     // the train sets off from the start each time the page opens
@@ -36,44 +71,130 @@ const WDExtras = (() => {
     return el;
   }
 
-  // ---------- 2. Wrapped: the internship so far, one big fact a slide
+  // ---------- 2. Wrapped: story progress bars, swipe support, mood & hours slides, confetti, and PNG card export
+  function exportWrappedPng(slide, rangeText) {
+    const W = 1080, H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const COLORS = ['#F4E06D', '#F2A2C6', '#95D99F', '#F4B87A', '#8FC8EE', '#C4A1E6', '#F0978B'];
+    const bg = COLORS[slide.c % COLORS.length];
+    // outer ink frame + rounded stationery card
+    ctx.fillStyle = '#1E222B';
+    ctx.fillRect(0, 0, W, H);
+    const pad = 54, r = 56;
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, r);
+    ctx.fill();
+    // subtle bottom edge shade
+    ctx.fillStyle = 'rgba(30,34,43,0.12)';
+    ctx.beginPath();
+    ctx.roundRect(pad, H - pad - 36, W - pad * 2, 36, [0, 0, r, r]);
+    ctx.fill();
+    // text content
+    ctx.fillStyle = '#1E222B';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 34px "Anuphan", "Leelawadee UI", sans-serif';
+    ctx.globalAlpha = 0.72;
+    ctx.fillText('บันทึกการฝึกงาน · ' + rangeText, W / 2, 190);
+    ctx.globalAlpha = 1;
+    if (slide.pngTop) {
+      ctx.font = '500 48px "Anuphan", "Leelawadee UI", sans-serif';
+      ctx.fillText(slide.pngTop, W / 2, 470);
+    }
+    if (slide.pngBig) {
+      const bigSize = slide.pngBig.length > 10 ? 96 : slide.pngBig.length > 5 ? 140 : 210;
+      ctx.font = '600 ' + bigSize + 'px "Mitr", "Leelawadee UI", sans-serif';
+      ctx.fillText(slide.pngBig, W / 2, 675);
+    }
+    if (slide.pngBottom) {
+      ctx.font = '500 46px "Anuphan", "Leelawadee UI", sans-serif';
+      ctx.fillText(slide.pngBottom, W / 2, 890);
+    }
+    // footer stamp pill
+    ctx.fillStyle = 'rgba(30,34,43,0.1)';
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 220, H - 210, 440, 68, 34);
+    ctx.fill();
+    ctx.fillStyle = '#1E222B';
+    ctx.font = '500 30px "Mitr", "Leelawadee UI", sans-serif';
+    ctx.fillText('Internship Wrapped', W / 2, H - 176);
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = 'internship-wrapped-' + D.today() + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    WDApp.toast('บันทึกการ์ดสรุปเป็น PNG แล้ว');
+  }
+
   function openWrapped() {
     const data = WDApp.state.data;
     const p = progress();
     const firstDay = [...Object.keys(data.days), ...data.tasks.map((t) => t.receivedDate)].sort()[0] || D.today();
     const start = p ? p.start : firstDay;
     const end = p && p.state === 'after' ? p.end : D.today();
+    const rangeText = D.formatThai(start) + ' – ' + D.formatThai(end);
     const w = I.wrapped(data, start, end);
     const big = (n) => h('b', { class: 'wr-big num', text: String(n) });
+    const topMoodMeta = w.topMood ? WDDom.moodMeta(w.topMood.id) : null;
     const slides = [
-      { c: 0, kicker: D.formatThai(start) + ' – ' + D.formatThai(end), body: [h('span', { class: 'wr-title', text: 'สรุปการฝึกงาน' }), h('span', { class: 'wr-line', text: p ? 'ผ่านมาแล้ว ' + p.done + ' จาก ' + p.total + ' วันทำงาน' : 'ตั้งแต่วันแรกที่จด' })] },
-      { c: 1, body: [h('span', { class: 'wr-line', text: 'จดบันทึกไป' }), big(w.daysWritten), h('span', { class: 'wr-line', text: 'วัน รวม ' + w.lines + ' บรรทัด' })] },
-      { c: 2, body: [h('span', { class: 'wr-line', text: 'ได้รับงาน ' + w.tasksReceived + ' ชิ้น ทำเสร็จ' }), big(w.tasksDone), h('span', { class: 'wr-line', text: w.tasksDone ? 'ทันกำหนด ' + w.onTime + ' ชิ้น' : 'งานแรกกำลังจะเสร็จ' })] },
-      { c: 3, body: [h('span', { class: 'wr-line', text: 'ติ๊กเช็กลิสต์ไป' }), big(w.ticked), h('span', { class: 'wr-line', text: 'ข้อ' })] },
-      w.topApp && w.topApp.count >= 2 ? { c: 4, body: [h('span', { class: 'wr-line', text: 'งานที่แตะบ่อยที่สุด' }), h('b', { class: 'wr-big wr-word', text: w.topApp.name }), h('span', { class: 'wr-line', text: w.topApp.count + ' งาน' })] } : null,
-      w.busiest ? { c: 5, body: [h('span', { class: 'wr-line', text: 'วันที่จดเยอะที่สุด' }), h('b', { class: 'wr-big wr-word', text: D.formatThai(w.busiest.date, { weekday: true }) }), h('span', { class: 'wr-line', text: w.busiest.lines + ' บรรทัด' }),
-        h('button', { type: 'button', class: 'btn', text: 'ไปดูวันนั้น', onclick: () => { close(); WDApp.goToDate(w.busiest.date); } })] } : null,
-      { c: 6, body: [h('span', { class: 'wr-title', text: 'จดต่อไปนะ' }), h('span', { class: 'wr-line', text: 'ทุกบรรทัดที่จดคือหลักฐานว่าได้ทำอะไรมาบ้าง' })] },
+      { c: 0, kicker: rangeText, pngTop: 'สรุปการฝึกงาน', pngBig: p ? p.done + '/' + p.total : String(w.daysWritten), pngBottom: p ? 'วันทำงานที่ผ่านมา' : 'วันที่จดบันทึก',
+        body: [h('span', { class: 'wr-title', text: 'สรุปการฝึกงาน' }), h('span', { class: 'wr-line', text: p ? 'ผ่านมาแล้ว ' + p.done + ' จาก ' + p.total + ' วันทำงาน' : 'ตั้งแต่วันแรกที่จด' })] },
+      { c: 1, pngTop: 'จดบันทึกไป', pngBig: String(w.daysWritten) + ' วัน', pngBottom: 'รวมทั้งหมด ' + w.lines + ' บรรทัด',
+        body: [h('span', { class: 'wr-line', text: 'จดบันทึกไป' }), big(w.daysWritten), h('span', { class: 'wr-line', text: 'วัน รวม ' + w.lines + ' บรรทัด' })] },
+      w.totalMins > 0 ? { c: 4, pngTop: 'ชั่วโมงฝึกงานสะสม', pngBig: I.formatHoursDec(w.totalMins) + ' ชม.', pngBottom: 'ลงเวลาทั้งหมด ' + w.hoursDays + ' วันทำงาน',
+        body: [h('span', { class: 'wr-line', text: 'ชั่วโมงฝึกงานสะสม' }), big(I.formatHoursDec(w.totalMins)), h('span', { class: 'wr-line', text: 'ชั่วโมง (' + w.hoursDays + ' วันทำงาน)' })] } : null,
+      { c: 2, pngTop: 'ได้รับงาน ' + w.tasksReceived + ' ชิ้น · ทำเสร็จ', pngBig: String(w.tasksDone) + ' ชิ้น', pngBottom: w.tasksDone ? 'ทันกำหนด ' + w.onTime + ' ชิ้น' : 'งานแรกกำลังจะเสร็จ',
+        body: [h('span', { class: 'wr-line', text: 'ได้รับงาน ' + w.tasksReceived + ' ชิ้น ทำเสร็จ' }), big(w.tasksDone), h('span', { class: 'wr-line', text: w.tasksDone ? 'ทันกำหนด ' + w.onTime + ' ชิ้น' : 'งานแรกกำลังจะเสร็จ' })] },
+      { c: 3, pngTop: 'ติ๊กเช็กลิสต์ไป', pngBig: String(w.ticked) + ' ข้อ', pngBottom: 'ทีละก้าวก็ถึงเส้นชัย',
+        body: [h('span', { class: 'wr-line', text: 'ติ๊กเช็กลิสต์ไป' }), big(w.ticked), h('span', { class: 'wr-line', text: 'ข้อ' })] },
+      topMoodMeta ? { c: 5, pngTop: 'อารมณ์ประจำวันบ่อยที่สุด', pngBig: topMoodMeta.label, pngBottom: 'ปั๊มไปทั้งหมด ' + w.topMood.count + ' วัน',
+        body: [h('span', { class: 'wr-line', text: 'อารมณ์ประจำวันบ่อยที่สุด' }), h('b', { class: 'wr-big wr-word', text: topMoodMeta.label }), h('span', { class: 'wr-line', text: w.topMood.count + ' วัน' })] } : null,
+      w.topApp && w.topApp.count >= 2 ? { c: 4, pngTop: 'งานที่แตะบ่อยที่สุด', pngBig: w.topApp.name, pngBottom: w.topApp.count + ' งาน',
+        body: [h('span', { class: 'wr-line', text: 'งานที่แตะบ่อยที่สุด' }), h('b', { class: 'wr-big wr-word', text: w.topApp.name }), h('span', { class: 'wr-line', text: w.topApp.count + ' งาน' })] } : null,
+      w.busiest ? { c: 5, pngTop: 'วันที่จดเยอะที่สุด', pngBig: D.formatThai(w.busiest.date, { weekday: true }), pngBottom: w.busiest.lines + ' บรรทัด',
+        body: [h('span', { class: 'wr-line', text: 'วันที่จดเยอะที่สุด' }), h('b', { class: 'wr-big wr-word', text: D.formatThai(w.busiest.date, { weekday: true }) }), h('span', { class: 'wr-line', text: w.busiest.lines + ' บรรทัด' }),
+          h('button', { type: 'button', class: 'btn', text: 'ไปดูวันนั้น', onclick: () => { close(); WDApp.goToDate(w.busiest.date); } })] } : null,
+      { c: 6, final: true, pngTop: 'จดต่อไปนะ', pngBig: 'เก่งมาก!', pngBottom: 'ทุกบรรทัดที่จดคือหลักฐานว่าได้ทำอะไรมาบ้าง',
+        body: [h('span', { class: 'wr-title', text: 'จดต่อไปนะ' }), h('span', { class: 'wr-line', text: 'ทุกบรรทัดที่จดคือหลักฐานว่าได้ทำอะไรมาบ้าง' })] },
     ].filter(Boolean);
     let at = 0;
     const stage = h('div', { class: 'wr-stage' });
+    const bars = h('div', { class: 'wr-bars', role: 'tablist', 'aria-label': 'สไลด์สรุปฝึกงาน' },
+      slides.map((_, i) => h('button', { type: 'button', class: 'wr-bar', 'aria-label': 'สไลด์ที่ ' + (i + 1), onclick: () => show(i, i >= at ? 'next' : 'prev') }, h('i'))));
     const dots = h('div', { class: 'wr-dots', 'aria-hidden': 'true' }, slides.map(() => h('i')));
     const show = (n, dir) => {
       at = Math.max(0, Math.min(slides.length - 1, n));
       const s = slides[at];
+      const exportBtn = h('button', { type: 'button', class: 'btn btn-small wr-export', text: 'บันทึกการ์ดเป็น PNG', onclick: () => exportWrappedPng(s, rangeText) });
       const card = h('div', { class: 'wr-slide', style: '--c: var(--day-' + s.c + ')', dataset: { dir: dir || 'next' } },
-        s.kicker ? h('span', { class: 'wr-kicker num', text: s.kicker }) : null, s.body);
+        s.kicker ? h('span', { class: 'wr-kicker num', text: s.kicker }) : null, s.body, exportBtn);
       fill(stage, card);
       [...dots.children].forEach((d, i) => d.classList.toggle('is-on', i === at));
+      [...bars.children].forEach((b, i) => { b.classList.toggle('is-past', i < at); b.classList.toggle('is-now', i === at); });
       prev.disabled = at === 0;
       next.textContent = at === slides.length - 1 ? 'ปิด' : 'ถัดไป';
+      if (s.final) setTimeout(() => WDDom.celebrate(card, 'เยี่ยมมาก!'), 180);
     };
     const prev = h('button', { type: 'button', class: 'btn btn-quiet', text: 'ก่อนหน้า', onclick: () => show(at - 1, 'prev') });
     const next = h('button', { type: 'button', class: 'btn btn-primary', text: 'ถัดไป', onclick: () => (at === slides.length - 1 ? close() : show(at + 1, 'next')) });
     const dlg = h('dialog', { class: 'wrapped', 'aria-label': 'สรุปการฝึกงาน' },
-      h('button', { type: 'button', class: 'btn btn-quiet btn-icon wr-close', 'aria-label': 'ปิด', text: '×', onclick: () => close() }),
+      h('div', { class: 'wr-top' },
+        bars,
+        h('button', { type: 'button', class: 'btn btn-quiet btn-icon wr-close', 'aria-label': 'ปิด', text: '×', onclick: () => close() })),
       stage, h('div', { class: 'wr-nav' }, prev, dots, next));
     function close() { dlg.close(); dlg.remove(); }
+    // touch swipe support for mobile/tablet
+    let touchX = null;
+    stage.addEventListener('touchstart', (e) => { if (e.touches.length === 1) touchX = e.touches[0].clientX; }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      if (touchX == null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (dx < -45 && at < slides.length - 1) show(at + 1, 'next');
+      else if (dx > 45 && at > 0) show(at - 1, 'prev');
+    }, { passive: true });
     dlg.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') { e.preventDefault(); if (at < slides.length - 1) show(at + 1, 'next'); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); show(at - 1, 'prev'); }
@@ -99,6 +220,8 @@ const WDExtras = (() => {
       { label: 'เปิดสรุปสัปดาห์', hint: 'หน้า', run: () => WDApp.setTab('summary') },
       { label: 'เปิดตั้งค่า', hint: 'หน้า', run: () => WDApp.setTab('settings') },
       { label: 'ดูสรุปฝึกงาน', hint: 'Wrapped', run: openWrapped },
+      { label: 'สลับโหมดกลางวัน / กลางคืน', hint: 'ธีม', run: () => { const b = document.querySelector('.dn'); if (b) b.click(); } },
+      { label: (WDSound.isOn() ? 'ปิด' : 'เปิด') + 'เสียงเอฟเฟกต์', hint: 'เสียง', run: () => { const next = !WDSound.isOn(); WDSound.setOn(next); WDApp.toast(next ? 'เปิดเสียงเอฟเฟกต์แล้ว' : 'ปิดเสียงเอฟเฟกต์แล้ว'); } },
     ];
     const build = () => {
       const q = input.value.trim();

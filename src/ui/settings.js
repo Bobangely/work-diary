@@ -60,31 +60,98 @@ const WDSettings = (() => {
     const { state } = WDApp;
     const holSection = h('div', { class: 'drawer-body' });
     const backupSection = h('div', { class: 'drawer-body' });
+    const tplSection = h('div', { class: 'drawer-body' });
     // a toolbox: each group is a drawer with a handle; open ones slide out, the choice is remembered on this machine
     clear(main).appendChild(h('div', { class: 'settings-layout toolbox' },
       h('div', {},
-        drawer('internship', 'ช่วงฝึกงาน', 'วันเริ่ม วันจบ และสถานีกลางทาง', internshipBlock()),
+        drawer('internship', 'ช่วงฝึกงาน', 'วันเริ่ม วันจบ ชั่วโมงเป้าหมาย และสถานีกลางทาง', internshipBlock()),
+        drawer('templates', 'แม่แบบบันทึก', 'เพิ่ม แก้ไข หรือปรับโครงบันทึกที่ใช้บ่อย', tplSection),
         drawer('file', 'ไฟล์ข้อมูล', 'ไฟล์ที่ใช้อยู่และการซิงก์', fileBlock()),
         drawer('backup', 'สำรองข้อมูล', 'สำเนาอัตโนมัติและนำเข้า', backupSection)),
       drawer('holidays', 'วันหยุด', 'วันหยุดราชการและวันหยุดบริษัท', holSection)));
+    renderTemplates(tplSection);
     renderBackups(backupSection);
     renderHolidays(holSection, state.viewMonth.y);
   }
 
+  function renderTemplates(box, editingId = null) {
+    const M = WDModel;
+    const list = M.getTemplates(WDApp.state.data);
+    const saveAll = (next) => {
+      WDApp.mutate((d) => { d.settings.templates = next.map(M.normalizeTemplate); });
+    };
+    let formEl = null;
+    if (editingId !== null) {
+      const existing = editingId === '__new__' ? null : list.find((t) => t.id === editingId);
+      const nameInput = h('input', { name: 'tname', required: true, autocomplete: 'off', value: existing ? existing.name : '', placeholder: 'เช่น รีวิว PR, Deploy…' });
+      const hintInput = h('input', { name: 'thint', autocomplete: 'off', value: existing ? existing.hint : '', placeholder: 'คำอธิบายสั้น ๆ…' });
+      const editorHost = h('div', { class: 'tpl-editor-host' });
+      const editor = WDEditor.create(editorHost, {
+        html: existing ? existing.html : '<h3>หัวข้อ</h3><ul><li data-check="0"><br></li></ul>',
+        label: 'เนื้อหาแม่แบบ',
+        placeholder: 'จัดรูปแบบหัวข้อ ลิสต์ เช็กลิสต์ หรือบล็อกโค้ดไว้ใช้ซ้ำ…',
+      });
+      formEl = h('form', { class: 'tpl-form', onsubmit: (e) => {
+        e.preventDefault();
+        const name = nameInput.value.trim();
+        if (!name) { nameInput.focus(); return; }
+        const entry = M.normalizeTemplate({ id: existing ? existing.id : M.newId('tpl'), name, hint: hintInput.value.trim(), html: editor.getHtml() });
+        const next = existing ? list.map((x) => (x.id === existing.id ? entry : x)) : list.concat([entry]);
+        saveAll(next);
+        WDApp.toast(existing ? 'บันทึกการแก้ไขแม่แบบแล้ว' : 'เพิ่มแม่แบบ "' + name + '" แล้ว');
+        renderTemplates(box, null);
+      } },
+      h('p', { class: 'label', text: existing ? 'แก้ไขแม่แบบ: ' + existing.name : 'สร้างแม่แบบใหม่' }),
+      h('div', { class: 'tpl-form-grid' },
+        h('label', { class: 'field' }, h('span', { text: 'ชื่อแม่แบบ' }), nameInput),
+        h('label', { class: 'field' }, h('span', { text: 'คำอธิบายสั้น (ไม่บังคับ)' }), hintInput)),
+      h('div', { class: 'field' }, h('span', { text: 'โครงสร้างบันทึก' }), editorHost),
+      h('div', { class: 'row-actions' },
+        h('button', { type: 'submit', class: 'btn btn-primary btn-small', text: 'บันทึกแม่แบบ' }),
+        h('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'ยกเลิก', onclick: () => renderTemplates(box, null) })));
+    }
+    const items = list.map((t) => h('li', { class: 'tpl-row' },
+      h('div', { class: 'tpl-row-info' },
+        h('b', { text: t.name }),
+        t.hint ? h('span', { class: 'muted small', text: t.hint }) : null),
+      h('div', { class: 'tpl-row-actions' },
+        h('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'แก้ไข', onclick: () => renderTemplates(box, t.id) }),
+        h('button', { type: 'button', class: 'btn btn-quiet btn-small btn-danger', text: 'ลบ', onclick: async () => {
+          const ok = await WDApp.confirmDialog({ title: 'ลบแม่แบบ', message: 'ลบแม่แบบ "' + t.name + '" ออกจากรายการ?', confirmLabel: 'ลบ', danger: true });
+          if (!ok) return;
+          saveAll(list.filter((x) => x.id !== t.id));
+          WDApp.toast('ลบแม่แบบแล้ว');
+          renderTemplates(box, null);
+        } }))));
+    fill(box,
+      h('p', { class: 'muted small', text: 'แม่แบบจะปรากฏในปุ่ม "แม่แบบ" ของช่องจดบันทึกประจำวัน รองรับหัวข้อ เช็กลิสต์ และบล็อกโค้ด' }),
+      items.length ? h('ul', { class: 'plain-list tpl-manage-list' }, items) : h('p', { class: 'empty', text: 'ยังไม่มีแม่แบบ กดเพิ่มด้านล่างหรือรีเซ็ตค่าเริ่มต้น' }),
+      formEl,
+      editingId === null ? h('div', { class: 'row-actions' },
+        h('button', { type: 'button', class: 'btn btn-primary btn-small', text: '+ เพิ่มแม่แบบ', onclick: () => renderTemplates(box, '__new__') }),
+        h('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'รีเซ็ตค่าเริ่มต้น', onclick: async () => {
+          const ok = await WDApp.confirmDialog({ title: 'รีเซ็ตแม่แบบ', message: 'คืนค่าแม่แบบทั้ง 4 ชุดเริ่มต้น (Standup, สรุปงาน, ประชุม, แก้บัค)?', confirmLabel: 'รีเซ็ต' });
+          if (!ok) return;
+          WDApp.mutate((d) => { delete d.settings.templates; });
+          WDApp.toast('คืนค่าแม่แบบเริ่มต้นแล้ว');
+          renderTemplates(box, null);
+        } })) : null);
+  }
+
   const DRAWER_KEY = 'wd-drawers';
+  function readShutDrawers() {
+    try { const raw = JSON.parse(localStorage.getItem(DRAWER_KEY) || '[]'); return Array.isArray(raw) ? raw : []; } catch (e) { return []; }
+  }
   function drawer(id, title, hint, body) {
-    let shut = [];
-    try { shut = JSON.parse(localStorage.getItem(DRAWER_KEY) || '[]'); } catch (e) { shut = []; }
-    const el = h('details', { class: 'drawer sheet', open: !shut.includes(id), dataset: { id } },
+    const el = h('details', { class: 'drawer sheet', open: !readShutDrawers().includes(id), dataset: { id } },
       h('summary', { class: 'drawer-front' },
         h('span', { class: 'drawer-handle', 'aria-hidden': 'true' }),
         h('span', { class: 'drawer-title' }, h('b', { text: title }), h('span', { class: 'muted small', text: hint }))),
       body);
     el.addEventListener('toggle', () => {
-      const now = new Set(shut);
+      const now = new Set(readShutDrawers());
       if (el.open) now.delete(id); else now.add(id);
-      shut = [...now];
-      try { localStorage.setItem(DRAWER_KEY, JSON.stringify(shut)); } catch (e) { /* private mode */ }
+      try { localStorage.setItem(DRAWER_KEY, JSON.stringify([...now])); } catch (e) { /* private mode */ }
       if (el.open) WDDom.replay(el, 'is-sliding', 500);
     });
     return el;
@@ -106,22 +173,49 @@ const WDSettings = (() => {
     h('div', { class: 'field' }, h('span', { text: 'วันที่' }), WDDatePicker.field({ name: 'mdate', label: 'วันที่ของสถานี' })),
     h('label', { class: 'field field-wide' }, h('span', { text: 'ชื่อสถานี' }), h('input', { name: 'mlabel', placeholder: 'เช่น นำเสนองานกลางภาค' })),
     h('div', { class: 'form-actions' }, h('button', { type: 'submit', class: 'btn', text: 'เพิ่มสถานี' })));
+    const hrs = WDInsights.totalInternshipHours(WDApp.state.data, s.start, s.end);
     return h('div', { class: 'drawer-body' },
       h('div', { class: 'row-actions' },
         h('div', { class: 'field' }, h('span', { text: 'วันแรก' }), WDDatePicker.field({ name: 'istart', value: s.start || '', label: 'วันแรกของการฝึกงาน', onChange: (v) => { save({ start: v || '' }); WDApp.render(); } })),
         h('div', { class: 'field' }, h('span', { text: 'วันสุดท้าย' }), WDDatePicker.field({ name: 'iend', value: s.end || '', label: 'วันสุดท้ายของการฝึกงาน', onChange: (v) => { save({ end: v || '' }); WDApp.render(); } }))),
+      h('div', { class: 'row-actions' },
+        h('label', { class: 'field' }, h('span', { text: 'ชั่วโมงเป้าหมาย (ชม.)' }),
+          h('input', { type: 'number', min: '0', max: '5000', step: '8', class: 'num', value: s.targetHours ? String(s.targetHours) : '', placeholder: 'เช่น 480…',
+            onchange: (e) => { save({ targetHours: Math.max(0, Number(e.target.value) || 0) }); WDApp.render(); } })),
+        h('label', { class: 'field' }, h('span', { text: 'พักเที่ยงเริ่มต้น (นาที)' }),
+          h('input', { type: 'number', min: '0', max: '240', step: '15', class: 'num', value: String(s.defaultBreakMins ?? 60),
+            onchange: (e) => { save({ defaultBreakMins: Math.max(0, Math.min(240, Number(e.target.value) || 0)) }); WDApp.toast('บันทึกเวลาพักเริ่มต้นแล้ว'); } }))),
+      (hrs.totalMins > 0 || hrs.targetHours > 0) ? h('p', { class: 'muted small num',
+        text: 'ชั่วโมงที่บันทึกแล้ว: ' + WDInsights.formatDuration(hrs.totalMins) + (hrs.targetHours > 0 ? ' / ' + hrs.targetHours + ' ชม. (' + Math.round(hrs.pct) + '%)' : '') }) : null,
       s.start && s.end && s.end < s.start ? h('p', { class: 'form-error', text: 'วันสุดท้ายอยู่ก่อนวันแรก' }) : null,
       ms.length ? h('ul', { class: 'plain-list station-list' }, ms.map((m) => h('li', {},
         h('span', { class: 'num', text: D.formatThai(m.date) }), h('span', { text: m.label }),
         h('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'ลบ', onclick: () => { save({ milestones: ms.filter((x) => x !== m) }); WDApp.render(); } })))) : null,
       form,
-      h('div', { class: 'row-actions' }, h('button', { type: 'button', class: 'btn', text: 'ดูสรุปฝึกงาน', onclick: () => WDExtras.openWrapped() })));
+      h('div', { class: 'row-actions' },
+        h('button', { type: 'button', class: 'btn', text: 'ดูสรุปฝึกงาน', onclick: () => WDExtras.openWrapped() }),
+        hrs.entries.length ? h('button', { type: 'button', class: 'btn btn-quiet', text: 'ส่งออกใบลงเวลา CSV', onclick: () => {
+          const blob = new Blob([WDInsights.hoursToCsv(WDApp.state.data, s.start, s.end)], { type: 'text/csv;charset=utf-8' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'work-hours-' + D.today() + '.csv';
+          document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+          WDApp.toast('ดาวน์โหลดไฟล์ตารางเวลา (CSV) แล้ว');
+        } }) : null));
   }
 
   function fileBlock() {
+    const soundBtn = h('button', { type: 'button', class: 'sound-switch', role: 'switch', 'aria-checked': WDSound.isOn() ? 'true' : 'false', 'aria-label': 'เปิดเสียงเอฟเฟกต์',
+      onclick: (e) => {
+        const next = e.currentTarget.getAttribute('aria-checked') !== 'true';
+        e.currentTarget.setAttribute('aria-checked', next ? 'true' : 'false');
+        WDSound.setOn(next);
+        WDApp.toast(next ? 'เปิดเสียงเอฟเฟกต์แล้ว' : 'ปิดเสียงเอฟเฟกต์แล้ว');
+      } });
     return h('div', { class: 'drawer-body' },
       h('p', {}, 'กำลังใช้: ', h('strong', { text: WDStorage.fileName() || '-' })),
       h('p', { class: 'muted small', text: 'บันทึกอัตโนมัติทุกครั้งที่พิมพ์ ไม่ต้องกดเซฟ ถ้าเปิดสองเครื่องพร้อมกัน ระบบจะรวมของที่จดจากทั้งสองเครื่องให้เอง' }),
+      h('div', { class: 'sound-row' },
+        h('div', {}, h('strong', { text: 'เสียงเอฟเฟกต์ (Tactile Sound)' }), h('p', { class: 'muted small', text: 'เสียงติ๊ก ปั๊มตรา และฉีกกระดาษเบา ๆ (ทำงานแบบออฟไลน์ 100%)' })),
+        soundBtn),
       WDStorage.isDemo() ? null : h('div', { class: 'row-actions' },
         h('button', { type: 'button', class: 'btn', text: 'เปลี่ยนไฟล์ข้อมูล', onclick: async () => {
           try { await WDApp.flush(); await WDStorage.openFile(); location.reload(); } catch (e) { /* cancelled */ }
@@ -140,16 +234,28 @@ const WDSettings = (() => {
         h('button', { type: 'button', class: 'btn', text: 'นำเข้าจากไฟล์', onclick: async () => {
           try {
             const data = await WDStorage.importFile();
-            if (confirm('แทนที่ข้อมูลทั้งหมดด้วยไฟล์ที่เลือก? (ข้อมูลปัจจุบันจะถูกแทนที่)')) {
-              WDApp.replaceData(data); WDApp.toast('นำเข้าข้อมูลแล้ว');
-            }
-          } catch (e) { if (e && e.message !== 'ไม่ได้เลือกไฟล์') alert(e.message); }
+            const ok = await WDApp.confirmDialog({
+              title: 'นำเข้าข้อมูลจากไฟล์',
+              message: 'แทนที่ข้อมูลทั้งหมดด้วยไฟล์ที่เลือก? ข้อมูลปัจจุบันจะถูกแทนที่ทันที',
+              confirmLabel: 'นำเข้าและแทนที่',
+              danger: true,
+            });
+            if (ok) { WDApp.replaceData(data); WDApp.toast('นำเข้าข้อมูลแล้ว'); }
+          } catch (e) {
+            if (e && e.message !== 'ไม่ได้เลือกไฟล์') await WDApp.alertDialog({ title: 'นำเข้าไม่สำเร็จ', message: e.message || String(e) });
+          }
         } })),
       h('div', { class: 'row-actions' },
         h('label', { class: 'field' }, h('span', { text: 'กู้คืนจากสำเนาอัตโนมัติ' }), restore),
         h('button', { type: 'button', class: 'btn', text: 'กู้คืน', disabled: !list.length, onclick: async () => {
           const date = restore.value;
-          if (!confirm('กู้คืนข้อมูลจากสำเนาวันที่ ' + D.formatThai(date) + '? ข้อมูลหลังจากวันนั้นจะหายไป')) return;
+          const ok = await WDApp.confirmDialog({
+            title: 'กู้คืนสำเนาอัตโนมัติ',
+            message: 'กู้คืนข้อมูลจากสำเนาวันที่ ' + D.formatThai(date) + '? ข้อมูลที่แก้ไขหลังจากวันนั้นจะหายไป',
+            confirmLabel: 'กู้คืนข้อมูล',
+            danger: true,
+          });
+          if (!ok) return;
           WDApp.replaceData(await WDStorage.readBackup(date));
           WDApp.toast('กู้คืนข้อมูลแล้ว');
         } })));
@@ -180,19 +286,31 @@ const WDSettings = (() => {
         h('td', { class: 'muted small', text: customEntry ? 'เพิ่มเอง' : 'ราชการ/ธนาคาร' }),
         h('td', { class: 'cell-action' }, action));
     });
+    const holDatePicker = WDDatePicker.field({ name: 'date', label: 'วันที่วันหยุด', required: true, placeholder: 'เลือกวันที่…' });
+    const holErr = h('p', { class: 'form-error', role: 'alert' });
     const form = h('form', { class: 'quick-add', onsubmit: (e) => {
       e.preventDefault();
       const f = e.target;
-      if (!f.date.value || !f.name.value.trim()) return;
+      holErr.textContent = '';
+      if (!holDatePicker.value) {
+        holErr.textContent = 'กรุณาเลือกวันที่วันหยุด';
+        const btn = holDatePicker.querySelector('.dp-btn'); if (btn) btn.focus();
+        return;
+      }
+      if (!f.name.value.trim()) { f.name.focus(); return; }
+      const picked = holDatePicker.value;
+      const pickedYear = D.parseISO(picked).getFullYear();
       WDApp.mutate((d) => {
-        d.settings.customHolidays = d.settings.customHolidays.filter((c) => c.date !== f.date.value);
-        d.settings.customHolidays.push({ date: f.date.value, name: f.name.value.trim() });
+        d.settings.customHolidays = d.settings.customHolidays.filter((c) => c.date !== picked);
+        d.settings.customHolidays.push({ date: picked, name: f.name.value.trim() });
       });
       WDApp.toast('เพิ่มวันหยุดแล้ว');
+      renderHolidays(box, pickedYear);
     } },
-    h('label', { class: 'field' }, h('span', { text: 'วันที่' }), h('input', { name: 'date', type: 'date', required: true })),
-    h('label', { class: 'field field-wide' }, h('span', { text: 'ชื่อวันหยุด' }), h('input', { name: 'name', required: true, placeholder: 'เช่น หยุดบริษัท' })),
-    h('div', { class: 'form-actions' }, h('button', { type: 'submit', class: 'btn btn-primary', text: 'เพิ่มวันหยุด' })));
+    h('div', { class: 'field' }, h('span', { text: 'วันที่' }), holDatePicker),
+    h('label', { class: 'field field-wide' }, h('span', { text: 'ชื่อวันหยุด' }), h('input', { name: 'name', required: true, autocomplete: 'off', placeholder: 'เช่น หยุดบริษัท…' })),
+    h('div', { class: 'form-actions' }, h('button', { type: 'submit', class: 'btn btn-primary', text: 'เพิ่มวันหยุด' })),
+    holErr);
     fill(box,
       h('div', { class: 'sheet-head' },
         h('h3', {}, 'ปี ', h('span', { class: 'num', text: String(D.thaiYear(year)) })),

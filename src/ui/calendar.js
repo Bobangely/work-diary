@@ -32,7 +32,19 @@ const WDCalendarView = (() => {
   function renderRail() {
     const s = WDApp.state.data.settings;
     const key = JSON.stringify(s.internship || null) + '|' + D.today() + '|' + s.customHolidays.length;
-    if (key === railKey) return;
+    if (key === railKey) {
+      // update cumulative hours text in place without restarting the train animation
+      const hrsEl = railEl && railEl.querySelector('.rail-hours');
+      if (s.internship && s.internship.start && s.internship.end) {
+        const hrs = WDInsights.totalInternshipHours(WDApp.state.data, s.internship.start, s.internship.end);
+        const text = hrs.targetHours > 0
+          ? 'สะสม ' + WDInsights.formatHoursDec(hrs.totalMins) + ' / ' + hrs.targetHours + ' ชม. (' + Math.round(hrs.pct) + '%)'
+          : (hrs.totalMins > 0 ? 'สะสม ' + WDInsights.formatDuration(hrs.totalMins) : '');
+        if (hrsEl && text) hrsEl.textContent = text;
+        else if (!hrsEl && text) { railKey = null; renderRail(); }
+      }
+      return;
+    }
     railKey = key;
     fill(railEl, WDExtras.rail());
   }
@@ -73,8 +85,9 @@ const WDCalendarView = (() => {
       const entry = M.hasEntry(state.data, iso, idx);
       const hol = holidays[iso];
       const lv = out ? { level: 0, finished: 0 } : WDInsights.dayLevel(state.data, iso);
+      const mood = !out ? WDDom.moodMeta(M.getDay(state.data, iso).mood) : null;
       const label = D.formatThai(iso, { long: true, weekday: true })
-        + (hol ? ', ' + hol : '') + (entry ? ', มีบันทึก' : '')
+        + (hol ? ', ' + hol : '') + (mood ? ', อารมณ์: ' + mood.label : '') + (entry ? ', มีบันทึก' : '')
         + (due.length ? ', ครบกำหนดส่ง ' + due.length + ' งาน' : '');
       return h('button', {
         type: 'button',
@@ -110,6 +123,7 @@ const WDCalendarView = (() => {
         onblur: unpeek,
       },
       h('span', { class: 'cal-day num', text: String(d.getDate()) }),
+      mood ? h('span', { class: 'cal-mood', style: '--mc:' + mood.color, title: 'อารมณ์: ' + mood.label, 'aria-hidden': 'true' }) : null,
       lv.finished ? h('span', { class: 'cal-star', title: 'ปิดงานได้ ' + lv.finished + ' งาน', html: STAR }) : null,
       hol ? h('span', { class: 'cal-hol', text: hol }) : null,
       cellCards(iso, idx),
@@ -176,13 +190,61 @@ const WDCalendarView = (() => {
     if (peekEl) peekEl.hidden = true;
   }
 
-  // the week as a pill organiser: one compartment a day, the chosen one open with its label up
+  // the week as a pill organiser: stateful lids smoothly snap shut and spring open when switching days within the same week
+  let weekKey = null, weekDataRef = null;
+  function buildPodLabel(data, sel, days, today) {
+    const s = M.daySnapshot(data, sel);
+    const g = M.dayDigest(data, sel);
+    const mood = WDDom.moodMeta(M.getDay(data, sel).mood);
+    const line = (ok, text) => h('li', { class: ok ? 'is-yes' : 'is-no' }, h('span', { class: 'tick', 'aria-hidden': 'true', text: ok ? '✓' : '–' }), text);
+    const idx = days.indexOf(sel);
+    return h('div', { class: 'pod-label', role: 'status', style: '--at:' + idx + ';--tape: var(--day-' + idx + ')' },
+      h('p', { class: 'pod-label-head' },
+        h('span', { text: D.formatThai(sel, { weekday: true }) }),
+        sel === today ? h('span', { class: 'pod-label-today', text: 'วันนี้' }) : null,
+        mood ? h('span', { class: 'pod-mood-stamp', style: '--mc:' + mood.color }, h('span', { html: mood.svg }), mood.label) : null),
+      h('ul', {},
+        line(s.morning, s.morning ? 'จดช่วงเช้าแล้ว' : 'ช่วงเช้ายังว่าง'),
+        line(s.afternoon, s.afternoon ? 'จดช่วงบ่ายแล้ว' : 'ช่วงบ่ายยังว่าง'),
+        s.received ? line(true, 'ได้รับงานใหม่ ' + s.received + ' งาน') : null,
+        s.due ? line(true, 'ครบกำหนดส่ง ' + s.due + ' งาน') : null),
+      g.notes.length ? h('div', { class: 'pod-notes' }, g.notes.map((n) => h('div', { class: 'pod-note' },
+        h('span', { class: 'pod-note-slot is-' + n.slot, text: n.slot === 'morning' ? 'เช้า' : 'บ่าย' }),
+        h('ul', {}, n.lines.slice(0, 4).map((l) => h('li', { text: l })),
+          n.lines.length > 4 ? h('li', { class: 'muted', text: 'และอีก ' + (n.lines.length - 4) + ' บรรทัด' }) : null)))) : null,
+      g.received.length || g.due.length ? h('div', { class: 'pod-tasks' },
+        g.received.map((t) => h('span', { class: 'mini-card is-task', text: t })),
+        g.due.map((t) => h('span', { class: 'mini-card is-due', text: 'ส่ง ' + t }))) : null,
+      (s.morning || s.afternoon) ? h('span', { class: 'stamp', 'aria-hidden': 'true', text: 'จดแล้ว' }) : null);
+  }
   function renderWeek() {
     const { state } = WDApp;
     const sel = state.selectedDate;
     const { start, end, days } = D.weekRange(sel);
-    const byDate = M.dateIndex(state.data);
     const today = D.today();
+    const key = start + '|' + (state.rev || 0) + '|' + today;
+    // same week, same data: keep existing pods so old lid springs shut smoothly while the new lid opens & rattles its pills
+    if (weekKey === key && weekDataRef === state.data && weekEl.querySelector('.pods')) {
+      const podsWrap = weekEl.querySelector('.pods');
+      const changed = lastSel !== null && lastSel !== sel;
+      podsWrap.querySelectorAll('.pod').forEach((pod, i) => {
+        const isOpen = days[i] === sel;
+        pod.classList.toggle('is-open', isOpen);
+        pod.setAttribute('aria-pressed', isOpen ? 'true' : 'false');
+        if (isOpen && changed) WDDom.replay(pod, 'is-rattling', 650);
+      });
+      const oldLabel = podsWrap.querySelector('.pod-label');
+      const nextLabel = buildPodLabel(state.data, sel, days, today);
+      if (oldLabel) oldLabel.replaceWith(nextLabel); else podsWrap.appendChild(nextLabel);
+      if (changed) {
+        WDDom.replay(nextLabel, 'is-popping', 600);
+        if (typeof WDSound !== 'undefined') WDSound.play('lid');
+      }
+      lastSel = sel;
+      return;
+    }
+    weekKey = key; weekDataRef = state.data;
+    const byDate = M.dateIndex(state.data);
     const go = (n) => { WDApp.setSelected(D.addDays(sel, n * 7)); WDApp.render(); };
     const pills = (s) => [
       s.morning ? 'note' : null,
@@ -206,26 +268,7 @@ const WDCalendarView = (() => {
         h('span', { class: 'pod-date num', text: String(D.parseISO(iso).getDate()) }),
         h('span', { class: 'pod-pills' }, pills(s))));
     });
-    const s = M.daySnapshot(state.data, sel);
-    const g = M.dayDigest(state.data, sel);
-    const line = (ok, text) => h('li', { class: ok ? 'is-yes' : 'is-no' }, h('span', { class: 'tick', 'aria-hidden': 'true', text: ok ? '✓' : '–' }), text);
-    const idx = days.indexOf(sel);
-    const label = h('div', { class: 'pod-label', role: 'status', style: '--at:' + idx + ';--tape: var(--day-' + idx + ')' },
-      h('p', { class: 'pod-label-head' }, h('span', { text: D.formatThai(sel, { weekday: true }) }), sel === today ? h('span', { class: 'pod-label-today', text: 'วันนี้' }) : null),
-      h('ul', {},
-        line(s.morning, s.morning ? 'จดช่วงเช้าแล้ว' : 'ช่วงเช้ายังว่าง'),
-        line(s.afternoon, s.afternoon ? 'จดช่วงบ่ายแล้ว' : 'ช่วงบ่ายยังว่าง'),
-        s.received ? line(true, 'ได้รับงานใหม่ ' + s.received + ' งาน') : null,
-        s.due ? line(true, 'ครบกำหนดส่ง ' + s.due + ' งาน') : null),
-      // what was written, a few lines a slot, so the week reads from here
-      g.notes.length ? h('div', { class: 'pod-notes' }, g.notes.map((n) => h('div', { class: 'pod-note' },
-        h('span', { class: 'pod-note-slot is-' + n.slot, text: n.slot === 'morning' ? 'เช้า' : 'บ่าย' }),
-        h('ul', {}, n.lines.slice(0, 4).map((l) => h('li', { text: l })),
-          n.lines.length > 4 ? h('li', { class: 'muted', text: 'และอีก ' + (n.lines.length - 4) + ' บรรทัด' }) : null)))) : null,
-      g.received.length || g.due.length ? h('div', { class: 'pod-tasks' },
-        g.received.map((t) => h('span', { class: 'mini-card is-task', text: t })),
-        g.due.map((t) => h('span', { class: 'mini-card is-due', text: 'ส่ง ' + t }))) : null,
-      (s.morning || s.afternoon) ? h('span', { class: 'stamp', 'aria-hidden': 'true', text: 'จดแล้ว' }) : null);
+    const label = buildPodLabel(state.data, sel, days, today);
     fill(weekEl,
       h('div', { class: 'weekbox-head' },
         h('div', {},
@@ -240,7 +283,10 @@ const WDCalendarView = (() => {
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ก่อน', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => go(-1) }),
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => go(1) }))),
       h('div', { class: 'pods' }, boxes, label));
-    if (lastSel !== null && lastSel !== sel) WDDom.replay(weekEl, 'is-popping', 900);
+    if (lastSel !== null && lastSel !== sel) {
+      WDDom.replay(weekEl, 'is-popping', 900);
+      if (typeof WDSound !== 'undefined') WDSound.play('lid');
+    }
     lastSel = sel;
   }
 

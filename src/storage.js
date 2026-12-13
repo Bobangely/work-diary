@@ -166,7 +166,7 @@ const WDStorage = (() => {
     const d = M.emptyData();
     const today = D.today();
     const day = (n) => D.addDays(today, n);
-    d.settings.internship = { start: day(-40), end: day(50), milestones: [{ date: day(-12), label: 'ปรับตัวครบเดือน' }, { date: day(8), label: 'นำเสนอกลางภาค' }] };
+    d.settings.internship = { start: day(-40), end: day(50), targetHours: 480, defaultBreakMins: 60, milestones: [{ date: day(-12), label: 'ปรับตัวครบเดือน' }, { date: day(8), label: 'นำเสนอกลางภาค' }] };
     const sdk = ['เพิ่ม topic push', 'อัปเดต targetSdk', 'อัปเดต SDK center', 'เพิ่มและอัปเดต mediation ads', 'เพิ่มการเข้ารหัสแอป R8/ProGuard'];
     // a task's checklist lives in its details; the first `ticked` lines start ticked
     const mk = (f, subs, ticked = 0) => {
@@ -192,12 +192,22 @@ const WDStorage = (() => {
       s.notesHtml = html;
       (links || []).forEach((t) => M.linkTask(d, day(n), slot, t.id));
     };
-    note(-9, 'afternoon', '<h3>แอปติวสอบ</h3><ul><li>อัปเดต targetSdk เป็น 35</li><li>เพิ่ม mediation ads</li></ul>', [exam]);
+    note(-9, 'afternoon', '<h3>แอปติวสอบ</h3><ul><li>อัปเดต <code>targetSdk</code> เป็น <code>35</code></li><li>เพิ่ม mediation ads</li></ul>', [exam]);
     note(-8, 'morning', '<p>แก้ปุ่ม <strong>login</strong> ที่กดแล้วค้าง ส่งให้พี่เมฆตรวจ</p>', [exam]);
-    note(-5, 'morning', '<ul><li>fuelapp: เปิด R8/ProGuard แล้วแอปเปิดได้ปกติ</li><li>ทดสอบบนเครื่องจริง 2 รุ่น</li></ul>', [oil]);
+    note(-5, 'morning', '<ul><li>fuelapp: เปิด <code>R8/ProGuard</code> แล้วแอปเปิดได้ปกติ</li><li>ทดสอบบนเครื่องจริง 2 รุ่น</li></ul>', [oil]);
     note(-5, 'afternoon', '<p>ส่ง param ให้หลังบ้าน รอพี่เมฆทำ API</p>', [param]);
     note(-1, 'morning', '<p>quizapp: เพิ่ม topic push</p>', [driver]);
     note(0, 'morning', '<p>ประชุมทีมตอนเช้า รับงาน EV</p>', [driver]);
+    const setHrs = (n, checkIn, checkOut, mood) => {
+      const dd = M.ensureDay(d, day(n));
+      dd.hours = { checkIn, checkOut, breakMins: 60 };
+      if (mood) dd.mood = mood;
+    };
+    setHrs(-9, '09:00', '18:00', 'focus');
+    setHrs(-8, '08:55', '18:10', 'proud');
+    setHrs(-5, '09:05', '18:00', 'flow');
+    setHrs(-1, '09:00', '18:30', 'fire');
+    setHrs(0, '09:00', '', 'flow');
     d.weeks[D.weekStart(day(-7))] = { highlight: 'แก้ปุ่ม login ที่กดแล้วค้างได้', next: 'ต่อ API พารามกับพี่เมฆ' };
     return d;
   }

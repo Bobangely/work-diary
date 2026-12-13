@@ -8,6 +8,7 @@ const WDSanitize = (() => {
     h1: 'h3', h2: 'h3', h3: 'h3', h4: 'h3', h5: 'h3', h6: 'h3',
     p: 'p', div: 'p',
     ul: 'ul', ol: 'ol', li: 'li', br: 'br', a: 'a',
+    code: 'code', pre: 'pre',
   };
 
   function tokens(html) {
@@ -68,11 +69,14 @@ const WDSanitize = (() => {
 
   function htmlToText(html) {
     const lists = [];
-    let out = '';
+    let out = '', inPre = 0;
     for (const t of tokens(html)) {
-      if (t.text !== undefined) { out += t.text.replace(/\s*\n\s*/g, ' '); continue; }
+      if (t.text !== undefined) { out += inPre ? t.text : t.text.replace(/\s*\n\s*/g, ' '); continue; }
       const tag = MAP[t.name];
-      if (tag === 'ul' || tag === 'ol') {
+      if (tag === 'pre') {
+        if (t.close) inPre = Math.max(0, inPre - 1); else inPre++;
+        out += '\n';
+      } else if (tag === 'ul' || tag === 'ol') {
         if (t.close) lists.pop(); else lists.push({ type: tag, n: 0 });
         out += '\n';
       } else if (tag === 'li') {
@@ -94,16 +98,27 @@ const WDSanitize = (() => {
       .join('\n');
   }
 
-  // the checklist lines of a rich text, in order: [{ text, done }]
+  // the checklist lines of a rich text (supports nested lists), in order: [{ text, done }]
   function checklist(html) {
     const items = [];
-    let cur = null;
+    const stack = [];
     for (const t of tokens(html)) {
-      if (t.text !== undefined) { if (cur) cur.text += t.text; continue; }
+      if (t.text !== undefined) {
+        const top = stack[stack.length - 1];
+        if (top && top.item) top.item.text += t.text;
+        continue;
+      }
       const tag = MAP[t.name];
-      if (tag === 'li' && !t.close) cur = t.check ? { text: '', done: t.check === '1' } : null;
-      else if (tag === 'li' && t.close && cur) { cur.text = decode(cur.text).replace(/\s+/g, ' ').trim(); items.push(cur); cur = null; }
+      if (tag === 'li' && !t.close) {
+        const item = t.check ? { text: '', done: t.check === '1' } : null;
+        if (item) items.push(item);
+        stack.push({ item });
+      } else if (tag === 'li' && t.close && stack.length) {
+        const closed = stack.pop();
+        if (closed.item) closed.item.text = decode(closed.item.text).replace(/\s+/g, ' ').trim();
+      }
     }
+    for (const open of stack) if (open.item) open.item.text = decode(open.item.text).replace(/\s+/g, ' ').trim();
     return items;
   }
   // plain text with bare web addresses made into links (for pasting and typing)

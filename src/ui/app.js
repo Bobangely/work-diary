@@ -237,10 +237,28 @@ const WDApp = (() => {
     // light / dark: a card-stock switch whose knob slides; the choice is remembered on this machine
     const isDark = () => document.documentElement.dataset.mode === 'dark'
       || (!document.documentElement.dataset.mode && matchMedia('(prefers-color-scheme: dark)').matches);
-    const modeBtn = WDDayNight.create({ dark: isDark(), label: 'โหมดกลางคืน', onChange: (dark) => {
+    const applyMode = (dark) => {
       const next = dark ? 'dark' : 'light';
       document.documentElement.dataset.mode = next;
+      const tc = document.getElementById('theme-color');
+      if (tc) tc.content = dark ? '#262522' : '#f5f3ea';
       try { localStorage.setItem('wd-mode', next); } catch (e) { /* private mode: not remembered */ }
+    };
+    const modeBtn = WDDayNight.create({ dark: isDark(), label: 'โหมดกลางคืน', onChange: (dark) => {
+      if (typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const r = modeBtn.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const maxR = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy));
+        const vt = document.startViewTransition(() => applyMode(dark));
+        vt.ready.then(() => {
+          document.documentElement.animate(
+            { clipPath: ['circle(0px at ' + cx + 'px ' + cy + 'px)', 'circle(' + maxR + 'px at ' + cx + 'px ' + cy + 'px)'] },
+            { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+          );
+        }).catch(() => {});
+      } else {
+        applyMode(dark);
+      }
     } });
     const bar = h('header', { class: 'topbar' },
       h('div', { class: 'topbar-inner container' },
@@ -330,7 +348,48 @@ const WDApp = (() => {
     });
   }
 
-  const api = { state, mutate, undoable, flush, render, setTab, goToDate, openTask, toast, setSelected, boot,
+  // ---------- app-styled dialogs (replacing browser confirm/alert)
+  function confirmDialog({ title, message, confirmLabel = 'ยืนยัน', cancelLabel = 'ยกเลิก', danger = false }) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (val) => {
+        if (settled) return;
+        settled = true;
+        if (dlg.open) dlg.close();
+        dlg.remove();
+        resolve(val);
+      };
+      const okBtn = h('button', { type: 'button', class: 'btn ' + (danger ? 'btn-danger-fill' : 'btn-primary'), text: confirmLabel, onclick: () => done(true) });
+      const dlg = h('dialog', { class: 'dialog', 'aria-labelledby': 'dlg-title' },
+        h('h2', { id: 'dlg-title', text: title || 'ยืนยันการทำรายการ' }),
+        h('p', { text: message }),
+        h('div', { class: 'dialog-actions' },
+          h('button', { type: 'button', class: 'btn btn-quiet', text: cancelLabel, onclick: () => done(false) }),
+          okBtn));
+      dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(false); });
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) done(false); });
+      document.body.appendChild(dlg);
+      dlg.showModal();
+      okBtn.focus();
+    });
+  }
+  function alertDialog({ title, message, okLabel = 'ตกลง' }) {
+    return new Promise((resolve) => {
+      const done = () => { if (dlg.open) dlg.close(); dlg.remove(); resolve(); };
+      const okBtn = h('button', { type: 'button', class: 'btn btn-primary', text: okLabel, onclick: done });
+      const dlg = h('dialog', { class: 'dialog', 'aria-labelledby': 'dlg-alert-title' },
+        h('h2', { id: 'dlg-alert-title', text: title || 'แจ้งเตือน' }),
+        h('p', { text: message }),
+        h('div', { class: 'dialog-actions' }, okBtn));
+      dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(); });
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) done(); });
+      document.body.appendChild(dlg);
+      dlg.showModal();
+      okBtn.focus();
+    });
+  }
+
+  const api = { state, mutate, undoable, flush, render, setTab, goToDate, openTask, toast, setSelected, boot, confirmDialog, alertDialog,
     replaceData(data) { state.data = M.normalizeData(data); scheduleSave(); lastTab = null; render(); } };
   document.addEventListener('DOMContentLoaded', boot);
   return api;

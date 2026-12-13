@@ -35,7 +35,8 @@ const WDSummary = (() => {
         const slot = (s) => ({ notesHtml: day[s].notesHtml, linked: M.linkedTasks(data, iso, s) });
         return { date: iso, morning: slot('morning'), afternoon: slot('afternoon') };
       });
-    return { start, end, done, inProgress, waiting, received, days: dayEntries };
+    const hours = typeof WDInsights !== 'undefined' ? WDInsights.weekHours(data, start) : { totalMins: 0, daysLogged: 0, entries: [] };
+    return { start, end, done, inProgress, waiting, received, days: dayEntries, hours };
   }
 
   function latenessText(l) {
@@ -73,21 +74,29 @@ const WDSummary = (() => {
       }
       blocks.push(lines.join('\n'));
     }
+    if (summary.hours && summary.hours.totalMins > 0 && typeof WDInsights !== 'undefined') {
+      blocks.push('⏱ ชั่วโมงทำงานสัปดาห์นี้: ' + WDInsights.formatDuration(summary.hours.totalMins) + ' (' + summary.hours.daysLogged + ' วัน)');
+    }
     return blocks.join('\n\n');
   }
 
-  // one bar per task alive in the week: from the day it came in (or Monday) to the day it finished (or Sunday)
+  // one bar per task alive in the week: from the day it came in (or Monday) to the day it finished (or today in the current week, or Sunday)
   function weekTimeline(data, anyIsoInWeek) {
-    const { start, end, days } = D.weekRange(anyIsoInWeek);
+    const { start, end } = D.weekRange(anyIsoInWeek);
+    const today = D.today();
+    const isCurrentWeek = today >= start && today <= end;
+    const capDate = isCurrentWeek ? today : end;
     const at = (iso) => Math.max(0, Math.min(6, D.diffDays(start, iso)));
     const rows = [];
     for (const task of data.tasks) {
       if (task.receivedDate > end) continue;
-      if (task.status === 'done' && task.completedDate && task.completedDate < start) continue;
       const st = M.statusAsOf(task, end);
       const done = st && st.status === 'done';
-      const state = done ? 'done' : task.dueDate && task.dueDate < end ? 'over' : 'open';
-      rows.push({ task, from: at(task.receivedDate), to: done ? at(task.completedDate) : 6, state, continues: task.receivedDate < start });
+      if (done && task.completedDate && task.completedDate < start) continue;
+      const from = at(task.receivedDate);
+      const to = done && task.completedDate ? at(task.completedDate) : Math.max(from, at(capDate));
+      const state = done ? 'done' : task.dueDate && task.dueDate < capDate ? 'over' : 'open';
+      rows.push({ task, from, to, state, continues: task.receivedDate < start, activeToday: !done && isCurrentWeek });
     }
     rows.sort((a, b) => a.from - b.from || a.to - b.to || M.taskLabel(a.task).localeCompare(M.taskLabel(b.task), 'th'));
     return rows;
@@ -112,6 +121,9 @@ const WDSummary = (() => {
         if (lines.length > 1) blocks.push(lines.join('\n'));
       }
       if (tail.length) blocks.push(tail.join('\n'));
+      if (summary.hours && summary.hours.totalMins > 0 && typeof WDInsights !== 'undefined') {
+        blocks.push('ชั่วโมงทำงานสัปดาห์นี้: ' + WDInsights.formatDuration(summary.hours.totalMins) + ' (' + summary.hours.daysLogged + ' วัน)');
+      }
       return blocks.join('\n\n');
     }
     const lines = ['สรุปงานสัปดาห์ ' + D.formatThaiRange(summary.start, summary.end)];

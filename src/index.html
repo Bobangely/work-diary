@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>บันทึกการฝึกงาน</title>
 <meta name="description" content="สมุดบันทึกการฝึกงาน: ปฏิทิน บันทึกรายวันช่วงเช้าและบ่าย ตารางงานพร้อมกำหนดส่ง และสรุปงานประจำสัปดาห์">
-<script>try { var m = localStorage.getItem('wd-mode'); if (m === 'light' || m === 'dark') document.documentElement.dataset.mode = m; } catch (e) {}</script>
+<meta name="theme-color" id="theme-color" content="#f5f3ea">
+<script>try { var m = localStorage.getItem('wd-mode'); if (m === 'light' || m === 'dark') document.documentElement.dataset.mode = m; var dk = m === 'dark' || (!m && matchMedia('(prefers-color-scheme: dark)').matches); var tc = document.getElementById('theme-color'); if (tc) tc.content = dk ? '#262522' : '#f5f3ea'; } catch (e) {}</script>
 <!-- STYLES -->
 </head>
 <body>

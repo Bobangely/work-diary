@@ -90,6 +90,9 @@ const WDSummaryView = (() => {
         .concat(sum.done.filter((x) => M.progress(x.task).done).map((x) => M.taskLabel(x.task) + ' ' + M.progress(x.task).done + ' ข้อ')), ' ข้อ'),
       h('div', Object.assign({ class: 'rc-line', tabindex: '0' }, tell('วันที่จด', written.days.filter((x) => x.written).map((x) => D.formatThai(x.iso, { weekday: true })))),
         h('span', { text: 'จดบันทึก' }), h('b', { class: 'num', text: written.done + '/' + written.total + ' วัน' })),
+      sum.hours && sum.hours.totalMins > 0 ? h('div', Object.assign({ class: 'rc-line rc-line-wide', tabindex: '0' },
+        tell('ชั่วโมงทำงาน', sum.hours.entries.filter((e) => e.mins > 0).map((e) => D.formatThai(e.date, { weekday: true }) + ' (' + e.checkIn + '–' + e.checkOut + ' · ' + WDInsights.formatDuration(e.mins) + ')'))),
+        h('span', { text: 'ชั่วโมงทำงาน' }), h('b', { class: 'num', text: WDInsights.formatDuration(sum.hours.totalMins) })) : null,
       footEl = h('p', { class: 'rc-foot', text: footText }),
       h('span', { class: 'rc-stamp', 'aria-hidden': 'true', text: 'ตรวจแล้ว' }));
     // S3: each task as a bar across the week, under a row of day cells like a calendar;
@@ -142,8 +145,8 @@ const WDSummaryView = (() => {
         tlPop,
         lanes.map((x, i) => h('div', { class: 'tl-row', role: 'listitem' },
           h('button', { type: 'button', class: 'tl-label', text: M.taskLabel(x.task), title: M.taskLabel(x.task), onclick: () => WDApp.openTask(x.task.id) }),
-          h('span', { class: 'tl-bar is-' + x.state + (x.continues ? ' is-continued' : ''), style: 'grid-column:' + (x.from + 2) + ' / ' + (x.to + 3) + ';--i:' + Math.min(i, 10),
-            title: (x.state === 'done' ? 'เสร็จ ' : x.state === 'over' ? 'เลยกำหนด ' : 'กำลังทำ ') + M.taskLabel(x.task) }))),
+          h('span', { class: 'tl-bar is-' + x.state + (x.continues ? ' is-continued' : '') + (x.activeToday ? ' is-active' : ''), style: 'grid-column:' + (x.from + 2) + ' / ' + (x.to + 3) + ';--i:' + Math.min(i, 10),
+            title: (x.state === 'done' ? 'เสร็จ ' : x.state === 'over' ? 'เลยกำหนด ' : x.activeToday ? 'กำลังดำเนินการถึงวันนี้ ' : 'กำลังทำ ') + M.taskLabel(x.task) }))),
         h('p', { class: 'tl-legend muted small' }, h('i', { class: 'tl-key is-done' }), 'เสร็จ', h('i', { class: 'tl-key is-open' }), 'ยังทำอยู่', h('i', { class: 'tl-key is-over' }), 'เลยกำหนด'))) : null;
     // S4: the week's highlight and next week's plan, and the message they make
     const note = weekNote(sum.start);
@@ -168,6 +171,61 @@ const WDSummaryView = (() => {
           previewEl,
           h('button', { type: 'button', class: 'btn btn-primary', text: 'คัดลอกข้อความนี้', onclick: copy }))));
     const e_switch = () => mentor.querySelector('.mentor-preview .view-switch');
+    // S5: work hours summary for advisor / HR submission (weekly timesheet + cumulative total + CSV export)
+    const intern = state.data.settings.internship || {};
+    const allHrs = WDInsights.totalInternshipHours(state.data, intern.start, intern.end);
+    const weekHrs = sum.hours || WDInsights.weekHours(state.data, sum.start);
+    const downloadCsv = () => {
+      const csv = WDInsights.hoursToCsv(state.data, intern.start, intern.end);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'work-hours-' + D.today() + '.csv';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      WDApp.toast('ดาวน์โหลดไฟล์ตารางเวลา (CSV) แล้ว');
+    };
+    const copyHours = async () => {
+      const lines = [
+        'สรุปชั่วโมงฝึกงาน สัปดาห์ ' + D.formatThaiRange(sum.start, sum.end),
+        ...weekHrs.entries.map((e) => '• ' + D.formatThai(e.date, { weekday: true }) + ': ' + (e.checkIn || '-') + ' – ' + (e.checkOut || '-') + ' (พัก ' + e.breakMins + ' น.) = ' + WDInsights.formatDuration(e.mins)),
+        'รวมสัปดาห์นี้: ' + WDInsights.formatDuration(weekHrs.totalMins) + ' (' + weekHrs.daysLogged + ' วัน)',
+        'สะสมทั้งหมด: ' + WDInsights.formatDuration(allHrs.totalMins) + (allHrs.targetHours > 0 ? ' / ' + allHrs.targetHours + ' ชม. (' + Math.round(allHrs.pct) + '%)' : ' (' + allHrs.daysLogged + ' วัน)'),
+      ].join('\n');
+      try { await navigator.clipboard.writeText(lines); WDApp.toast('คัดลอกสรุปชั่วโมงฝึกงานแล้ว'); } catch (e) { WDApp.toast('คัดลอกไม่สำเร็จ'); }
+    };
+    const hoursSection = (weekHrs.entries.length || allHrs.totalMins > 0 || allHrs.targetHours > 0)
+      ? h('section', { class: 'sum-section hours-section', style: '--i:' + (si++) },
+        h('div', { class: 'hours-head' },
+          h('h3', { class: 'sum-title', text: 'ชั่วโมงฝึกงาน (ส่งอาจารย์ / HR)' }),
+          h('div', { class: 'row-actions no-print', style: 'margin-top:0' },
+            h('button', { type: 'button', class: 'btn btn-small', text: 'คัดลอกสรุปชั่วโมง', onclick: copyHours }),
+            allHrs.entries.length ? h('button', { type: 'button', class: 'btn btn-small btn-primary', text: 'ส่งออกใบลงเวลา CSV', onclick: downloadCsv }) : null)),
+        h('div', { class: 'hours-kpis' },
+          h('div', { class: 'hours-kpi' },
+            h('span', { class: 'muted small', text: 'สัปดาห์นี้' }),
+            h('b', { class: 'num', text: WDInsights.formatDuration(weekHrs.totalMins) }),
+            h('span', { class: 'muted small num', text: weekHrs.daysLogged + ' วันทำงาน' })),
+          h('div', { class: 'hours-kpi' },
+            h('span', { class: 'muted small', text: allHrs.targetHours > 0 ? 'สะสมเทียบเป้าหมาย' : 'สะสมทั้งหมด' }),
+            h('b', { class: 'num', text: allHrs.targetHours > 0 ? WDInsights.formatHoursDec(allHrs.totalMins) + ' / ' + allHrs.targetHours + ' ชม.' : WDInsights.formatDuration(allHrs.totalMins) }),
+            allHrs.targetHours > 0
+              ? h('span', { class: 'hours-meter' },
+                h('span', { class: 'progress-track' }, h('span', { class: 'progress-fill', style: 'transform:scaleX(' + (allHrs.pct / 100).toFixed(3) + ')' })),
+                h('span', { class: 'num small', text: Math.round(allHrs.pct) + '%' }))
+              : h('span', { class: 'muted small num', text: allHrs.daysLogged + ' วันทั้งหมด' }))),
+        weekHrs.entries.length ? h('div', { class: 'table-wrap' },
+          h('table', { class: 'table hours-table' },
+            h('thead', {}, h('tr', {}, ['วันที่', 'เข้างาน', 'ออกงาน', 'พัก', 'รวม'].map((t) => h('th', { scope: 'col', text: t })))),
+            h('tbody', {}, weekHrs.entries.map((e) => h('tr', {},
+              h('td', { class: 'num' }, h('button', { type: 'button', class: 'history-date', text: D.formatThai(e.date, { weekday: true }), onclick: () => WDApp.goToDate(e.date) })),
+              h('td', { class: 'num', text: e.checkIn || '–' }),
+              h('td', { class: 'num', text: e.checkOut || '–' }),
+              h('td', { class: 'num muted', text: e.breakMins + ' น.' }),
+              h('td', { class: 'num' }, h('strong', { text: WDInsights.formatDuration(e.mins) })))))))
+          : h('p', { class: 'muted small', text: 'สัปดาห์นี้ยังไม่ได้ลงเวลาเข้า-ออกงาน (ลงเวลาได้ที่หน้าปฏิทินในแต่ละวัน)' }))
+      : null;
+
     const sheet = h('section', { class: 'sheet summary-sheet' + (flipDir ? ' is-flipping' : ''), dataset: flipDir ? { dir: flipDir } : {} },
       h('div', { class: 'sum-band' },
         h('div', { class: 'sum-band-text' },
@@ -181,9 +239,16 @@ const WDSummaryView = (() => {
           h('button', { type: 'button', class: 'btn', text: 'คัดลอกเป็นข้อความ', onclick: copy }),
           h('button', { type: 'button', class: 'btn btn-primary', text: 'ส่งออก PDF', title: 'เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์', onclick: () => exportPdf(sum) }))),
       h('p', { class: 'print-only print-foot', text: 'พิมพ์จากบันทึกฝึกงาน เมื่อ ' + D.formatThai(D.today()) }),
-      parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
+      parts.length || hoursSection ? [mentor, timeline, hoursSection, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
         h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) })));
     fill(main, sheet);
+    // add one-click copy button on read-only code blocks in weekly summary
+    sheet.querySelectorAll('.rich pre').forEach((pre) => {
+      const btn = h('button', { type: 'button', class: 'pre-copy no-print', text: 'คัดลอก', onclick: async () => {
+        try { await navigator.clipboard.writeText(pre.querySelector('code') ? pre.querySelector('code').textContent : pre.textContent); WDApp.toast('คัดลอกโค้ดแล้ว'); } catch (e) {}
+      } });
+      pre.appendChild(btn);
+    });
     flipDir = null;
     reels(main);
     reveal(sheet);
@@ -246,8 +311,9 @@ const WDSummaryView = (() => {
   }
 
   // M4: the bubble shows "typing" dots, then the message runs out line by line
-  let typing = null;
+  let typing = null, typingDelay = null;
   function typeOut(el, text) {
+    clearTimeout(typingDelay);
     clearInterval(typing);
     if (calm()) { el.textContent = text; return; }
     el.textContent = '';
@@ -257,7 +323,7 @@ const WDSummaryView = (() => {
     dots.setAttribute('aria-hidden', 'true');
     dots.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
     el.appendChild(dots);
-    setTimeout(() => {
+    typingDelay = setTimeout(() => {
       el.classList.remove('is-typing');
       el.textContent = '';
       const step = Math.max(6, Math.ceil(text.length / 40));

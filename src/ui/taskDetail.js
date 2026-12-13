@@ -28,6 +28,18 @@ const WDTaskDetail = (() => {
 
     const notesHost = h('div', { class: 'notes' });
     cur.progressEl = h('div', { class: 'detail-progress' }, WDDom.progressBar(M.progress(t).done, M.progress(t).total));
+    cur.askEl = h('div', { class: 'detail-ask' });
+    const showAllDoneAsk = () => {
+      fill(cur.askEl, h('div', { class: 'inline-ask', role: 'group', 'aria-label': 'ยืนยันงานเสร็จ' },
+        h('span', { text: 'ติ๊กครบทุกข้อแล้ว ทำเครื่องหมายว่าเสร็จทั้งงาน?' }),
+        h('button', { type: 'button', class: 'btn btn-primary', text: 'เสร็จทั้งงาน', onclick: () => {
+          fill(cur.askEl);
+          WDDom.celebrate(cur.el);
+          WDApp.mutate((d) => M.setStatus(M.findTask(d, t.id), 'done', D.today()));
+          WDApp.toast('บันทึกว่างานเสร็จแล้ว');
+        } }),
+        h('button', { type: 'button', class: 'btn btn-quiet', text: 'ยังก่อน', onclick: () => fill(cur.askEl) })));
+    };
     cur.editor = WDEditor.create(notesHost, {
       html: t.detailHtml, label: 'รายละเอียดงาน',
       placeholder: 'เขียนเป็นข้อ ๆ แล้วกดปุ่ม ☐ ที่บรรทัดไหน บรรทัดนั้นจะเป็นข้อให้ติ๊ก หลอดด้านบนจะเดินตาม',
@@ -36,10 +48,8 @@ const WDTaskDetail = (() => {
         WDApp.mutate((d) => { res = M.setDetail(M.findTask(d, t.id), html, D.today()); }, { fromDetail: true });
         WDDom.setProgress(cur.progressEl, M.progress(M.findTask(state.data, t.id)));
         if (res.autoStarted) { WDApp.toast('ติ๊กข้อแรกแล้ว เปลี่ยนสถานะเป็น "กำลังทำ"'); renderMeta(M.findTask(state.data, t.id)); }
-        if (res.allDone && confirm('ติ๊กครบทุกข้อแล้ว ทำเครื่องหมายว่าเสร็จทั้งงาน?')) {
-          WDDom.celebrate(cur.el);
-          WDApp.mutate((d) => M.setStatus(M.findTask(d, t.id), 'done', D.today()));
-        }
+        if (res.allDone) showAllDoneAsk();
+        else if (cur.askEl.firstChild) fill(cur.askEl);
       },
     });
     cur.metaEl = h('div', { class: 'detail-meta' });
@@ -63,7 +73,7 @@ const WDTaskDetail = (() => {
       cur.metaEl,
       h('div', { class: 'detail-part' },
         h('div', { class: 'subs-head' }, h('p', { class: 'label', text: 'รายละเอียดและเช็กลิสต์' }), cur.progressEl),
-        notesHost),
+        notesHost, cur.askEl),
       h('div', { class: 'detail-part' }, cur.historyEl));
   }
 
