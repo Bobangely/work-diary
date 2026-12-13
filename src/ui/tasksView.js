@@ -64,6 +64,47 @@ const WDTasksView = (() => {
     lastOpen = state.openTaskId;
   }
 
+  // 2.2: the whole list as one stacked bar, with two quick looks: starred and overdue
+  let barFrom = null, focusBack = null;
+  const FOCUS = { starred: (t) => !!t.starred, over: (t) => WDInsights.dueGroup(t, D.today()) === 'over' };
+  // a card just moved stays in view even when it no longer matches the quick look
+  const inFocus = (t) => { const f = FOCUS[WDApp.state.taskFocus]; return !f || f(t) || (!!landed && landed.id === t.id); };
+  function setFocus(id) {
+    const { state } = WDApp;
+    if (state.taskFocus === id) {
+      // back to the status filter that was on before, unless another one was picked meanwhile
+      if (focusBack && state.taskFilter === focusBack.set) state.taskFilter = focusBack.was;
+      state.taskFocus = null; focusBack = null;
+    } else {
+      const set = id === 'over' ? 'open' : 'all';
+      focusBack = { was: focusBack ? focusBack.was : state.taskFilter, set };
+      state.taskFocus = id; state.taskFilter = set;
+    }
+    state.taskLimit = PAGE;
+    renderTable(); syncSearch();
+    WDDom.replay(tableEl.querySelector('tbody'), 'is-dealing');
+    const btn = tableEl.querySelector('.focus-btn.is-' + id); if (btn) btn.focus({ preventScroll: true });
+  }
+  function workloadBar(list) {
+    const { state } = WDApp;
+    const w = WDInsights.workload(list, D.today());
+    const place = (p) => 'translateX(' + (p.from * 100).toFixed(2) + '%) scaleX(' + p.share.toFixed(4) + ')';
+    const segs = w.parts.map((p) => h('i', { class: 'wl-seg is-' + p.status, style: 'transform:' + place(p) }));
+    const old = barFrom;
+    barFrom = w.parts.map(place);
+    // each piece glides from where it was
+    if (old && !calm()) segs.forEach((s, i) => { if (old[i] !== barFrom[i]) s.animate([{ transform: old[i] }, { transform: barFrom[i] }], { duration: 420, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }); });
+    const focusBtn = (id, label, n) => h('button', { type: 'button', class: 'focus-btn is-' + id, 'aria-pressed': state.taskFocus === id ? 'true' : 'false', disabled: !n && state.taskFocus !== id,
+      onclick: () => setFocus(id) },
+    id === 'starred' ? h('span', { class: 'star-mark', 'aria-hidden': 'true', html: WDCalendarView.STAR }) : h('i', { class: 'wl-key is-over', 'aria-hidden': 'true' }),
+    label, ' ', h('span', { class: 'num chip-count', text: String(n) }));
+    return h('div', { class: 'workload' },
+      h('div', { class: 'workload-bar', role: 'img', 'aria-label': 'สัดส่วนงาน: ' + w.parts.map((p) => M.STATUS_LABEL[p.status] + ' ' + p.n).join(', ') }, segs),
+      h('div', { class: 'workload-foot' },
+        h('p', { class: 'workload-keys' }, w.parts.map((p) => h('span', {}, h('i', { class: 'wl-key is-' + p.status, 'aria-hidden': 'true' }), M.STATUS_LABEL[p.status], ' ', h('b', { class: 'num', text: String(p.n) })))),
+        h('div', { class: 'workload-focus', role: 'group', 'aria-label': 'ดูเฉพาะ' }, focusBtn('starred', 'ติดดาว', w.starred), focusBtn('over', 'เลยกำหนด', w.over))));
+  }
+
   let openBefore = null;
   function renderTable() {
     const { state } = WDApp;
@@ -74,7 +115,8 @@ const WDTasksView = (() => {
     openBefore = openNow;
     const filter = FILTERS.find((f) => f.id === state.taskFilter) || FILTERS[0];
     const q = state.taskQuery || '';
-    const found = state.data.tasks.filter((t) => WDSearch.taskMatches(t, q));
+    const matched = state.data.tasks.filter((t) => WDSearch.taskMatches(t, q));
+    const found = matched.filter(inFocus);
     const counts = Object.fromEntries(FILTERS.map((f) => [f.id, found.filter(f.test).length]));
     // T2: grouped by how soon each is due, most urgent first; within a group, starred then by date
     const GROUPS = [['over', 'เลยกำหนด'], ['week', 'ภายใน 7 วัน'], ['later', 'ภายหลัง'], ['none', 'ไม่กำหนดวันส่ง'], ['done', 'เสร็จแล้ว']];
@@ -102,9 +144,9 @@ const WDTasksView = (() => {
       [['table', 'ตาราง'], ['board', 'บอร์ด']].map(([id, label]) => h('button', { type: 'button', class: 'view-btn', 'aria-pressed': (board ? 'board' : 'table') === id ? 'true' : 'false', text: label,
         onclick: () => { state.taskView = id; closeBoardDlg(); WDApp.render(); WDDom.replay(tableEl, 'is-switching', 500); } })));
     const head = h('div', { class: 'sheet-head tasks-head' }, h('h2', { text: 'ตารางงาน' }), viewSwitch, searchBox(), addBtn);
-    if (board && state.data.tasks.length) { fill(tableEl, head, renderBoard(found)); return; }
+    if (board && state.data.tasks.length) { fill(tableEl, head, workloadBar(matched), renderBoard(found)); return; }
     if (!state.data.tasks.length) {
-      fill(tableEl, head, WDDom.paperWord('ว่าง', 'ยังไม่มีงานในตาราง กด "+ เพิ่มงาน" หรือเพิ่มจากหน้าปฏิทินในช่อง "ได้รับงาน"'));
+      fill(tableEl, head, WDDom.emptyState({ kind: 'tray', title: 'ว่าง', sub: 'ยังไม่มีงานในตาราง กด "+ เพิ่มงาน" หรือเพิ่มจากหน้าปฏิทินในช่อง "ได้รับงาน"' }));
       return;
     }
     const stamped = justDone;
@@ -140,8 +182,8 @@ const WDTasksView = (() => {
         h('thead', {}, h('tr', {}, [['ชื่องาน', 'col-title'], ['เช็กลิสต์', 'col-subs'], ['ผู้มอบหมาย', 'col-who'], ['วันที่', 'col-dates'], ['สถานะ', 'col-status'], ['ผลลัพธ์', 'col-result'], ['', 'col-del']]
           .map(([x, c]) => h('th', { scope: 'col', class: c, text: x })))),
         h('tbody', {}, rows)))
-      : q ? WDDom.paperWord('ไม่เจอ', 'ไม่พบงานที่มีคำว่า "' + q + '"' + (filter.id === 'all' ? '' : ' ในสถานะ "' + filter.label + '"'))
-        : WDDom.paperWord('ว่าง', 'ไม่มีงานในสถานะ "' + filter.label + '"');
+      : q ? WDDom.emptyState({ kind: 'tray', title: 'ไม่เจอ', sub: 'ไม่พบงานที่มีคำว่า "' + q + '"' + (filter.id === 'all' ? '' : ' ในสถานะ "' + filter.label + '"') })
+        : WDDom.emptyState({ kind: 'tray', title: 'ว่าง', sub: 'ไม่มีงานในสถานะ "' + filter.label + '"' });
     const left = tasks.length - limit;
     const more = left > 0 ? h('button', { type: 'button', class: 'btn show-more', onclick: () => {
       state.taskLimit = limit + PAGE;
@@ -149,49 +191,166 @@ const WDTasksView = (() => {
       const rowsNow = tableEl.querySelectorAll('.task-row');
       rowsNow.forEach((r, i) => { if (i >= limit) { r.style.setProperty('--i', String(Math.min(i - limit, 12))); r.classList.add('is-new'); } });
     } }, 'แสดงเพิ่มอีก ', h('span', { class: 'num', text: String(Math.min(PAGE, left)) }), ' งาน', h('span', { class: 'muted small', text: ' (เหลือ ' + left + ')' })) : null;
-    fill(tableEl, head, chips, table, more);
+    fill(tableEl, head, workloadBar(matched), chips, table, more);
   }
 
   // the board: one column per status; drag a card across (or use quick move on touch/keyboard) to change status
   function renderBoard(found) {
-    const { state } = WDApp;
+    if (landed && landed.status === 'done') doneMarks.add(landed.id);
     const cols = M.STATUSES.map((status) => {
       let list = M.sortTasks(found.filter((t) => t.status === status));
       const allDoneLen = list.length;
       if (status === 'done') list = list.slice().sort((a, b) => (b.completedDate || '').localeCompare(a.completedDate || '')).slice(0, boardDoneLimit);
       const more = status === 'done' && allDoneLen > list.length ? allDoneLen - list.length : 0;
       const body = h('div', { class: 'board-cards' }, list.map((t) => boardCard(t)),
-        list.length ? null : h('p', { class: 'board-empty', text: 'ลากการ์ดมาวางที่นี่' }),
+        list.length ? null : h('div', { class: 'board-empty' }, WDDom.emptyState({ kind: 'tray', sub: 'ลากการ์ดมาวางที่นี่', small: true })),
         more ? h('button', { type: 'button', class: 'btn btn-quiet btn-small board-more', text: 'แสดงงานเสร็จเพิ่มอีก (' + more + ' งาน)',
           onclick: () => { boardDoneLimit += 20; renderTable(); } }) : null);
       return h('section', { class: 'board-col is-' + status, 'aria-label': M.STATUS_LABEL[status],
-        ondragover: (e) => { if (e.dataTransfer.types.includes('text/x-wd-task')) { e.preventDefault(); e.currentTarget.classList.add('is-drop'); } },
-        ondragleave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('is-drop'); },
-        ondrop: (e) => {
-          e.currentTarget.classList.remove('is-drop');
-          const id = e.dataTransfer.getData('text/x-wd-task');
-          const t = id && M.findTask(state.data, id);
-          if (!t || t.status === status) return;
-          e.preventDefault();
-          landed = { id, status };
-          WDApp.mutate((d) => M.updateTask(d, id, { status }, D.today()));
-          WDApp.toast('ย้าย "' + M.taskLabel(t) + '" ไป ' + M.STATUS_LABEL[status]);
-        } },
+        dataset: { status } },
       h('h3', { class: 'board-title' }, M.STATUS_LABEL[status], ' ', h('span', { class: 'num chip-count', text: String(found.filter((t) => t.status === status).length) })),
       body);
     });
     const out = h('div', { class: 'board' }, cols);
     if (landed) {
       const card = out.querySelector('[data-id="' + landed.id + '"]');
-      if (card) { WDDom.replay(card, 'is-landed', 700); if (landed.status === 'done') setTimeout(() => WDDom.celebrate(card), 30); }
+      if (card && !landed.flown) WDDom.replay(card, 'is-landed', 700);
+      const n = out.querySelector('.board-col.is-' + landed.status + ' .board-title .chip-count');
+      if (n) WDDom.replay(n, 'is-counting', 600);
+      if (card && landed.status === 'done') {
+        const mark = card.querySelector('.board-done-stamp');
+        if (mark) WDDom.replay(mark, 'is-slamming', 700);
+        WDSound.play('stamp');
+        // once the card has settled, so the party lands on it
+        setTimeout(() => Promise.race([Promise.allSettled(card.getAnimations().map((a) => a.finished)), new Promise((r) => setTimeout(r, 500))]).then(() => WDDom.celebrate(card)), 60);
+      }
       landed = null;
     }
     return out;
   }
   let landed = null;
+  const doneMarks = new Set(); // cards put in "เสร็จ" since the page opened keep their DONE mark
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 2.1: the pointer picks the card up: it leans with its sideways speed, and a dashed slot opens where it would land
+  let drag = null;
+  function startDrag(e, card, t) {
+    if (e.button !== 0 || e.pointerType === 'touch' || drag || e.target.closest('select, button')) return;
+    drag = { id: t.id, from: t.status, card, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, float: null, ghost: null, col: null, lean: 0, lastX: e.clientX, raf: 0 };
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointercancel', cancelDrag);
+    window.addEventListener('blur', cancelDrag);
+    window.addEventListener('keydown', onDragKey, true);
+  }
+  function onDragMove(e) {
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (!drag.float) {
+      if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 6) return; // still a click
+      const r = drag.card.getBoundingClientRect();
+      drag.dx = drag.x0 - r.left; drag.dy = drag.y0 - r.top; drag.h = r.height;
+      drag.float = drag.card.cloneNode(true);
+      drag.float.classList.add('is-floating');
+      drag.float.removeAttribute('data-id');
+      drag.float.setAttribute('aria-hidden', 'true');
+      drag.float.inert = true;
+      drag.float.style.width = r.width + 'px';
+      document.body.appendChild(drag.float);
+      document.body.classList.add('is-board-dragging');
+      drag.card.classList.add('is-source');
+      getSelection().removeAllRanges();
+      drag.lastX = drag.x;
+      dragFrame();
+    }
+    overColumn();
+  }
+  function dragFrame() {
+    if (!drag || !drag.float) return;
+    // the lean eases back upright when the hand stops
+    const want = calm() ? 0 : Math.max(-9, Math.min(9, (drag.x - drag.lastX) * 0.9));
+    drag.lastX = drag.x;
+    drag.lean += (want - drag.lean) * 0.18;
+    drag.float.style.transform = 'translate(' + (drag.x - drag.dx) + 'px, ' + (drag.y - drag.dy) + 'px) rotate(' + drag.lean.toFixed(2) + 'deg)';
+    // near the top or bottom edge the page scrolls along
+    const edge = drag.y < 70 ? -9 : drag.y > window.innerHeight - 50 ? 9 : 0;
+    if (edge) { window.scrollBy(0, edge); overColumn(); }
+    drag.raf = requestAnimationFrame(dragFrame);
+  }
+  function overColumn() {
+    const hit = document.elementFromPoint(drag.x, drag.y);
+    const col = hit && hit.closest('.board-col');
+    const next = col && col.dataset.status !== drag.from ? col : null;
+    if (next === drag.col && (!next || drag.ghost.isConnected)) return;
+    if (drag.col) drag.col.classList.remove('is-drop');
+    if (drag.ghost) drag.ghost.remove();
+    drag.col = next; drag.ghost = null;
+    if (!next) return;
+    next.classList.add('is-drop');
+    const cards = [...next.querySelectorAll('.board-card')];
+    const task = (id) => M.findTask(WDApp.state.data, id);
+    const t = task(drag.id);
+    // the slot opens where sorting will put the card; finished work goes near the top
+    const order = t && next.dataset.status !== 'done' ? M.sortTasks(cards.map((c) => task(c.dataset.id)).filter(Boolean).concat([t])).indexOf(t) : 0;
+    drag.ghost = h('div', { class: 'board-ghost', 'aria-hidden': 'true', style: 'height:' + Math.round(drag.h) + 'px' });
+    next.querySelector('.board-cards').insertBefore(drag.ghost, cards[order] || (cards.length ? cards[cards.length - 1].nextSibling : null));
+  }
+  function stopDrag() {
+    const d = drag;
+    drag = null;
+    cancelAnimationFrame(d.raf);
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragEnd);
+    window.removeEventListener('pointercancel', cancelDrag);
+    window.removeEventListener('blur', cancelDrag);
+    window.removeEventListener('keydown', onDragKey, true);
+    document.body.classList.remove('is-board-dragging');
+    if (d.col) d.col.classList.remove('is-drop');
+    if (d.ghost) d.ghost.remove();
+    if (d.float) {
+      // letting go is not a click on the card
+      const eat = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', eat, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', eat, true), 30);
+    }
+    return d;
+  }
+  function onDragKey(e) { if (e.key === 'Escape' && drag.float) { e.preventDefault(); e.stopPropagation(); cancelDrag(); } }
+  // let go outside another column: the card glides home
+  function cancelDrag() {
+    const d = stopDrag();
+    if (!d.float) return;
+    const home = () => { d.float.remove(); d.card.classList.remove('is-source'); };
+    if (calm() || !d.card.isConnected) { home(); return; }
+    const r = d.card.getBoundingClientRect();
+    d.float.animate([{ transform: d.float.style.transform }, { transform: 'translate(' + r.left + 'px, ' + r.top + 'px)' }], { duration: 240, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' });
+    setTimeout(home, 240);
+  }
+  function onDragEnd() {
+    const t = M.findTask(WDApp.state.data, drag.id);
+    if (!drag.float || !drag.col || !t) { cancelDrag(); return; }
+    const status = drag.col.dataset.status;
+    const d = stopDrag();
+    const x = d.x - d.dx, y = d.y - d.dy;
+    d.float.remove();
+    d.card.classList.remove('is-source');
+    landed = { id: d.id, status, flown: !calm() };
+    WDDom.flip(tableEl, '.board-card', () => WDApp.mutate((data) => M.updateTask(data, d.id, { status }, D.today())));
+    WDApp.toast('ย้าย "' + M.taskLabel(t) + '" ไป ' + M.STATUS_LABEL[status]);
+    const card = tableEl.querySelector('.board-card[data-id="' + d.id + '"]');
+    if (!card || calm()) return;
+    // it settles into the slot from where it was let go
+    card.getAnimations().forEach((a) => { if (!a.animationName && !a.transitionProperty) a.cancel(); });
+    const r = card.getBoundingClientRect();
+    card.animate([{ transform: 'translate(' + (x - r.left) + 'px, ' + (y - r.top) + 'px) rotate(' + d.lean.toFixed(2) + 'deg)', zIndex: 3 }, { transform: 'none', zIndex: 3 }], { duration: 280, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)' });
+  }
+
+  // 2.3: a starred card has a paperclip over its corner; the wire is drawn twice so it keeps an edge on any card colour
+  const WIRE = 'd="M15 12v15a5.5 5.5 0 0 1-11 0V9a4 4 0 0 1 8 0v16a2 2 0 0 1-4 0V13"/>';
+  const CLIP = '<svg viewBox="0 0 20 38" width="17" height="32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="clip-back" ' + WIRE + '<path class="clip-wire" ' + WIRE + '</svg>';
   function boardCard(t) {
     const p = M.progress(t);
     const moveSelect = h('select', { class: 'board-move', 'aria-label': 'ย้ายสถานะของ ' + M.taskLabel(t), title: 'ย้ายไปคอลัมน์อื่น',
+      onpointerdown: (e) => e.stopPropagation(),
       onclick: (e) => e.stopPropagation(),
       onkeydown: (e) => e.stopPropagation(),
       onchange: (e) => {
@@ -201,11 +360,12 @@ const WDTasksView = (() => {
         WDDom.flip(tableEl, '.board-card', () => WDApp.mutate((d) => M.updateTask(d, t.id, { status: next }, D.today())));
         WDApp.toast('ย้าย "' + M.taskLabel(t) + '" ไป ' + M.STATUS_LABEL[next]);
       } }, M.STATUSES.map((s) => h('option', { value: s, selected: s === t.status, text: M.STATUS_LABEL[s] })));
-    return h('article', { class: 'board-card', draggable: 'true', tabindex: '0', dataset: { id: t.id },
-      ondragstart: (e) => { if (e.target.closest('select, button')) { e.preventDefault(); return; } WDCalendarView.dragTask(e, t.id); e.currentTarget.classList.add('is-lifted'); },
-      ondragend: (e) => e.currentTarget.classList.remove('is-lifted'),
+    return h('article', { class: 'board-card' + (t.starred ? ' is-starred' : ''), tabindex: '0', dataset: { id: t.id },
+      onpointerdown: (e) => startDrag(e, e.currentTarget, t),
       onclick: () => { WDApp.state.openTaskId = t.id; WDApp.render(); },
       onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) { WDApp.state.openTaskId = t.id; WDApp.render(); } } },
+    t.starred ? h('span', { class: 'card-paperclip', 'aria-hidden': 'true', html: CLIP }) : null,
+    t.status === 'done' && doneMarks.has(t.id) ? h('span', { class: 'board-done-stamp', 'aria-hidden': 'true', text: 'DONE' }) : null,
     h('p', { class: 'board-card-title' }, t.starred ? h('span', { class: 'star-mark', html: WDCalendarView.STAR }) : null, M.taskLabel(t)),
     p.total ? WDDom.progressBar(p.done, p.total) : null,
     h('div', { class: 'board-card-meta' }, WDExtras.dueTag(t), t.assignedBy ? h('span', { class: 'muted small', text: t.assignedBy }) : null, moveSelect));
@@ -340,7 +500,7 @@ const WDTasksView = (() => {
     searchEl.classList.toggle('has-query', has);
     if (!typing) {
       const filter = FILTERS.find((f) => f.id === state.taskFilter) || FILTERS[0];
-      const n = state.data.tasks.filter((t) => filter.test(t) && WDSearch.taskMatches(t, state.taskQuery)).length;
+      const n = state.data.tasks.filter((t) => filter.test(t) && inFocus(t) && WDSearch.taskMatches(t, state.taskQuery)).length;
       const before = searchEl._count.textContent;
       searchEl._count.textContent = state.taskQuery ? 'พบ ' + n + ' งาน' : '';
       if (state.taskQuery && before !== searchEl._count.textContent) WDDom.replay(searchEl._count, 'is-popping', 500);

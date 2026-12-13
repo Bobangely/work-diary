@@ -29,7 +29,7 @@ const WDSearchBox = (() => {
           h('span', { class: 'num', text: D.formatThai(r.date, { weekday: true }) }),
           h('span', { class: 'muted', text: r.type === 'day' ? 'บันทึก' + M.SLOT_LABEL[r.slot] : 'งาน: ' + r.title })),
         h('span', { class: 'hit-snippet' }, highlight(r.snippet, q))))
-        : h('p', { class: 'empty', text: 'ไม่พบ "' + q + '"' }));
+        : WDDom.emptyState({ kind: 'tray', sub: 'ไม่พบ "' + q + '"', small: true }));
       box.hidden = false;
       input.setAttribute('aria-expanded', 'true');
     }

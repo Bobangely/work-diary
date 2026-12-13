@@ -87,3 +87,16 @@ test('dueGroup sorts work into over / this week / later / no date / done', () =>
   assert.equal(g(null), 'none');
   assert.equal(g('2026-12-08', 'done'), 'done');
 });
+
+test('workload: how many tasks sit in each status and where each piece of the bar starts', () => {
+  const w = I.workload([
+    { status: 'not_started', dueDate: '2026-12-01' }, { status: 'in_progress', starred: true },
+    { status: 'done', dueDate: '2026-12-01', starred: true }, { status: 'done' },
+  ], '2026-12-10');
+  assert.equal(w.total, 4);
+  assert.deepEqual(w.parts.map((p) => [p.status, p.n, p.from, p.share]), [
+    ['not_started', 1, 0, 0.25], ['in_progress', 1, 0.25, 0.25], ['waiting_backend', 0, 0.5, 0], ['done', 2, 0.5, 0.5]]);
+  assert.equal(w.starred, 2);
+  assert.equal(w.over, 1); // late but finished does not count
+  assert.deepEqual(I.workload([], '2026-12-10').parts.map((p) => p.share), [0, 0, 0, 0]);
+});

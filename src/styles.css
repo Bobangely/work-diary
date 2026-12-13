@@ -1236,7 +1236,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 
 /* ---------- S3: the week as lanes of bars */
 .timeline { display: grid; gap: var(--space-2xs); }
-.tl-row { display: grid; grid-template-columns: minmax(8em, 13em) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); align-items: center; gap: var(--space-3xs); }
+/* rem, not em: the head row has smaller type, and its days must line up with the lanes */
+.tl-row, .tl-needle-layer { display: grid; grid-template-columns: minmax(8rem, 13rem) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); align-items: center; gap: var(--space-3xs); }
 .tl-head { font-size: var(--text-xs); font-weight: 700; color: var(--color-ink-2); }
 .tl-day { display: grid; justify-items: center; padding: var(--space-3xs) 0; border-radius: 8px; background: var(--color-paper-2); }
 .tl-day small { font-weight: 500; color: var(--color-muted); }
@@ -1267,7 +1268,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 
 @media (max-width: 60rem) {
   .mentor-grid { grid-template-columns: minmax(0, 1fr); }
-  .tl-row { grid-template-columns: minmax(6em, 9em) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); }
+  .tl-row, .tl-needle-layer { grid-template-columns: minmax(6rem, 9rem) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); }
 }
 
 /* ---------- week box marks: notebook + pencil (notes), paper stack (tasks received), dartboard (due) */
@@ -1399,6 +1400,73 @@ button.tl-day.is-pinned { box-shadow: inset 0 0 0 2px var(--color-accent-2), 0 3
 .board-move { margin-left: auto; min-height: 26px; padding: 0 var(--space-xs); border-radius: 99px; font-size: var(--text-xs); font-weight: 600; border-color: var(--color-rule); background: var(--color-paper-2); color: var(--color-ink-2); }
 .board-move:hover { border-color: var(--color-accent-2); color: var(--color-ink); }
 .board-more { width: 100%; justify-content: center; }
+
+/* ---------- board: a card in the hand, the dashed slot waiting for it, its DONE mark and paperclip */
+.board-card { position: relative; user-select: none; }
+.board-card.is-source { opacity: 0.35; }
+.board-card.is-floating { position: fixed; left: 0; top: 0; z-index: var(--z-toast); margin: 0; pointer-events: none; transform-origin: 50% 20%; transition: none; box-shadow: inset 0 0 0 1px var(--color-edge), 0 10px 0 -4px var(--shade-15), 0 22px 30px -10px var(--shade-30); }
+.is-board-dragging, .is-board-dragging .board-card { cursor: grabbing; user-select: none; }
+.board-ghost { border-radius: 12px; border: 2px dashed var(--color-accent-deep); background: color-mix(in oklab, var(--color-accent) 22%, transparent); }
+.board-col.is-done .board-ghost { border-color: var(--color-mint-deep); background: color-mix(in oklab, var(--color-mint) 26%, transparent); }
+.board-cards:has(.board-ghost) .board-empty { display: none; }
+.board-done-stamp { position: absolute; z-index: 1; left: 10px; top: -11px; padding: 0 var(--space-2xs); border: 2px solid var(--color-mint-deep); border-radius: 6px; background: color-mix(in oklab, var(--color-mint) 28%, var(--color-card)); color: var(--color-mint-deep); font-family: var(--font-display); font-size: var(--text-xs); font-weight: 700; line-height: 1.35; rotate: -7deg; pointer-events: none; }
+.board-card:has(.board-done-stamp) { margin-top: var(--space-sm); padding-top: var(--space-sm); }
+.card-paperclip { position: absolute; z-index: 1; right: 12px; top: -12px; line-height: 0; rotate: 12deg; transform-origin: 50% 0; filter: drop-shadow(1px 2px 1px var(--shade-30)); pointer-events: none; transition: rotate var(--dur-short) var(--ease-spring); }
+.board-card.is-starred:hover .card-paperclip { rotate: 5deg; }
+.board-card.is-starred { margin-top: var(--space-2xs); }
+.board-card.is-starred .board-card-title { padding-right: var(--space-lg); }
+.clip-back { stroke: var(--color-ink); stroke-width: 4; }
+.clip-wire { stroke: var(--color-sugar); stroke-width: 2; }
+[data-mode="dark"] .clip-back { stroke: var(--color-knockout); }
+[data-mode="dark"] .clip-wire { stroke: var(--color-ink-2); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode]) .clip-back { stroke: var(--color-knockout); }
+  :root:not([data-mode]) .clip-wire { stroke: var(--color-ink-2); }
+}
+
+/* ---------- the list as one bar, with two quick looks under it */
+.workload { display: grid; gap: var(--space-xs); margin: var(--space-sm) 0; }
+.workload-bar { position: relative; height: 12px; overflow: hidden; border-radius: 99px; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.wl-seg { position: absolute; inset: 0; transform-origin: 0 50%; }
+.wl-seg.is-not_started, .wl-key.is-not_started { background: var(--color-rule); }
+.wl-seg.is-in_progress, .wl-key.is-in_progress { background: var(--color-accent); }
+.wl-seg.is-waiting_backend, .wl-key.is-waiting_backend { background: var(--color-accent-2); }
+.wl-seg.is-done, .wl-key.is-done { background: var(--color-mint); }
+.wl-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--shade-15); }
+.wl-key.is-over { border-radius: 50%; background: var(--color-accent-3); }
+.workload-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
+.workload-keys { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-sm); font-size: var(--text-xs); color: var(--color-ink-2); }
+.workload-keys span { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+.workload-focus { display: flex; gap: var(--space-xs); }
+.focus-btn { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 32px; padding: 0 var(--space-sm); border: 0; border-radius: 99px; background: var(--grain), var(--color-card); color: var(--color-ink); font-family: var(--font-display); font-size: var(--text-xs); font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge); transition: translate var(--dur-micro) var(--ease-snap), background-color var(--dur-short) var(--ease-out); }
+.focus-btn:hover:not(:disabled) { translate: 0 -1px; }
+.focus-btn:active:not(:disabled) { translate: 0 2px; }
+.focus-btn[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); box-shadow: inset 0 0 0 1.5px var(--color-accent-deep); translate: 0 2px; }
+.focus-btn.is-over[aria-pressed="true"] { background: color-mix(in oklab, var(--color-accent-3) 55%, var(--color-card)); color: var(--color-ink); box-shadow: inset 0 0 0 1.5px var(--color-accent-3-deep); }
+.focus-btn[aria-pressed="true"] .star-mark svg { fill: var(--color-accent-ink); stroke: var(--color-accent-ink); }
+.focus-btn:disabled { color: var(--color-muted); cursor: default; box-shadow: inset 0 0 0 1px var(--color-rule); }
+
+/* ---------- timeline: today's needle, and the lanes of the day being pointed at */
+.tl-needle-layer { position: absolute; inset: 0; align-items: stretch; pointer-events: none; }
+button.tl-day { position: relative; z-index: 1; }
+button.tl-day.is-today.is-weekend { background: var(--color-cell); }
+.tl-today-needle { position: relative; justify-self: center; width: 2px; }
+.tl-today-needle::before { content: ""; position: absolute; inset: 0; border-left: 2px dashed var(--color-accent-3-deep); transform-origin: 50% 0; }
+.tl-today-tag { position: absolute; z-index: 2; left: 1px; top: -15px; translate: -50% 0; padding: 0 var(--space-xs); border-radius: 99px; background: var(--color-accent-3); color: var(--color-accent-ink); font-family: var(--font-display); font-size: var(--text-xs); font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.tl-row[data-start] { border-radius: 8px; transition: opacity var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.tl-row.is-spot { background: color-mix(in oklab, var(--color-accent) 18%, transparent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-accent) 18%, transparent); }
+.tl-row.is-dim { opacity: 0.28; }
+
+/* ---------- empty places: a small line drawing in the page's own ink */
+.empty-art { display: inline-grid; color: var(--color-ink-2); }
+.empty-art svg { width: 132px; height: auto; overflow: visible; }
+.es-tint { fill: color-mix(in oklab, var(--color-accent) 30%, transparent); }
+.es-tint-2 { fill: color-mix(in oklab, var(--color-accent-2) 28%, transparent); }
+.es-tray { fill: color-mix(in oklab, var(--color-accent) 30%, var(--color-card)); }
+.es-paper { fill: var(--color-card); }
+.es-steam, .es-ink { stroke: var(--color-muted); }
+.empty-mini { display: grid; justify-items: center; gap: var(--space-2xs); padding: var(--space-xs); text-align: center; font-size: var(--text-xs); color: var(--color-muted); }
+.empty-mini .empty-art svg { width: 58px; }
 .detail-ask:not(:empty) { margin-top: var(--space-sm); }
 
 
@@ -1463,6 +1531,21 @@ button.rail-station:hover { transform: scale(1.25); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { z-index: 9999; }
 @media (prefers-reduced-motion: no-preference) {
+  .board-ghost { animation: ghost-in 180ms var(--ease-out); }
+  @keyframes ghost-in { from { opacity: 0; transform: scale(0.94); } }
+  .chip-count.is-counting { animation: count-pop 380ms var(--ease-out); }
+  @keyframes count-pop { 0% { transform: none; } 40% { transform: translateY(-3px) scale(1.45); } 70% { transform: scale(0.94); } 100% { transform: none; } }
+  .board-done-stamp.is-slamming { animation: done-slam 340ms var(--ease-in) 200ms backwards; }
+  @keyframes done-slam { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg); } 62% { opacity: 1; transform: scale(0.92); animation-timing-function: var(--ease-out); } 100% { transform: none; } }
+  .tl-today-needle::before { animation: needle-drop 420ms var(--ease-out) 260ms backwards; }
+  @keyframes needle-drop { from { transform: scaleY(0); } }
+  .es-steam path { animation: steam-rise 3.2s ease-in-out 3; }
+  .es-steam path:nth-child(2) { animation-delay: 500ms; }
+  @keyframes steam-rise { 0%, 100% { transform: none; opacity: 0.9; } 50% { transform: translateY(-4px); opacity: 0.35; } }
+  .paper-empty:hover .es-pen { animation: pen-nib 700ms var(--ease-glide); }
+  @keyframes pen-nib { 35% { transform: translate(7px, 1px); } 65% { transform: translate(16px, -1px); } }
+  .paper-empty:hover .es-sheet { animation: sheet-peek 620ms var(--ease-out); }
+  @keyframes sheet-peek { 45% { transform: translateY(-8px) rotate(-2deg); } }
   .date-stamp-tear { animation: date-tear 480ms var(--ease-in) forwards; }
   @keyframes date-tear { 0% { transform: translate(0, 0) rotate(-4deg); opacity: 1; } 35% { transform: translate(8px, 14px) rotate(6deg); opacity: 0.95; } 100% { transform: translate(24px, 76px) rotate(24deg); opacity: 0; } }
   .pod.is-rattling :is(.pill, .ic) { animation: pod-rattle 420ms var(--ease-spring) calc(var(--n, 0) * 45ms) both; }
@@ -1492,6 +1575,8 @@ button.rail-station:hover { transform: scale(1.25); }
   .rich a::after, .rte-body a::after { display: none; }
   .receipt { rotate: none; filter: none; box-shadow: inset 0 0 0 1px var(--color-rule); clip-path: none; }
   .tl-bar, .tl-key, .tl-day { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .tl-row.is-dim { opacity: 1; }
+  .tl-row.is-spot { background: none; box-shadow: none; }
   .print-foot { margin-top: var(--space-lg); font-size: 9pt; color: var(--color-muted); }
   .main { padding: 0; }
   .sheet { box-shadow: none; }

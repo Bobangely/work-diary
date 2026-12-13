@@ -114,6 +114,27 @@ const WDDom = (() => {
       action || null);
   }
 
+  // line drawings for empty places: a coffee cup beside a fountain pen, or an empty letter tray
+  const svgOpen = '<svg viewBox="0 0 120 84" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">';
+  const EMPTY_ART = {
+    desk: svgOpen
+      + '<g class="es-steam"><path d="M34 26c-4-5 4-8 0-14"/><path d="M46 24c-4-5 4-8 0-14"/></g>'
+      + '<path class="es-tint" d="M20 34h40v18a14 14 0 0 1-14 14H34a14 14 0 0 1-14-14z"/><path d="M60 39h5a8 8 0 0 1 0 16h-6"/><path d="M14 73h54"/>'
+      + '<path class="es-ink" d="M76 74c6-5 9 4 15 0s8 2 13-1"/>'
+      + '<g class="es-pen"><path class="es-tint-2" d="m102 18 9 9-19 23-12-11z"/><path d="m80 39 12 11-17 12z"/><path d="m75 62 9-11"/></g></svg>',
+    tray: svgOpen
+      + '<g class="es-sheet"><path class="es-paper" d="M38 12h34l12 12v32H38z"/><path d="M72 12v12h12"/><path class="es-ink" d="M47 30h22M47 38h28"/></g>'
+      + '<path class="es-tray" d="M14 46h24l6 10h32l6-10h24v22a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z"/><path d="m14 46 10-16M106 46 96 30"/></svg>',
+  };
+  // kind picks the drawing; a title is spelled in the cut-paper letters; small fits a column, a popover or a dropdown
+  function emptyState({ kind = 'tray', title, sub, action, small = false }) {
+    const art = h('span', { class: 'empty-art is-' + kind, 'aria-hidden': 'true', html: EMPTY_ART[kind] });
+    if (small) return h('div', { class: 'empty-mini' }, art, sub ? h('p', { text: sub }) : null, action || null);
+    const box = paperWord(title, sub, action);
+    box.prepend(art);
+    return box;
+  }
+
   // A1: cards lean a little toward the pointer; zero-lag tracking while moving, smooth spring settle on release
   function tilt(container, selector, max = 7) {
     if (!container || container._tilt) return;
@@ -171,5 +192,5 @@ const WDDom = (() => {
   ];
   const moodMeta = (id) => MOOD_LIST.find((m) => m.id === id) || null;
 
-  return { h, append, clear, fill, datalist, progressBar, setProgress, latenessBadge, statusTag, replay, celebrate, paperWord, tilt, flip, MOOD_LIST, moodMeta };
+  return { h, append, clear, fill, datalist, progressBar, setProgress, latenessBadge, statusTag, replay, celebrate, paperWord, emptyState, tilt, flip, MOOD_LIST, moodMeta };
 })();

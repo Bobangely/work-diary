@@ -97,6 +97,14 @@ const WDSummaryView = (() => {
     const lanes = W.weekTimeline(state.data, sum.start);
     const tlPop = h('div', { class: 'tl-pop', role: 'region', 'aria-live': 'polite', hidden: true });
     let pinned = null;
+    // the tasks alive on that day stand out, the others step back
+    const spot = (d) => {
+      for (const row of tlPop.parentElement.querySelectorAll('.tl-row[data-start]')) {
+        const on = d != null && Number(row.dataset.start) <= d && d <= Number(row.dataset.end);
+        row.classList.toggle('is-spot', on);
+        row.classList.toggle('is-dim', d != null && !on);
+      }
+    };
     const showDay = (iso, cell) => {
       const day = M.getDay(state.data, iso);
       const slots = M.SLOTS.map((s) => ({ s, lines: S.htmlToText(day[s].notesHtml).split('\n').map((l) => l.trim()).filter(Boolean) })).filter((x) => x.lines.length);
@@ -105,7 +113,7 @@ const WDSummaryView = (() => {
         slots.length ? slots.map((x) => h('div', { class: 'tl-pop-slot' },
           h('span', { class: 'tl-pop-tag is-' + x.s, text: x.s === 'morning' ? 'เช้า' : 'บ่าย' }),
           h('ul', {}, x.lines.map((l) => h('li', { text: l.replace(/^[•☐☑\-]\s*/, '') })))))
-          : h('p', { class: 'muted small', text: 'วันนี้ไม่ได้จดบันทึก' }),
+          : WDDom.emptyState({ kind: 'desk', sub: 'วันนี้ไม่ได้จดบันทึก', small: true }),
         h('button', { type: 'button', class: 'btn btn-small', text: 'ไปที่วันนี้ในปฏิทิน', onclick: () => WDApp.goToDate(iso) }));
       const t = tlPop.parentElement.getBoundingClientRect(), c = cell.getBoundingClientRect();
       tlPop.style.left = Math.max(0, Math.min(t.width - 340, c.left - t.left + c.width / 2 - 170)) + 'px';
@@ -114,20 +122,20 @@ const WDSummaryView = (() => {
       tlPop.hidden = false;
       WDDom.replay(tlPop, 'is-popping', 500);
     };
-    const hideDay = () => { if (!pinned) tlPop.hidden = true; };
+    const hideDay = () => { if (!pinned) { tlPop.hidden = true; spot(null); } };
     const dayCell = (iso, letter, i) => {
       const day = M.getDay(state.data, iso);
       const lines = M.SLOTS.reduce((n, s) => n + S.htmlToText(day[s].notesHtml).split('\n').filter((l) => l.trim()).length, 0);
-      const cell = h('button', { type: 'button', class: 'tl-day' + (i > 4 ? ' is-weekend' : '') + (lines ? ' has-notes' : ''), 'aria-label': D.formatThai(iso, { weekday: true }) + (lines ? ', จด ' + lines + ' บรรทัด' : ', ไม่ได้จด'),
-        onmouseenter: (e) => { if (!pinned) showDay(iso, e.currentTarget); },
+      const cell = h('button', { type: 'button', class: 'tl-day' + (i > 4 ? ' is-weekend' : '') + (iso === D.today() ? ' is-today' : '') + (lines ? ' has-notes' : ''), 'aria-label': D.formatThai(iso, { weekday: true }) + (lines ? ', จด ' + lines + ' บรรทัด' : ', ไม่ได้จด'),
+        onmouseenter: (e) => { if (!pinned) { showDay(iso, e.currentTarget); spot(i); } },
         onmouseleave: hideDay,
-        onfocus: (e) => { if (!pinned) showDay(iso, e.currentTarget); },
+        onfocus: (e) => { if (!pinned) { showDay(iso, e.currentTarget); spot(i); } },
         onblur: hideDay,
         onclick: (e) => {
           const same = pinned === iso;
           tlPop.parentElement.querySelectorAll('.tl-day.is-pinned').forEach((x) => x.classList.remove('is-pinned'));
           pinned = same ? null : iso;
-          if (pinned) { e.currentTarget.classList.add('is-pinned'); showDay(iso, e.currentTarget); } else tlPop.hidden = true;
+          if (pinned) { e.currentTarget.classList.add('is-pinned'); showDay(iso, e.currentTarget); spot(i); } else { tlPop.hidden = true; spot(null); }
         } },
       h('span', { class: 'tl-day-letter', text: letter }),
       h('b', { class: 'num', text: String(D.parseISO(iso).getDate()) }),
@@ -135,16 +143,21 @@ const WDSummaryView = (() => {
       return cell;
     };
     const DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+    // this week only: a dashed line from today's cell down through every lane, laid on the lanes' own columns
+    const todayIdx = isThisWeek ? D.diffDays(sum.start, D.today()) : -1;
+    const needle = todayIdx >= 0 ? h('div', { class: 'tl-needle-layer no-print', 'aria-hidden': 'true' },
+      h('span', { class: 'tl-today-needle', style: 'grid-column:' + (todayIdx + 2) }, h('span', { class: 'tl-today-tag', text: 'วันนี้' }))) : null;
     const timeline = lanes.length || sum.days.length ? h('section', { class: 'sum-section timeline-section' },
       h('h3', { class: 'sum-title', text: 'เส้นเวลาของงาน' }),
       h('div', { class: 'timeline', role: 'list' },
         h('div', { class: 'tl-row tl-head' }, h('span', { class: 'tl-head-note muted small', text: 'ชี้วันเพื่ออ่านบันทึก' }), DAYS.map((d, i) => dayCell(D.addDays(sum.start, i), d, i))),
         tlPop,
-        lanes.map((x, i) => h('div', { class: 'tl-row', role: 'listitem' },
+        lanes.map((x, i) => h('div', { class: 'tl-row', role: 'listitem', dataset: { start: String(x.from), end: String(x.to) } },
           h('button', { type: 'button', class: 'tl-label', text: M.taskLabel(x.task), title: M.taskLabel(x.task), onclick: () => WDApp.openTask(x.task.id) }),
           h('span', { class: 'tl-bar is-' + x.state + (x.continues ? ' is-continued' : '') + (x.activeToday ? ' is-active' : ''), style: 'grid-column:' + (x.from + 2) + ' / ' + (x.to + 3) + ';--i:' + Math.min(i, 10),
             title: (x.state === 'done' ? 'เสร็จ ' : x.state === 'over' ? 'เลยกำหนด ' : x.activeToday ? 'กำลังดำเนินการถึงวันนี้ ' : 'กำลังทำ ') + M.taskLabel(x.task) }))),
-        h('p', { class: 'tl-legend muted small' }, h('i', { class: 'tl-key is-done' }), 'เสร็จ', h('i', { class: 'tl-key is-open' }), 'ยังทำอยู่', h('i', { class: 'tl-key is-over' }), 'เลยกำหนด'))) : null;
+        needle),
+      h('p', { class: 'tl-legend muted small' }, h('i', { class: 'tl-key is-done' }), 'เสร็จ', h('i', { class: 'tl-key is-open' }), 'ยังทำอยู่', h('i', { class: 'tl-key is-over' }), 'เลยกำหนด')) : null;
     // S4: the week's highlight and next week's plan, and the message they make
     const note = weekNote(sum.start);
     const saveNote = (k, v) => WDApp.mutate((d) => { d.weeks[sum.start] = Object.assign({ highlight: '', next: '' }, d.weeks[sum.start], { [k]: v }); }, { fromWeekNote: true });
@@ -181,8 +194,8 @@ const WDSummaryView = (() => {
           h('button', { type: 'button', class: 'btn', text: 'คัดลอกเป็นข้อความ', onclick: copy }),
           h('button', { type: 'button', class: 'btn btn-primary', text: 'ส่งออก PDF', title: 'เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์', onclick: () => exportPdf(sum) }))),
       h('p', { class: 'print-only print-foot', text: 'พิมพ์จากบันทึกฝึกงาน เมื่อ ' + D.formatThai(D.today()) }),
-      parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
-        h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) })));
+      parts.length ? [mentor, timeline, parts] : WDDom.emptyState({ kind: 'desk', title: 'ว่าง', sub: 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
+        action: h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }) }));
     fill(main, sheet);
     flipDir = null;
     reels(main);

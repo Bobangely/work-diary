@@ -1246,7 +1246,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 
 /* ---------- S3: the week as lanes of bars */
 .timeline { display: grid; gap: var(--space-2xs); }
-.tl-row { display: grid; grid-template-columns: minmax(8em, 13em) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); align-items: center; gap: var(--space-3xs); }
+/* rem, not em: the head row has smaller type, and its days must line up with the lanes */
+.tl-row, .tl-needle-layer { display: grid; grid-template-columns: minmax(8rem, 13rem) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); align-items: center; gap: var(--space-3xs); }
 .tl-head { font-size: var(--text-xs); font-weight: 700; color: var(--color-ink-2); }
 .tl-day { display: grid; justify-items: center; padding: var(--space-3xs) 0; border-radius: 8px; background: var(--color-paper-2); }
 .tl-day small { font-weight: 500; color: var(--color-muted); }
@@ -1277,7 +1278,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 
 @media (max-width: 60rem) {
   .mentor-grid { grid-template-columns: minmax(0, 1fr); }
-  .tl-row { grid-template-columns: minmax(6em, 9em) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); }
+  .tl-row, .tl-needle-layer { grid-template-columns: minmax(6rem, 9rem) repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)); }
 }
 
 /* ---------- week box marks: notebook + pencil (notes), paper stack (tasks received), dartboard (due) */
@@ -1409,6 +1410,73 @@ button.tl-day.is-pinned { box-shadow: inset 0 0 0 2px var(--color-accent-2), 0 3
 .board-move { margin-left: auto; min-height: 26px; padding: 0 var(--space-xs); border-radius: 99px; font-size: var(--text-xs); font-weight: 600; border-color: var(--color-rule); background: var(--color-paper-2); color: var(--color-ink-2); }
 .board-move:hover { border-color: var(--color-accent-2); color: var(--color-ink); }
 .board-more { width: 100%; justify-content: center; }
+
+/* ---------- board: a card in the hand, the dashed slot waiting for it, its DONE mark and paperclip */
+.board-card { position: relative; user-select: none; }
+.board-card.is-source { opacity: 0.35; }
+.board-card.is-floating { position: fixed; left: 0; top: 0; z-index: var(--z-toast); margin: 0; pointer-events: none; transform-origin: 50% 20%; transition: none; box-shadow: inset 0 0 0 1px var(--color-edge), 0 10px 0 -4px var(--shade-15), 0 22px 30px -10px var(--shade-30); }
+.is-board-dragging, .is-board-dragging .board-card { cursor: grabbing; user-select: none; }
+.board-ghost { border-radius: 12px; border: 2px dashed var(--color-accent-deep); background: color-mix(in oklab, var(--color-accent) 22%, transparent); }
+.board-col.is-done .board-ghost { border-color: var(--color-mint-deep); background: color-mix(in oklab, var(--color-mint) 26%, transparent); }
+.board-cards:has(.board-ghost) .board-empty { display: none; }
+.board-done-stamp { position: absolute; z-index: 1; left: 10px; top: -11px; padding: 0 var(--space-2xs); border: 2px solid var(--color-mint-deep); border-radius: 6px; background: color-mix(in oklab, var(--color-mint) 28%, var(--color-card)); color: var(--color-mint-deep); font-family: var(--font-display); font-size: var(--text-xs); font-weight: 700; line-height: 1.35; rotate: -7deg; pointer-events: none; }
+.board-card:has(.board-done-stamp) { margin-top: var(--space-sm); padding-top: var(--space-sm); }
+.card-paperclip { position: absolute; z-index: 1; right: 12px; top: -12px; line-height: 0; rotate: 12deg; transform-origin: 50% 0; filter: drop-shadow(1px 2px 1px var(--shade-30)); pointer-events: none; transition: rotate var(--dur-short) var(--ease-spring); }
+.board-card.is-starred:hover .card-paperclip { rotate: 5deg; }
+.board-card.is-starred { margin-top: var(--space-2xs); }
+.board-card.is-starred .board-card-title { padding-right: var(--space-lg); }
+.clip-back { stroke: var(--color-ink); stroke-width: 4; }
+.clip-wire { stroke: var(--color-sugar); stroke-width: 2; }
+[data-mode="dark"] .clip-back { stroke: var(--color-knockout); }
+[data-mode="dark"] .clip-wire { stroke: var(--color-ink-2); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode]) .clip-back { stroke: var(--color-knockout); }
+  :root:not([data-mode]) .clip-wire { stroke: var(--color-ink-2); }
+}
+
+/* ---------- the list as one bar, with two quick looks under it */
+.workload { display: grid; gap: var(--space-xs); margin: var(--space-sm) 0; }
+.workload-bar { position: relative; height: 12px; overflow: hidden; border-radius: 99px; background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.wl-seg { position: absolute; inset: 0; transform-origin: 0 50%; }
+.wl-seg.is-not_started, .wl-key.is-not_started { background: var(--color-rule); }
+.wl-seg.is-in_progress, .wl-key.is-in_progress { background: var(--color-accent); }
+.wl-seg.is-waiting_backend, .wl-key.is-waiting_backend { background: var(--color-accent-2); }
+.wl-seg.is-done, .wl-key.is-done { background: var(--color-mint); }
+.wl-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--shade-15); }
+.wl-key.is-over { border-radius: 50%; background: var(--color-accent-3); }
+.workload-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
+.workload-keys { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-sm); font-size: var(--text-xs); color: var(--color-ink-2); }
+.workload-keys span { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+.workload-focus { display: flex; gap: var(--space-xs); }
+.focus-btn { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 32px; padding: 0 var(--space-sm); border: 0; border-radius: 99px; background: var(--grain), var(--color-card); color: var(--color-ink); font-family: var(--font-display); font-size: var(--text-xs); font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge); transition: translate var(--dur-micro) var(--ease-snap), background-color var(--dur-short) var(--ease-out); }
+.focus-btn:hover:not(:disabled) { translate: 0 -1px; }
+.focus-btn:active:not(:disabled) { translate: 0 2px; }
+.focus-btn[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); box-shadow: inset 0 0 0 1.5px var(--color-accent-deep); translate: 0 2px; }
+.focus-btn.is-over[aria-pressed="true"] { background: color-mix(in oklab, var(--color-accent-3) 55%, var(--color-card)); color: var(--color-ink); box-shadow: inset 0 0 0 1.5px var(--color-accent-3-deep); }
+.focus-btn[aria-pressed="true"] .star-mark svg { fill: var(--color-accent-ink); stroke: var(--color-accent-ink); }
+.focus-btn:disabled { color: var(--color-muted); cursor: default; box-shadow: inset 0 0 0 1px var(--color-rule); }
+
+/* ---------- timeline: today's needle, and the lanes of the day being pointed at */
+.tl-needle-layer { position: absolute; inset: 0; align-items: stretch; pointer-events: none; }
+button.tl-day { position: relative; z-index: 1; }
+button.tl-day.is-today.is-weekend { background: var(--color-cell); }
+.tl-today-needle { position: relative; justify-self: center; width: 2px; }
+.tl-today-needle::before { content: ""; position: absolute; inset: 0; border-left: 2px dashed var(--color-accent-3-deep); transform-origin: 50% 0; }
+.tl-today-tag { position: absolute; z-index: 2; left: 1px; top: -15px; translate: -50% 0; padding: 0 var(--space-xs); border-radius: 99px; background: var(--color-accent-3); color: var(--color-accent-ink); font-family: var(--font-display); font-size: var(--text-xs); font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.tl-row[data-start] { border-radius: 8px; transition: opacity var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.tl-row.is-spot { background: color-mix(in oklab, var(--color-accent) 18%, transparent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-accent) 18%, transparent); }
+.tl-row.is-dim { opacity: 0.28; }
+
+/* ---------- empty places: a small line drawing in the page's own ink */
+.empty-art { display: inline-grid; color: var(--color-ink-2); }
+.empty-art svg { width: 132px; height: auto; overflow: visible; }
+.es-tint { fill: color-mix(in oklab, var(--color-accent) 30%, transparent); }
+.es-tint-2 { fill: color-mix(in oklab, var(--color-accent-2) 28%, transparent); }
+.es-tray { fill: color-mix(in oklab, var(--color-accent) 30%, var(--color-card)); }
+.es-paper { fill: var(--color-card); }
+.es-steam, .es-ink { stroke: var(--color-muted); }
+.empty-mini { display: grid; justify-items: center; gap: var(--space-2xs); padding: var(--space-xs); text-align: center; font-size: var(--text-xs); color: var(--color-muted); }
+.empty-mini .empty-art svg { width: 58px; }
 .detail-ask:not(:empty) { margin-top: var(--space-sm); }
 
 
@@ -1473,6 +1541,21 @@ button.rail-station:hover { transform: scale(1.25); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { z-index: 9999; }
 @media (prefers-reduced-motion: no-preference) {
+  .board-ghost { animation: ghost-in 180ms var(--ease-out); }
+  @keyframes ghost-in { from { opacity: 0; transform: scale(0.94); } }
+  .chip-count.is-counting { animation: count-pop 380ms var(--ease-out); }
+  @keyframes count-pop { 0% { transform: none; } 40% { transform: translateY(-3px) scale(1.45); } 70% { transform: scale(0.94); } 100% { transform: none; } }
+  .board-done-stamp.is-slamming { animation: done-slam 340ms var(--ease-in) 200ms backwards; }
+  @keyframes done-slam { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg); } 62% { opacity: 1; transform: scale(0.92); animation-timing-function: var(--ease-out); } 100% { transform: none; } }
+  .tl-today-needle::before { animation: needle-drop 420ms var(--ease-out) 260ms backwards; }
+  @keyframes needle-drop { from { transform: scaleY(0); } }
+  .es-steam path { animation: steam-rise 3.2s ease-in-out 3; }
+  .es-steam path:nth-child(2) { animation-delay: 500ms; }
+  @keyframes steam-rise { 0%, 100% { transform: none; opacity: 0.9; } 50% { transform: translateY(-4px); opacity: 0.35; } }
+  .paper-empty:hover .es-pen { animation: pen-nib 700ms var(--ease-glide); }
+  @keyframes pen-nib { 35% { transform: translate(7px, 1px); } 65% { transform: translate(16px, -1px); } }
+  .paper-empty:hover .es-sheet { animation: sheet-peek 620ms var(--ease-out); }
+  @keyframes sheet-peek { 45% { transform: translateY(-8px) rotate(-2deg); } }
   .date-stamp-tear { animation: date-tear 480ms var(--ease-in) forwards; }
   @keyframes date-tear { 0% { transform: translate(0, 0) rotate(-4deg); opacity: 1; } 35% { transform: translate(8px, 14px) rotate(6deg); opacity: 0.95; } 100% { transform: translate(24px, 76px) rotate(24deg); opacity: 0; } }
   .pod.is-rattling :is(.pill, .ic) { animation: pod-rattle 420ms var(--ease-spring) calc(var(--n, 0) * 45ms) both; }
@@ -1502,6 +1585,8 @@ button.rail-station:hover { transform: scale(1.25); }
   .rich a::after, .rte-body a::after { display: none; }
   .receipt { rotate: none; filter: none; box-shadow: inset 0 0 0 1px var(--color-rule); clip-path: none; }
   .tl-bar, .tl-key, .tl-day { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .tl-row.is-dim { opacity: 1; }
+  .tl-row.is-spot { background: none; box-shadow: none; }
   .print-foot { margin-top: var(--space-lg); font-size: 9pt; color: var(--color-muted); }
   .main { padding: 0; }
   .sheet { box-shadow: none; }
@@ -2427,7 +2512,21 @@ const WDInsights = (() => {
     return d < 0 ? 'over' : d <= 7 ? 'week' : 'later';
   }
 
-  return { internship, dueTone, dayLevel, wrapped, workdaysBetween, idleDays, dueGroup };
+  // the task list as one bar: each status' count, its share of the whole and where its piece starts
+  function workload(tasks, today) {
+    const total = tasks.length;
+    let from = 0;
+    const parts = M.STATUSES.map((status) => {
+      const n = tasks.filter((t) => t.status === status).length;
+      const share = total ? n / total : 0;
+      const part = { status, n, from, share };
+      from += share;
+      return part;
+    });
+    return { total, parts, starred: tasks.filter((t) => t.starred).length, over: tasks.filter((t) => dueGroup(t, today) === 'over').length };
+  }
+
+  return { workload, internship, dueTone, dayLevel, wrapped, workdaysBetween, idleDays, dueGroup };
 })();
 if (typeof module !== 'undefined') module.exports = WDInsights;
 
@@ -3795,6 +3894,27 @@ const WDDom = (() => {
       action || null);
   }
 
+  // line drawings for empty places: a coffee cup beside a fountain pen, or an empty letter tray
+  const svgOpen = '<svg viewBox="0 0 120 84" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">';
+  const EMPTY_ART = {
+    desk: svgOpen
+      + '<g class="es-steam"><path d="M34 26c-4-5 4-8 0-14"/><path d="M46 24c-4-5 4-8 0-14"/></g>'
+      + '<path class="es-tint" d="M20 34h40v18a14 14 0 0 1-14 14H34a14 14 0 0 1-14-14z"/><path d="M60 39h5a8 8 0 0 1 0 16h-6"/><path d="M14 73h54"/>'
+      + '<path class="es-ink" d="M76 74c6-5 9 4 15 0s8 2 13-1"/>'
+      + '<g class="es-pen"><path class="es-tint-2" d="m102 18 9 9-19 23-12-11z"/><path d="m80 39 12 11-17 12z"/><path d="m75 62 9-11"/></g></svg>',
+    tray: svgOpen
+      + '<g class="es-sheet"><path class="es-paper" d="M38 12h34l12 12v32H38z"/><path d="M72 12v12h12"/><path class="es-ink" d="M47 30h22M47 38h28"/></g>'
+      + '<path class="es-tray" d="M14 46h24l6 10h32l6-10h24v22a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z"/><path d="m14 46 10-16M106 46 96 30"/></svg>',
+  };
+  // kind picks the drawing; a title is spelled in the cut-paper letters; small fits a column, a popover or a dropdown
+  function emptyState({ kind = 'tray', title, sub, action, small = false }) {
+    const art = h('span', { class: 'empty-art is-' + kind, 'aria-hidden': 'true', html: EMPTY_ART[kind] });
+    if (small) return h('div', { class: 'empty-mini' }, art, sub ? h('p', { text: sub }) : null, action || null);
+    const box = paperWord(title, sub, action);
+    box.prepend(art);
+    return box;
+  }
+
   // A1: cards lean a little toward the pointer; zero-lag tracking while moving, smooth spring settle on release
   function tilt(container, selector, max = 7) {
     if (!container || container._tilt) return;
@@ -3852,7 +3972,7 @@ const WDDom = (() => {
   ];
   const moodMeta = (id) => MOOD_LIST.find((m) => m.id === id) || null;
 
-  return { h, append, clear, fill, datalist, progressBar, setProgress, latenessBadge, statusTag, replay, celebrate, paperWord, tilt, flip, MOOD_LIST, moodMeta };
+  return { h, append, clear, fill, datalist, progressBar, setProgress, latenessBadge, statusTag, replay, celebrate, paperWord, emptyState, tilt, flip, MOOD_LIST, moodMeta };
 })();
 
 ;
@@ -5071,6 +5191,47 @@ const WDTasksView = (() => {
     lastOpen = state.openTaskId;
   }
 
+  // 2.2: the whole list as one stacked bar, with two quick looks: starred and overdue
+  let barFrom = null, focusBack = null;
+  const FOCUS = { starred: (t) => !!t.starred, over: (t) => WDInsights.dueGroup(t, D.today()) === 'over' };
+  // a card just moved stays in view even when it no longer matches the quick look
+  const inFocus = (t) => { const f = FOCUS[WDApp.state.taskFocus]; return !f || f(t) || (!!landed && landed.id === t.id); };
+  function setFocus(id) {
+    const { state } = WDApp;
+    if (state.taskFocus === id) {
+      // back to the status filter that was on before, unless another one was picked meanwhile
+      if (focusBack && state.taskFilter === focusBack.set) state.taskFilter = focusBack.was;
+      state.taskFocus = null; focusBack = null;
+    } else {
+      const set = id === 'over' ? 'open' : 'all';
+      focusBack = { was: focusBack ? focusBack.was : state.taskFilter, set };
+      state.taskFocus = id; state.taskFilter = set;
+    }
+    state.taskLimit = PAGE;
+    renderTable(); syncSearch();
+    WDDom.replay(tableEl.querySelector('tbody'), 'is-dealing');
+    const btn = tableEl.querySelector('.focus-btn.is-' + id); if (btn) btn.focus({ preventScroll: true });
+  }
+  function workloadBar(list) {
+    const { state } = WDApp;
+    const w = WDInsights.workload(list, D.today());
+    const place = (p) => 'translateX(' + (p.from * 100).toFixed(2) + '%) scaleX(' + p.share.toFixed(4) + ')';
+    const segs = w.parts.map((p) => h('i', { class: 'wl-seg is-' + p.status, style: 'transform:' + place(p) }));
+    const old = barFrom;
+    barFrom = w.parts.map(place);
+    // each piece glides from where it was
+    if (old && !calm()) segs.forEach((s, i) => { if (old[i] !== barFrom[i]) s.animate([{ transform: old[i] }, { transform: barFrom[i] }], { duration: 420, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }); });
+    const focusBtn = (id, label, n) => h('button', { type: 'button', class: 'focus-btn is-' + id, 'aria-pressed': state.taskFocus === id ? 'true' : 'false', disabled: !n && state.taskFocus !== id,
+      onclick: () => setFocus(id) },
+    id === 'starred' ? h('span', { class: 'star-mark', 'aria-hidden': 'true', html: WDCalendarView.STAR }) : h('i', { class: 'wl-key is-over', 'aria-hidden': 'true' }),
+    label, ' ', h('span', { class: 'num chip-count', text: String(n) }));
+    return h('div', { class: 'workload' },
+      h('div', { class: 'workload-bar', role: 'img', 'aria-label': 'สัดส่วนงาน: ' + w.parts.map((p) => M.STATUS_LABEL[p.status] + ' ' + p.n).join(', ') }, segs),
+      h('div', { class: 'workload-foot' },
+        h('p', { class: 'workload-keys' }, w.parts.map((p) => h('span', {}, h('i', { class: 'wl-key is-' + p.status, 'aria-hidden': 'true' }), M.STATUS_LABEL[p.status], ' ', h('b', { class: 'num', text: String(p.n) })))),
+        h('div', { class: 'workload-focus', role: 'group', 'aria-label': 'ดูเฉพาะ' }, focusBtn('starred', 'ติดดาว', w.starred), focusBtn('over', 'เลยกำหนด', w.over))));
+  }
+
   let openBefore = null;
   function renderTable() {
     const { state } = WDApp;
@@ -5081,7 +5242,8 @@ const WDTasksView = (() => {
     openBefore = openNow;
     const filter = FILTERS.find((f) => f.id === state.taskFilter) || FILTERS[0];
     const q = state.taskQuery || '';
-    const found = state.data.tasks.filter((t) => WDSearch.taskMatches(t, q));
+    const matched = state.data.tasks.filter((t) => WDSearch.taskMatches(t, q));
+    const found = matched.filter(inFocus);
     const counts = Object.fromEntries(FILTERS.map((f) => [f.id, found.filter(f.test).length]));
     // T2: grouped by how soon each is due, most urgent first; within a group, starred then by date
     const GROUPS = [['over', 'เลยกำหนด'], ['week', 'ภายใน 7 วัน'], ['later', 'ภายหลัง'], ['none', 'ไม่กำหนดวันส่ง'], ['done', 'เสร็จแล้ว']];
@@ -5109,9 +5271,9 @@ const WDTasksView = (() => {
       [['table', 'ตาราง'], ['board', 'บอร์ด']].map(([id, label]) => h('button', { type: 'button', class: 'view-btn', 'aria-pressed': (board ? 'board' : 'table') === id ? 'true' : 'false', text: label,
         onclick: () => { state.taskView = id; closeBoardDlg(); WDApp.render(); WDDom.replay(tableEl, 'is-switching', 500); } })));
     const head = h('div', { class: 'sheet-head tasks-head' }, h('h2', { text: 'ตารางงาน' }), viewSwitch, searchBox(), addBtn);
-    if (board && state.data.tasks.length) { fill(tableEl, head, renderBoard(found)); return; }
+    if (board && state.data.tasks.length) { fill(tableEl, head, workloadBar(matched), renderBoard(found)); return; }
     if (!state.data.tasks.length) {
-      fill(tableEl, head, WDDom.paperWord('ว่าง', 'ยังไม่มีงานในตาราง กด "+ เพิ่มงาน" หรือเพิ่มจากหน้าปฏิทินในช่อง "ได้รับงาน"'));
+      fill(tableEl, head, WDDom.emptyState({ kind: 'tray', title: 'ว่าง', sub: 'ยังไม่มีงานในตาราง กด "+ เพิ่มงาน" หรือเพิ่มจากหน้าปฏิทินในช่อง "ได้รับงาน"' }));
       return;
     }
     const stamped = justDone;
@@ -5147,8 +5309,8 @@ const WDTasksView = (() => {
         h('thead', {}, h('tr', {}, [['ชื่องาน', 'col-title'], ['เช็กลิสต์', 'col-subs'], ['ผู้มอบหมาย', 'col-who'], ['วันที่', 'col-dates'], ['สถานะ', 'col-status'], ['ผลลัพธ์', 'col-result'], ['', 'col-del']]
           .map(([x, c]) => h('th', { scope: 'col', class: c, text: x })))),
         h('tbody', {}, rows)))
-      : q ? WDDom.paperWord('ไม่เจอ', 'ไม่พบงานที่มีคำว่า "' + q + '"' + (filter.id === 'all' ? '' : ' ในสถานะ "' + filter.label + '"'))
-        : WDDom.paperWord('ว่าง', 'ไม่มีงานในสถานะ "' + filter.label + '"');
+      : q ? WDDom.emptyState({ kind: 'tray', title: 'ไม่เจอ', sub: 'ไม่พบงานที่มีคำว่า "' + q + '"' + (filter.id === 'all' ? '' : ' ในสถานะ "' + filter.label + '"') })
+        : WDDom.emptyState({ kind: 'tray', title: 'ว่าง', sub: 'ไม่มีงานในสถานะ "' + filter.label + '"' });
     const left = tasks.length - limit;
     const more = left > 0 ? h('button', { type: 'button', class: 'btn show-more', onclick: () => {
       state.taskLimit = limit + PAGE;
@@ -5156,49 +5318,166 @@ const WDTasksView = (() => {
       const rowsNow = tableEl.querySelectorAll('.task-row');
       rowsNow.forEach((r, i) => { if (i >= limit) { r.style.setProperty('--i', String(Math.min(i - limit, 12))); r.classList.add('is-new'); } });
     } }, 'แสดงเพิ่มอีก ', h('span', { class: 'num', text: String(Math.min(PAGE, left)) }), ' งาน', h('span', { class: 'muted small', text: ' (เหลือ ' + left + ')' })) : null;
-    fill(tableEl, head, chips, table, more);
+    fill(tableEl, head, workloadBar(matched), chips, table, more);
   }
 
   // the board: one column per status; drag a card across (or use quick move on touch/keyboard) to change status
   function renderBoard(found) {
-    const { state } = WDApp;
+    if (landed && landed.status === 'done') doneMarks.add(landed.id);
     const cols = M.STATUSES.map((status) => {
       let list = M.sortTasks(found.filter((t) => t.status === status));
       const allDoneLen = list.length;
       if (status === 'done') list = list.slice().sort((a, b) => (b.completedDate || '').localeCompare(a.completedDate || '')).slice(0, boardDoneLimit);
       const more = status === 'done' && allDoneLen > list.length ? allDoneLen - list.length : 0;
       const body = h('div', { class: 'board-cards' }, list.map((t) => boardCard(t)),
-        list.length ? null : h('p', { class: 'board-empty', text: 'ลากการ์ดมาวางที่นี่' }),
+        list.length ? null : h('div', { class: 'board-empty' }, WDDom.emptyState({ kind: 'tray', sub: 'ลากการ์ดมาวางที่นี่', small: true })),
         more ? h('button', { type: 'button', class: 'btn btn-quiet btn-small board-more', text: 'แสดงงานเสร็จเพิ่มอีก (' + more + ' งาน)',
           onclick: () => { boardDoneLimit += 20; renderTable(); } }) : null);
       return h('section', { class: 'board-col is-' + status, 'aria-label': M.STATUS_LABEL[status],
-        ondragover: (e) => { if (e.dataTransfer.types.includes('text/x-wd-task')) { e.preventDefault(); e.currentTarget.classList.add('is-drop'); } },
-        ondragleave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('is-drop'); },
-        ondrop: (e) => {
-          e.currentTarget.classList.remove('is-drop');
-          const id = e.dataTransfer.getData('text/x-wd-task');
-          const t = id && M.findTask(state.data, id);
-          if (!t || t.status === status) return;
-          e.preventDefault();
-          landed = { id, status };
-          WDApp.mutate((d) => M.updateTask(d, id, { status }, D.today()));
-          WDApp.toast('ย้าย "' + M.taskLabel(t) + '" ไป ' + M.STATUS_LABEL[status]);
-        } },
+        dataset: { status } },
       h('h3', { class: 'board-title' }, M.STATUS_LABEL[status], ' ', h('span', { class: 'num chip-count', text: String(found.filter((t) => t.status === status).length) })),
       body);
     });
     const out = h('div', { class: 'board' }, cols);
     if (landed) {
       const card = out.querySelector('[data-id="' + landed.id + '"]');
-      if (card) { WDDom.replay(card, 'is-landed', 700); if (landed.status === 'done') setTimeout(() => WDDom.celebrate(card), 30); }
+      if (card && !landed.flown) WDDom.replay(card, 'is-landed', 700);
+      const n = out.querySelector('.board-col.is-' + landed.status + ' .board-title .chip-count');
+      if (n) WDDom.replay(n, 'is-counting', 600);
+      if (card && landed.status === 'done') {
+        const mark = card.querySelector('.board-done-stamp');
+        if (mark) WDDom.replay(mark, 'is-slamming', 700);
+        WDSound.play('stamp');
+        // once the card has settled, so the party lands on it
+        setTimeout(() => Promise.race([Promise.allSettled(card.getAnimations().map((a) => a.finished)), new Promise((r) => setTimeout(r, 500))]).then(() => WDDom.celebrate(card)), 60);
+      }
       landed = null;
     }
     return out;
   }
   let landed = null;
+  const doneMarks = new Set(); // cards put in "เสร็จ" since the page opened keep their DONE mark
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 2.1: the pointer picks the card up: it leans with its sideways speed, and a dashed slot opens where it would land
+  let drag = null;
+  function startDrag(e, card, t) {
+    if (e.button !== 0 || e.pointerType === 'touch' || drag || e.target.closest('select, button')) return;
+    drag = { id: t.id, from: t.status, card, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, float: null, ghost: null, col: null, lean: 0, lastX: e.clientX, raf: 0 };
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointercancel', cancelDrag);
+    window.addEventListener('blur', cancelDrag);
+    window.addEventListener('keydown', onDragKey, true);
+  }
+  function onDragMove(e) {
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (!drag.float) {
+      if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 6) return; // still a click
+      const r = drag.card.getBoundingClientRect();
+      drag.dx = drag.x0 - r.left; drag.dy = drag.y0 - r.top; drag.h = r.height;
+      drag.float = drag.card.cloneNode(true);
+      drag.float.classList.add('is-floating');
+      drag.float.removeAttribute('data-id');
+      drag.float.setAttribute('aria-hidden', 'true');
+      drag.float.inert = true;
+      drag.float.style.width = r.width + 'px';
+      document.body.appendChild(drag.float);
+      document.body.classList.add('is-board-dragging');
+      drag.card.classList.add('is-source');
+      getSelection().removeAllRanges();
+      drag.lastX = drag.x;
+      dragFrame();
+    }
+    overColumn();
+  }
+  function dragFrame() {
+    if (!drag || !drag.float) return;
+    // the lean eases back upright when the hand stops
+    const want = calm() ? 0 : Math.max(-9, Math.min(9, (drag.x - drag.lastX) * 0.9));
+    drag.lastX = drag.x;
+    drag.lean += (want - drag.lean) * 0.18;
+    drag.float.style.transform = 'translate(' + (drag.x - drag.dx) + 'px, ' + (drag.y - drag.dy) + 'px) rotate(' + drag.lean.toFixed(2) + 'deg)';
+    // near the top or bottom edge the page scrolls along
+    const edge = drag.y < 70 ? -9 : drag.y > window.innerHeight - 50 ? 9 : 0;
+    if (edge) { window.scrollBy(0, edge); overColumn(); }
+    drag.raf = requestAnimationFrame(dragFrame);
+  }
+  function overColumn() {
+    const hit = document.elementFromPoint(drag.x, drag.y);
+    const col = hit && hit.closest('.board-col');
+    const next = col && col.dataset.status !== drag.from ? col : null;
+    if (next === drag.col && (!next || drag.ghost.isConnected)) return;
+    if (drag.col) drag.col.classList.remove('is-drop');
+    if (drag.ghost) drag.ghost.remove();
+    drag.col = next; drag.ghost = null;
+    if (!next) return;
+    next.classList.add('is-drop');
+    const cards = [...next.querySelectorAll('.board-card')];
+    const task = (id) => M.findTask(WDApp.state.data, id);
+    const t = task(drag.id);
+    // the slot opens where sorting will put the card; finished work goes near the top
+    const order = t && next.dataset.status !== 'done' ? M.sortTasks(cards.map((c) => task(c.dataset.id)).filter(Boolean).concat([t])).indexOf(t) : 0;
+    drag.ghost = h('div', { class: 'board-ghost', 'aria-hidden': 'true', style: 'height:' + Math.round(drag.h) + 'px' });
+    next.querySelector('.board-cards').insertBefore(drag.ghost, cards[order] || (cards.length ? cards[cards.length - 1].nextSibling : null));
+  }
+  function stopDrag() {
+    const d = drag;
+    drag = null;
+    cancelAnimationFrame(d.raf);
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragEnd);
+    window.removeEventListener('pointercancel', cancelDrag);
+    window.removeEventListener('blur', cancelDrag);
+    window.removeEventListener('keydown', onDragKey, true);
+    document.body.classList.remove('is-board-dragging');
+    if (d.col) d.col.classList.remove('is-drop');
+    if (d.ghost) d.ghost.remove();
+    if (d.float) {
+      // letting go is not a click on the card
+      const eat = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', eat, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', eat, true), 30);
+    }
+    return d;
+  }
+  function onDragKey(e) { if (e.key === 'Escape' && drag.float) { e.preventDefault(); e.stopPropagation(); cancelDrag(); } }
+  // let go outside another column: the card glides home
+  function cancelDrag() {
+    const d = stopDrag();
+    if (!d.float) return;
+    const home = () => { d.float.remove(); d.card.classList.remove('is-source'); };
+    if (calm() || !d.card.isConnected) { home(); return; }
+    const r = d.card.getBoundingClientRect();
+    d.float.animate([{ transform: d.float.style.transform }, { transform: 'translate(' + r.left + 'px, ' + r.top + 'px)' }], { duration: 240, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' });
+    setTimeout(home, 240);
+  }
+  function onDragEnd() {
+    const t = M.findTask(WDApp.state.data, drag.id);
+    if (!drag.float || !drag.col || !t) { cancelDrag(); return; }
+    const status = drag.col.dataset.status;
+    const d = stopDrag();
+    const x = d.x - d.dx, y = d.y - d.dy;
+    d.float.remove();
+    d.card.classList.remove('is-source');
+    landed = { id: d.id, status, flown: !calm() };
+    WDDom.flip(tableEl, '.board-card', () => WDApp.mutate((data) => M.updateTask(data, d.id, { status }, D.today())));
+    WDApp.toast('ย้าย "' + M.taskLabel(t) + '" ไป ' + M.STATUS_LABEL[status]);
+    const card = tableEl.querySelector('.board-card[data-id="' + d.id + '"]');
+    if (!card || calm()) return;
+    // it settles into the slot from where it was let go
+    card.getAnimations().forEach((a) => { if (!a.animationName && !a.transitionProperty) a.cancel(); });
+    const r = card.getBoundingClientRect();
+    card.animate([{ transform: 'translate(' + (x - r.left) + 'px, ' + (y - r.top) + 'px) rotate(' + d.lean.toFixed(2) + 'deg)', zIndex: 3 }, { transform: 'none', zIndex: 3 }], { duration: 280, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)' });
+  }
+
+  // 2.3: a starred card has a paperclip over its corner; the wire is drawn twice so it keeps an edge on any card colour
+  const WIRE = 'd="M15 12v15a5.5 5.5 0 0 1-11 0V9a4 4 0 0 1 8 0v16a2 2 0 0 1-4 0V13"/>';
+  const CLIP = '<svg viewBox="0 0 20 38" width="17" height="32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="clip-back" ' + WIRE + '<path class="clip-wire" ' + WIRE + '</svg>';
   function boardCard(t) {
     const p = M.progress(t);
     const moveSelect = h('select', { class: 'board-move', 'aria-label': 'ย้ายสถานะของ ' + M.taskLabel(t), title: 'ย้ายไปคอลัมน์อื่น',
+      onpointerdown: (e) => e.stopPropagation(),
       onclick: (e) => e.stopPropagation(),
       onkeydown: (e) => e.stopPropagation(),
       onchange: (e) => {
@@ -5208,11 +5487,12 @@ const WDTasksView = (() => {
         WDDom.flip(tableEl, '.board-card', () => WDApp.mutate((d) => M.updateTask(d, t.id, { status: next }, D.today())));
         WDApp.toast('ย้าย "' + M.taskLabel(t) + '" ไป ' + M.STATUS_LABEL[next]);
       } }, M.STATUSES.map((s) => h('option', { value: s, selected: s === t.status, text: M.STATUS_LABEL[s] })));
-    return h('article', { class: 'board-card', draggable: 'true', tabindex: '0', dataset: { id: t.id },
-      ondragstart: (e) => { if (e.target.closest('select, button')) { e.preventDefault(); return; } WDCalendarView.dragTask(e, t.id); e.currentTarget.classList.add('is-lifted'); },
-      ondragend: (e) => e.currentTarget.classList.remove('is-lifted'),
+    return h('article', { class: 'board-card' + (t.starred ? ' is-starred' : ''), tabindex: '0', dataset: { id: t.id },
+      onpointerdown: (e) => startDrag(e, e.currentTarget, t),
       onclick: () => { WDApp.state.openTaskId = t.id; WDApp.render(); },
       onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) { WDApp.state.openTaskId = t.id; WDApp.render(); } } },
+    t.starred ? h('span', { class: 'card-paperclip', 'aria-hidden': 'true', html: CLIP }) : null,
+    t.status === 'done' && doneMarks.has(t.id) ? h('span', { class: 'board-done-stamp', 'aria-hidden': 'true', text: 'DONE' }) : null,
     h('p', { class: 'board-card-title' }, t.starred ? h('span', { class: 'star-mark', html: WDCalendarView.STAR }) : null, M.taskLabel(t)),
     p.total ? WDDom.progressBar(p.done, p.total) : null,
     h('div', { class: 'board-card-meta' }, WDExtras.dueTag(t), t.assignedBy ? h('span', { class: 'muted small', text: t.assignedBy }) : null, moveSelect));
@@ -5347,7 +5627,7 @@ const WDTasksView = (() => {
     searchEl.classList.toggle('has-query', has);
     if (!typing) {
       const filter = FILTERS.find((f) => f.id === state.taskFilter) || FILTERS[0];
-      const n = state.data.tasks.filter((t) => filter.test(t) && WDSearch.taskMatches(t, state.taskQuery)).length;
+      const n = state.data.tasks.filter((t) => filter.test(t) && inFocus(t) && WDSearch.taskMatches(t, state.taskQuery)).length;
       const before = searchEl._count.textContent;
       searchEl._count.textContent = state.taskQuery ? 'พบ ' + n + ' งาน' : '';
       if (state.taskQuery && before !== searchEl._count.textContent) WDDom.replay(searchEl._count, 'is-popping', 500);
@@ -5482,6 +5762,14 @@ const WDSummaryView = (() => {
     const lanes = W.weekTimeline(state.data, sum.start);
     const tlPop = h('div', { class: 'tl-pop', role: 'region', 'aria-live': 'polite', hidden: true });
     let pinned = null;
+    // the tasks alive on that day stand out, the others step back
+    const spot = (d) => {
+      for (const row of tlPop.parentElement.querySelectorAll('.tl-row[data-start]')) {
+        const on = d != null && Number(row.dataset.start) <= d && d <= Number(row.dataset.end);
+        row.classList.toggle('is-spot', on);
+        row.classList.toggle('is-dim', d != null && !on);
+      }
+    };
     const showDay = (iso, cell) => {
       const day = M.getDay(state.data, iso);
       const slots = M.SLOTS.map((s) => ({ s, lines: S.htmlToText(day[s].notesHtml).split('\n').map((l) => l.trim()).filter(Boolean) })).filter((x) => x.lines.length);
@@ -5490,7 +5778,7 @@ const WDSummaryView = (() => {
         slots.length ? slots.map((x) => h('div', { class: 'tl-pop-slot' },
           h('span', { class: 'tl-pop-tag is-' + x.s, text: x.s === 'morning' ? 'เช้า' : 'บ่าย' }),
           h('ul', {}, x.lines.map((l) => h('li', { text: l.replace(/^[•☐☑\-]\s*/, '') })))))
-          : h('p', { class: 'muted small', text: 'วันนี้ไม่ได้จดบันทึก' }),
+          : WDDom.emptyState({ kind: 'desk', sub: 'วันนี้ไม่ได้จดบันทึก', small: true }),
         h('button', { type: 'button', class: 'btn btn-small', text: 'ไปที่วันนี้ในปฏิทิน', onclick: () => WDApp.goToDate(iso) }));
       const t = tlPop.parentElement.getBoundingClientRect(), c = cell.getBoundingClientRect();
       tlPop.style.left = Math.max(0, Math.min(t.width - 340, c.left - t.left + c.width / 2 - 170)) + 'px';
@@ -5499,20 +5787,20 @@ const WDSummaryView = (() => {
       tlPop.hidden = false;
       WDDom.replay(tlPop, 'is-popping', 500);
     };
-    const hideDay = () => { if (!pinned) tlPop.hidden = true; };
+    const hideDay = () => { if (!pinned) { tlPop.hidden = true; spot(null); } };
     const dayCell = (iso, letter, i) => {
       const day = M.getDay(state.data, iso);
       const lines = M.SLOTS.reduce((n, s) => n + S.htmlToText(day[s].notesHtml).split('\n').filter((l) => l.trim()).length, 0);
-      const cell = h('button', { type: 'button', class: 'tl-day' + (i > 4 ? ' is-weekend' : '') + (lines ? ' has-notes' : ''), 'aria-label': D.formatThai(iso, { weekday: true }) + (lines ? ', จด ' + lines + ' บรรทัด' : ', ไม่ได้จด'),
-        onmouseenter: (e) => { if (!pinned) showDay(iso, e.currentTarget); },
+      const cell = h('button', { type: 'button', class: 'tl-day' + (i > 4 ? ' is-weekend' : '') + (iso === D.today() ? ' is-today' : '') + (lines ? ' has-notes' : ''), 'aria-label': D.formatThai(iso, { weekday: true }) + (lines ? ', จด ' + lines + ' บรรทัด' : ', ไม่ได้จด'),
+        onmouseenter: (e) => { if (!pinned) { showDay(iso, e.currentTarget); spot(i); } },
         onmouseleave: hideDay,
-        onfocus: (e) => { if (!pinned) showDay(iso, e.currentTarget); },
+        onfocus: (e) => { if (!pinned) { showDay(iso, e.currentTarget); spot(i); } },
         onblur: hideDay,
         onclick: (e) => {
           const same = pinned === iso;
           tlPop.parentElement.querySelectorAll('.tl-day.is-pinned').forEach((x) => x.classList.remove('is-pinned'));
           pinned = same ? null : iso;
-          if (pinned) { e.currentTarget.classList.add('is-pinned'); showDay(iso, e.currentTarget); } else tlPop.hidden = true;
+          if (pinned) { e.currentTarget.classList.add('is-pinned'); showDay(iso, e.currentTarget); spot(i); } else { tlPop.hidden = true; spot(null); }
         } },
       h('span', { class: 'tl-day-letter', text: letter }),
       h('b', { class: 'num', text: String(D.parseISO(iso).getDate()) }),
@@ -5520,16 +5808,21 @@ const WDSummaryView = (() => {
       return cell;
     };
     const DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+    // this week only: a dashed line from today's cell down through every lane, laid on the lanes' own columns
+    const todayIdx = isThisWeek ? D.diffDays(sum.start, D.today()) : -1;
+    const needle = todayIdx >= 0 ? h('div', { class: 'tl-needle-layer no-print', 'aria-hidden': 'true' },
+      h('span', { class: 'tl-today-needle', style: 'grid-column:' + (todayIdx + 2) }, h('span', { class: 'tl-today-tag', text: 'วันนี้' }))) : null;
     const timeline = lanes.length || sum.days.length ? h('section', { class: 'sum-section timeline-section' },
       h('h3', { class: 'sum-title', text: 'เส้นเวลาของงาน' }),
       h('div', { class: 'timeline', role: 'list' },
         h('div', { class: 'tl-row tl-head' }, h('span', { class: 'tl-head-note muted small', text: 'ชี้วันเพื่ออ่านบันทึก' }), DAYS.map((d, i) => dayCell(D.addDays(sum.start, i), d, i))),
         tlPop,
-        lanes.map((x, i) => h('div', { class: 'tl-row', role: 'listitem' },
+        lanes.map((x, i) => h('div', { class: 'tl-row', role: 'listitem', dataset: { start: String(x.from), end: String(x.to) } },
           h('button', { type: 'button', class: 'tl-label', text: M.taskLabel(x.task), title: M.taskLabel(x.task), onclick: () => WDApp.openTask(x.task.id) }),
           h('span', { class: 'tl-bar is-' + x.state + (x.continues ? ' is-continued' : '') + (x.activeToday ? ' is-active' : ''), style: 'grid-column:' + (x.from + 2) + ' / ' + (x.to + 3) + ';--i:' + Math.min(i, 10),
             title: (x.state === 'done' ? 'เสร็จ ' : x.state === 'over' ? 'เลยกำหนด ' : x.activeToday ? 'กำลังดำเนินการถึงวันนี้ ' : 'กำลังทำ ') + M.taskLabel(x.task) }))),
-        h('p', { class: 'tl-legend muted small' }, h('i', { class: 'tl-key is-done' }), 'เสร็จ', h('i', { class: 'tl-key is-open' }), 'ยังทำอยู่', h('i', { class: 'tl-key is-over' }), 'เลยกำหนด'))) : null;
+        needle),
+      h('p', { class: 'tl-legend muted small' }, h('i', { class: 'tl-key is-done' }), 'เสร็จ', h('i', { class: 'tl-key is-open' }), 'ยังทำอยู่', h('i', { class: 'tl-key is-over' }), 'เลยกำหนด')) : null;
     // S4: the week's highlight and next week's plan, and the message they make
     const note = weekNote(sum.start);
     const saveNote = (k, v) => WDApp.mutate((d) => { d.weeks[sum.start] = Object.assign({ highlight: '', next: '' }, d.weeks[sum.start], { [k]: v }); }, { fromWeekNote: true });
@@ -5566,8 +5859,8 @@ const WDSummaryView = (() => {
           h('button', { type: 'button', class: 'btn', text: 'คัดลอกเป็นข้อความ', onclick: copy }),
           h('button', { type: 'button', class: 'btn btn-primary', text: 'ส่งออก PDF', title: 'เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์', onclick: () => exportPdf(sum) }))),
       h('p', { class: 'print-only print-foot', text: 'พิมพ์จากบันทึกฝึกงาน เมื่อ ' + D.formatThai(D.today()) }),
-      parts.length ? [mentor, timeline, parts] : WDDom.paperWord('ว่าง', 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
-        h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) })));
+      parts.length ? [mentor, timeline, parts] : WDDom.emptyState({ kind: 'desk', title: 'ว่าง', sub: 'สัปดาห์นี้ยังไม่มีบันทึกหรืองาน ลองเลือกสัปดาห์อื่น หรือไปจดบันทึกที่หน้าปฏิทิน',
+        action: h('button', { type: 'button', class: 'btn', text: 'ไปหน้าปฏิทิน', onclick: () => WDApp.goToDate(sum.start) }) }));
     fill(main, sheet);
     flipDir = null;
     reels(main);
@@ -5738,7 +6031,7 @@ const WDSearchBox = (() => {
           h('span', { class: 'num', text: D.formatThai(r.date, { weekday: true }) }),
           h('span', { class: 'muted', text: r.type === 'day' ? 'บันทึก' + M.SLOT_LABEL[r.slot] : 'งาน: ' + r.title })),
         h('span', { class: 'hit-snippet' }, highlight(r.snippet, q))))
-        : h('p', { class: 'empty', text: 'ไม่พบ "' + q + '"' }));
+        : WDDom.emptyState({ kind: 'tray', sub: 'ไม่พบ "' + q + '"', small: true }));
       box.hidden = false;
       input.setAttribute('aria-expanded', 'true');
     }

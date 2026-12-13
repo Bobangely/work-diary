@@ -94,6 +94,20 @@ const WDInsights = (() => {
     return d < 0 ? 'over' : d <= 7 ? 'week' : 'later';
   }
 
-  return { internship, dueTone, dayLevel, wrapped, workdaysBetween, idleDays, dueGroup };
+  // the task list as one bar: each status' count, its share of the whole and where its piece starts
+  function workload(tasks, today) {
+    const total = tasks.length;
+    let from = 0;
+    const parts = M.STATUSES.map((status) => {
+      const n = tasks.filter((t) => t.status === status).length;
+      const share = total ? n / total : 0;
+      const part = { status, n, from, share };
+      from += share;
+      return part;
+    });
+    return { total, parts, starred: tasks.filter((t) => t.starred).length, over: tasks.filter((t) => dueGroup(t, today) === 'over').length };
+  }
+
+  return { workload, internship, dueTone, dayLevel, wrapped, workdaysBetween, idleDays, dueGroup };
 })();
 if (typeof module !== 'undefined') module.exports = WDInsights;
