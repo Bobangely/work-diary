@@ -33,7 +33,7 @@ const WDCalendarView = (() => {
   // the internship rail only redraws when its dates or the day change, so the train does not restart on every edit
   function renderRail() {
     const s = WDApp.state.data.settings;
-    const key = JSON.stringify(s.internship || null) + '|' + D.today() + '|' + s.customHolidays.length;
+    const key = JSON.stringify(s.internship || null) + '|' + D.today() + '|' + s.customHolidays.length + '|' + WDTrain.kindOf(s);
     if (key === railKey) return;
     railKey = key;
     fill(railEl, WDExtras.rail());

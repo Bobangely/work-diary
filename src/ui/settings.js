@@ -116,8 +116,23 @@ const WDSettings = (() => {
         h('span', { class: 'num', text: D.formatThai(m.date) }), h('span', { text: m.label }),
         h('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'ลบ', onclick: () => { save({ milestones: ms.filter((x) => x !== m) }); WDApp.render(); } })))) : null,
       form,
+      trainPicker(),
       h('div', { class: 'row-actions' },
         h('button', { type: 'button', class: 'btn', text: 'ดูสรุปฝึกงาน', onclick: () => WDExtras.openWrapped() })));
+  }
+
+  // which train runs on the rail; kept in the data file, so both machines show the same one
+  function trainPicker() {
+    const now = WDTrain.kindOf(WDApp.state.data.settings);
+    return h('fieldset', { class: 'train-picker' }, h('legend', { text: 'รถไฟบนราง' }),
+      h('div', { class: 'train-options' }, Object.entries(WDTrain.KINDS).map(([id, k]) => h('label', { class: 'train-option' },
+        h('input', { type: 'radio', name: 'train', value: id, class: 'visually-hidden', checked: id === now, onchange: () => {
+          WDApp.mutate((d) => { d.settings.train = id; });
+          // the page was redrawn: keep the keyboard on the picked one
+          const again = document.querySelector('.train-option input[value="' + id + '"]'); if (again) again.focus({ preventScroll: true });
+          WDApp.toast('เปลี่ยนเป็น' + k.label + 'แล้ว');
+        } }),
+        h('span', { class: 'train-art', html: k.svg() }), h('span', { class: 'train-name', text: k.label })))));
   }
 
   function fileBlock() {

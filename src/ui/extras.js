@@ -4,7 +4,6 @@ const WDExtras = (() => {
   const { h, clear, fill } = WDDom;
   const D = WDDates, M = WDModel, I = WDInsights, S = WDSanitize;
 
-  const TRAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/></svg>';
 
   function workday() {
     const custom = WDApp.state.data.settings.customHolidays;
@@ -12,7 +11,7 @@ const WDExtras = (() => {
   }
   const progress = () => I.internship(WDApp.state.data.settings.internship, D.today(), workday());
 
-  // ---------- 1. the internship rail: a little train with steam puffs, night headlight + stars, and clickable stations
+  // ---------- 1. the internship rail: the train picked in settings, night headlight + stars, and stations that speak up when pointed at
   function rail() {
     const p = progress();
     if (!p) return null;
@@ -20,12 +19,21 @@ const WDExtras = (() => {
       : p.state === 'after' ? ['จบฝึกงานแล้ว ', h('b', { class: 'num', text: String(p.total) }), ' วันทำงาน']
         : ['เหลือ ', h('b', { class: 'num', text: String(p.left) }), ' วันทำงาน'];
     let openPop = null;
-    const closePop = () => { if (openPop) { openPop.remove(); openPop = null; } };
+    let leaving = null;
+    const closePop = () => { clearTimeout(leaving); if (openPop) { openPop.remove(); openPop = null; } };
+    // a short wait lets the pointer travel from the station into its message
+    const closeSoon = () => { clearTimeout(leaving); leaving = setTimeout(() => { if (openPop && !openPop._pinned) closePop(); }, 220); };
     let track;
-    const showStation = (btn, label, dateIso, pctAt) => {
-      const same = openPop && openPop._for === btn;
+    // pointing at a station (or tabbing to it) opens its message; a click keeps it open, a second click puts it away
+    const showStation = (btn, label, dateIso, pctAt, pin) => {
+      clearTimeout(leaving);
+      if (openPop && openPop._for === btn) {
+        if (!pin) return;
+        if (openPop._pinned) closePop(); else openPop._pinned = true;
+        return;
+      }
+      if (!pin && openPop && openPop._pinned) return;
       closePop();
-      if (same) return;
       const diff = D.diffDays(D.today(), dateIso);
       const status = diff === 0 ? 'วันนี้!' : diff > 0 ? 'อีก ' + diff + ' วัน' : 'ผ่านมาแล้ว ' + (-diff) + ' วัน';
       const pop = h('div', { class: 'rail-pop', role: 'dialog', 'aria-label': label, style: '--at:' + pctAt + '%' },
@@ -33,34 +41,38 @@ const WDExtras = (() => {
         h('span', { class: 'small num muted', text: D.formatThai(dateIso, { weekday: true }) + ' · ' + status }),
         h('button', { type: 'button', class: 'btn btn-small', text: 'ไปวันนั้นในปฏิทิน', onclick: (e) => { e.stopPropagation(); closePop(); WDApp.goToDate(dateIso); } }));
       pop._for = btn;
+      pop._pinned = !!pin;
+      pop.addEventListener('pointerenter', () => clearTimeout(leaving));
+      pop.addEventListener('pointerleave', closeSoon);
       track.appendChild(pop);
       openPop = pop;
       const onOut = (e) => { if (!pop.contains(e.target) && !btn.contains(e.target)) { closePop(); document.removeEventListener('mousedown', onOut); } };
       setTimeout(() => document.addEventListener('mousedown', onOut), 0);
     };
-    track = h('div', { class: 'rail-track', role: 'group', 'aria-label': 'ฝึกงานไปแล้ว ' + p.done + ' จาก ' + p.total + ' วันทำงาน' },
+    const station = (cls, at, label, date, short) => {
+      const show = (e, pin) => showStation(e.currentTarget, label, date, at, pin);
+      return h('button', { type: 'button', class: 'rail-station' + cls, style: '--at:' + at + '%', 'aria-label': 'สถานี ' + label + ' ' + D.formatThai(date),
+        onpointerenter: (e) => { if (e.pointerType !== 'touch') show(e); }, onpointerleave: closeSoon, onfocus: (e) => { if (e.currentTarget.matches(':focus-visible')) show(e); }, onblur: closeSoon,
+        onkeydown: (e) => { if (e.key === 'Escape') closePop(); }, onclick: (e) => show(e, true) },
+      h('span', { class: 'rail-station-label', text: short }));
+    };
+    const kind = WDTrain.kindOf(WDApp.state.data.settings), look = WDTrain.KINDS[kind];
+    const stops = p.milestones.map((m) => ({ pct: m.pct, el: station(m.passed ? ' is-passed' : '', m.pct.toFixed(1), m.label, m.date, m.label) }));
+    const last = station(' is-end', '100', 'วันสุดท้ายของการฝึกงาน', p.end, 'ปลายทาง');
+    const done = h('span', { class: 'rail-done' });
+    const train = h('span', { class: 'rail-train is-' + kind, 'aria-hidden': 'true', style: '--lamp:' + look.lamp + 'px' }, h('span', { class: 'rail-headlight' }), h('span', { html: look.svg() }));
+    track = h('div', { class: 'rail-track', role: 'group', style: '--train-w:' + look.w + 'px', 'aria-label': 'ฝึกงานไปแล้ว ' + p.done + ' จาก ' + p.total + ' วันทำงาน' },
       h('span', { class: 'rail-stars', 'aria-hidden': 'true' }),
-      h('span', { class: 'rail-done', style: '--p:' + p.pct.toFixed(1) }),
-      p.milestones.map((m) => h('button', { type: 'button', class: 'rail-station' + (m.passed ? ' is-passed' : ''), style: '--at:' + m.pct.toFixed(1) + '%', title: m.label + ' ' + D.formatThai(m.date),
-        'aria-label': 'สถานี ' + m.label + ' ' + D.formatThai(m.date), onclick: (e) => showStation(e.currentTarget, m.label, m.date, m.pct.toFixed(1)) },
-        h('span', { class: 'rail-station-label', text: m.label }))),
-      h('button', { type: 'button', class: 'rail-station is-end', style: '--at:100%', title: 'วันสุดท้าย ' + D.formatThai(p.end),
-        'aria-label': 'ปลายทาง ' + D.formatThai(p.end), onclick: (e) => showStation(e.currentTarget, 'วันสุดท้ายของการฝึกงาน', p.end, '100') },
-        h('span', { class: 'rail-station-label', text: 'ปลายทาง' })),
-      h('span', { class: 'rail-run', style: '--p:' + p.pct.toFixed(1) },
-        h('span', { class: 'rail-train', 'aria-hidden': 'true' },
-          h('span', { class: 'rail-puff' }),
-          h('span', { class: 'rail-puff p2' }),
-          h('span', { class: 'rail-headlight' }),
-          h('span', { html: TRAIN }))));
+      h('span', { class: 'rail-bed', 'aria-hidden': 'true' }),
+      done, train, stops.map((x) => x.el), last);
     const el = h('section', { class: 'rail sheet', 'aria-label': 'ช่วงฝึกงาน' },
       h('div', { class: 'rail-text' },
         h('p', { class: 'rail-head' }, head),
         h('p', { class: 'muted small num', text: D.formatThai(p.start) + ' – ' + D.formatThai(p.end) })),
       track,
       h('button', { type: 'button', class: 'btn' + (p.state === 'after' ? ' btn-primary' : ''), text: 'ดูสรุปฝึกงาน', onclick: openWrapped }));
-    // the train sets off from the start each time the page opens
-    requestAnimationFrame(() => el.classList.add('is-running'));
+    // once it is on the page and has a width
+    requestAnimationFrame(() => WDTrain.drive(track, train, done, stops.concat({ pct: 100, el: last }), kind, p.pct));
     return el;
   }
 

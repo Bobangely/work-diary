@@ -930,12 +930,13 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
   .tl-bar { animation: tl-grow 480ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms + 120ms); }
   @keyframes tl-grow { from { transform: scaleX(0); } }
   .week-field.is-filled { animation: tick-pop 360ms var(--ease-out); }
-  .rail .rail-done { transition: transform 1400ms var(--ease-out); }
-  .rail .rail-run { transition: transform 1400ms var(--ease-out); }
-  .rail:not(.is-running) .rail-done { transform: scaleX(0); }
-  .rail:not(.is-running) .rail-run { transform: none; }
-  .rail.is-running .rail-train svg { animation: train-chug 420ms steps(2) 4; }
-  @keyframes train-chug { 50% { translate: 0 -1px; } }
+  .rail-pop { animation: rail-pop-in 300ms var(--ease-spring) backwards; transform-origin: 50% 0; }
+  @keyframes rail-pop-in { from { opacity: 0; transform: translateY(-8px) scale(0.86); } }
+  .train-option:hover .tr-wheel { animation: wheel-spin 900ms linear infinite; }
+  @keyframes wheel-spin { to { transform: rotate(360deg); } }
+  .train-option:hover .tr-car { animation: car-bob 420ms ease-in-out infinite alternate; }
+  .train-option:hover .tr-car:nth-of-type(2) { animation-delay: -140ms; } .train-option:hover .tr-car:nth-of-type(3) { animation-delay: -280ms; }
+  @keyframes car-bob { to { transform: translateY(-1.2px); } }
   .wr-slide[data-dir="next"] { animation: wr-in-next 420ms var(--ease-settle) both; }
   .wr-slide[data-dir="prev"] { animation: wr-in-prev 420ms var(--ease-settle) both; }
   .wr-slide .wr-big { animation: wr-pop 420ms 120ms var(--ease-spring) both; }
@@ -1091,17 +1092,24 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 .rail { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-lg); padding: var(--space-sm) var(--space-lg); }
 .rail-head { font-size: var(--text-md); font-weight: 500; color: var(--color-ink-2); white-space: nowrap; }
 .rail-head b { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; color: var(--color-ink); }
-.rail-track { position: relative; height: 44px; margin: var(--space-xs) var(--space-sm) var(--space-md); }
-.rail-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 10px; translate: 0 -50%; border-radius: 4px; background: repeating-linear-gradient(90deg, var(--color-edge) 0 4px, transparent 4px 14px); }
-.rail-track::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 2px); height: 4px; border-radius: 2px; background: var(--color-rule); }
-.rail-done { position: absolute; left: 0; top: calc(50% - 3px); z-index: 1; width: 100%; height: 6px; border-radius: 3px; background: var(--pill-note); box-shadow: 0 2px 0 var(--color-accent-deep); transform: scaleX(calc(var(--p) / 100)); transform-origin: left; }
-.rail-station { position: absolute; left: var(--at); top: 50%; z-index: 2; width: 14px; height: 14px; translate: -50% -50%; border-radius: 50%; background: var(--color-card); box-shadow: inset 0 0 0 3px var(--color-muted); }
+/* the train waits in a yard left of the first day, so the whole of it shows and its nose marks today */
+.rail-track { --rail-y: 50px; position: relative; height: 62px; margin: 0 var(--space-sm) var(--space-md) calc(var(--train-w, 0px) + var(--space-2xs)); }
+.rail-bed { position: absolute; left: calc(-1 * var(--train-w, 0px)); right: 0; top: calc(var(--rail-y) - 5px); height: 10px; }
+.rail-bed i { position: absolute; top: 0; width: 4px; height: 10px; border-radius: 1px; background: var(--color-edge); }
+.rail-track::after { content: ""; position: absolute; left: calc(-1 * var(--train-w, 0px)); right: 0; top: calc(var(--rail-y) - 2px); height: 4px; border-radius: 2px; background: var(--color-rule); }
+.rail-done { position: absolute; left: calc(-1 * var(--train-w, 0px)); top: calc(var(--rail-y) - 3px); z-index: 1; width: calc(100% + var(--train-w, 0px)); height: 6px; border-radius: 3px; background: var(--pill-note); box-shadow: 0 2px 0 var(--color-accent-deep); transform: scaleX(0); transform-origin: left; }
+.rail-station { position: absolute; left: var(--at); top: var(--rail-y); z-index: 4; width: 14px; height: 14px; translate: -50% -50%; border-radius: 50%; background: var(--color-card); box-shadow: inset 0 0 0 3px var(--color-muted); }
 .rail-station.is-passed { box-shadow: inset 0 0 0 3px var(--color-accent-deep); background: var(--pill-note); }
 .rail-station.is-end { width: 18px; height: 18px; border-radius: 5px; background: var(--color-accent-3); box-shadow: 0 2px 0 var(--color-accent-3-deep); }
 .rail-station-label { position: absolute; top: calc(100% + 4px); left: 50%; translate: -50% 0; white-space: nowrap; font-size: var(--text-xs); color: var(--color-ink-2); }
-.rail-run { position: absolute; inset: 0; z-index: 3; pointer-events: none; transform: translateX(calc(var(--p) * 1%)); }
-.rail-train { position: absolute; left: 0; top: 50%; display: grid; place-items: center; width: 34px; height: 34px; translate: -50% -60%; border-radius: 10px; background: var(--day-4); color: var(--color-ink); box-shadow: 0 3px 0 var(--color-edge), inset 0 0 0 1.5px var(--shade-15); }
-.rail-train svg { width: 22px; height: 22px; }
+.rail-train { position: absolute; left: 0; bottom: calc(100% - var(--rail-y) + 2px); z-index: 3; cursor: grab; touch-action: none; user-select: none; }
+.rail-train.is-held { cursor: grabbing; }
+.tr-svg { display: block; overflow: visible; }
+.tr-svg :is(rect, circle, path) { stroke: var(--color-ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.tr-svg .tr-line { fill: none; stroke-width: 1.3; } .tr-svg .tr-link { fill: none; stroke-width: 2.4; } .tr-svg .tr-band { fill: var(--day-4); stroke: none; }
+.tr-car { transform-box: fill-box; transform-origin: 50% 100%; } .tr-wheel { transform-box: fill-box; transform-origin: 50% 50%; }
+.tr-red { fill: var(--day-6); } .tr-yellow { fill: var(--pill-note); } .tr-blue { fill: var(--day-4); } .tr-green { fill: var(--day-2); } .tr-wood { fill: color-mix(in oklab, var(--day-3) 55%, var(--color-paper-3)); }
+.tr-cream { fill: var(--color-glint); } .tr-glass { fill: var(--color-sugar); } .tr-grey { fill: var(--color-edge); } .tr-coal { fill: var(--color-muted); } .tr-lamp { fill: var(--color-accent); }
 
 /* ---------- Wrapped: full-screen slides, each in a day colour */
 .wrapped { width: min(580px, 94vw); max-width: none; border: 0; padding: var(--space-md); border-radius: 36px; background: var(--grain), var(--color-ink); box-shadow: var(--shadow-lift); overflow: visible; }
@@ -1493,10 +1501,11 @@ button.tl-day.is-today.is-weekend { background: var(--color-cell); }
 .pod-mood-stamp { display: inline-flex; align-items: center; gap: var(--space-2xs); padding: 0 var(--space-xs); border-radius: 99px; font-size: var(--text-xs); font-weight: 700; background: var(--mc); color: var(--color-accent-ink); rotate: -2deg; }
 /* internship rail: steam puffs, dark-mode headlight + stars, clickable stations */
 button.rail-station { padding: 0; border: 0; cursor: pointer; transition: transform var(--dur-micro) var(--ease-spring); }
+button.rail-station::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
 button.rail-station:hover { transform: scale(1.25); }
-.rail-puff { position: absolute; left: -12px; top: -10px; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in oklab, var(--color-glint) 80%, var(--color-paper-3)); opacity: 0; pointer-events: none; }
-.rail-puff.p2 { left: -18px; top: -16px; width: 12px; height: 12px; }
-.rail-headlight { position: absolute; left: 28px; top: 50%; width: 52px; height: 28px; translate: 0 -50%; clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 62%); background: linear-gradient(90deg, var(--color-headlight), transparent); opacity: 0; pointer-events: none; transition: opacity var(--dur-short) var(--ease-out); }
+button.rail-station.is-greeting { transform: translateY(-5px) scale(1.25); }
+.rail-puff { position: absolute; z-index: 2; border-radius: 50%; background: color-mix(in oklab, var(--color-glint) 80%, var(--color-paper-3)); pointer-events: none; }
+.rail-headlight { position: absolute; left: calc(100% - 8px); top: var(--lamp, 50%); width: 52px; height: 28px; translate: 0 -50%; clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 62%); background: linear-gradient(90deg, var(--color-headlight), transparent); opacity: 0; pointer-events: none; transition: opacity var(--dur-short) var(--ease-out); }
 [data-mode="dark"] .rail-headlight { opacity: 1; }
 .rail-stars { position: absolute; inset: -6px 10px auto; height: 14px; pointer-events: none; opacity: 0; transition: opacity var(--dur-short) var(--ease-out); background: radial-gradient(circle 1.2px at 14% 40%, var(--color-accent) 99%, transparent), radial-gradient(circle 1px at 37% 25%, var(--color-glint) 99%, transparent), radial-gradient(circle 1.3px at 62% 55%, var(--color-accent) 99%, transparent), radial-gradient(circle 1px at 84% 30%, var(--color-glint) 99%, transparent); }
 [data-mode="dark"] .rail-stars { opacity: 0.9; }
@@ -1504,7 +1513,7 @@ button.rail-station:hover { transform: scale(1.25); }
   :root:not([data-mode]) .rail-headlight { opacity: 1; }
   :root:not([data-mode]) .rail-stars { opacity: 0.9; }
 }
-.rail-pop { position: absolute; top: calc(100% + 6px); left: clamp(96px, var(--at, 50%), calc(100% - 96px)); translate: -50% 0; z-index: var(--z-dropdown); min-width: 192px; padding: var(--space-xs) var(--space-sm); border-radius: 14px; background: var(--grain), var(--color-card); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); display: grid; gap: var(--space-3xs); text-align: left; }
+.rail-pop { position: absolute; top: calc(100% + 26px); left: clamp(96px, var(--at, 50%), calc(100% - 96px)); translate: -50% 0; z-index: var(--z-dropdown); min-width: 192px; padding: var(--space-xs) var(--space-sm); border-radius: 14px; background: var(--grain), var(--color-card); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); display: grid; gap: var(--space-3xs); text-align: left; }
 .rail-pop b { font-family: var(--font-display); font-size: var(--text-sm); }
 /* focus paper writing dialog */
 .rte-focus-btn { margin-left: auto; padding: 0 var(--space-xs); display: inline-flex; align-items: center; gap: var(--space-2xs); font-family: var(--font-display); font-size: var(--text-xs); font-weight: 500; }
@@ -1533,6 +1542,15 @@ button.rail-station:hover { transform: scale(1.25); }
   .rc-line > span:first-child { white-space: nowrap; }
   .rc-line b { font-size: var(--text-md); }
 }
+/* train picker in settings */
+.train-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.train-picker legend { padding: 0; margin-bottom: var(--space-2xs); font-size: var(--text-sm); color: var(--color-ink-2); }
+.train-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(172px, 1fr)); gap: var(--space-xs); }
+.train-option { display: grid; justify-items: center; align-content: end; gap: var(--space-xs); padding: var(--space-sm) var(--space-xs) var(--space-xs); border-radius: 14px; background: var(--color-cell); box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 var(--color-edge); cursor: pointer; position: relative; transition: translate var(--dur-micro) var(--ease-snap); }
+.train-option:hover { translate: 0 -2px; }
+.train-option:has(:checked) { background: color-mix(in oklab, var(--color-accent) 28%, var(--color-card)); box-shadow: inset 0 0 0 2px var(--color-accent-deep), 0 3px 0 var(--color-accent-deep); }
+.train-option:has(:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.train-name { font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; }
 /* sound switch in settings */
 .sound-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) var(--space-sm); border-radius: 12px; background: var(--color-cell); box-shadow: inset 0 0 0 1px var(--color-rule); }
 .sound-switch { position: relative; width: 48px; height: 28px; padding: 0; border: 0; border-radius: 99px; background: var(--color-paper-3); cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-rule); transition: background-color var(--dur-short) var(--ease-out); flex: none; }
@@ -1564,9 +1582,6 @@ button.rail-station:hover { transform: scale(1.25); }
   @keyframes pod-rattle { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-7px) scale(1.12) rotate(10deg); } 75% { transform: translateY(2px) scale(0.96); } 100% { transform: none; } }
   .mood-btn.is-slamming { animation: mood-slam 360ms var(--ease-spring); }
   @keyframes mood-slam { 0% { transform: scale(1.38) rotate(-12deg); } 65% { transform: scale(0.93) rotate(-1deg); } 100% { transform: none; } }
-  .rail.is-running .rail-puff { animation: rail-puff 900ms var(--ease-out) 2; }
-  .rail.is-running .rail-puff.p2 { animation-delay: 320ms; }
-  @keyframes rail-puff { 0% { opacity: 0.85; transform: translate(0, 0) scale(0.5); } 100% { opacity: 0; transform: translate(-18px, -18px) scale(1.8); } }
   .tl-bar.is-active::after { animation: active-dot 1.8s ease-in-out infinite; }
   @keyframes active-dot { 0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-accent-2) 25%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-accent-2) 10%, transparent); } }
 }
@@ -4085,6 +4100,170 @@ const WDDatePicker = (() => {
 })();
 
 ;
+// ---- src/ui/train.js
+// WDTrain — the three trains of the internship rail, and how they move: wheels that turn with the distance,
+// cars that sway, smoke, sleepers that rise under the pointer, and a train that can be pulled along and rolls back to today.
+const WDTrain = (() => {
+  // colours are classes (tr-red, tr-yellow ...) so each train follows the day and night palettes
+  const wheel = (x, y, r, c) => '<g class="tr-wheel" data-r="' + r + '"><circle class="tr-' + c + '" cx="' + x + '" cy="' + y + '" r="' + r + '"/>'
+    + '<path class="tr-line" d="M' + (x - r + 2) + ' ' + y + 'h' + (2 * r - 4) + 'M' + x + ' ' + (y - r + 2) + 'v' + (2 * r - 4) + '"/></g>';
+  const box = (x, y, w, hh, r, c) => '<rect class="tr-' + c + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" rx="' + r + '"/>';
+  const shape = (d, c) => '<path class="tr-' + c + '" d="' + d + '"/>';
+  const dot = (x, y, r, c) => '<circle class="tr-' + c + '" cx="' + x + '" cy="' + y + '" r="' + r + '"/>';
+  const car = (...parts) => '<g class="tr-car">' + parts.join('') + '</g>';
+  const link = (x, y) => '<path class="tr-link" d="M' + x + ' ' + y + 'h8"/>';
+  const svg = (w, hh, body) => '<svg class="tr-svg" width="' + w + '" height="' + hh + '" viewBox="0 0 ' + w + ' ' + hh + '" aria-hidden="true">' + body + '</svg>';
+
+  const metroCar = (o) => car(box(o + 1, 8, 48, 27, 5, 'cream'), shape('M' + (o + 2) + ' 25.500h46v5h-46z', 'band'),
+    box(o + 6, 12, 9, 9, 2, 'glass'), box(o + 19, 12, 11, 20, 1.5, 'grey'), '<path class="tr-line" d="M' + (o + 24.5) + ' 12v20"/>', box(o + 34, 12, 9, 9, 2, 'glass'),
+    wheel(o + 12, 38, 4, 'grey'), wheel(o + 38, 38, 4, 'grey'));
+
+  // w, h: size of the drawing; stack: where smoke leaves; lamp: height of the headlight
+  const KINDS = {
+    steam: { label: 'หัวรถจักรไอน้ำ', w: 148, h: 47, stack: [128, 3], lamp: 25, svg: () => svg(148, 47,
+      link(40, 37) + link(82, 37)
+      + car(box(2, 18, 39, 20, 4, 'red'), box(1, 14, 42, 5, 2.5, 'cream'), box(8, 22, 9, 8, 2, 'glass'), box(24, 22, 9, 8, 2, 'glass'), wheel(11, 41, 5, 'cream'), wheel(32, 41, 5, 'cream'))
+      + car(shape('M50 24q8-9 16-4q9-5 14 4z', 'coal'), box(47, 23, 36, 15, 3, 'yellow'), wheel(56, 41, 5, 'cream'), wheel(74, 41, 5, 'cream'))
+      + car(box(89, 10, 20, 28, 3, 'blue'), box(86, 6, 26, 5, 2.5, 'red'), box(93, 14, 11, 9, 2, 'cream'), box(109, 19, 28, 17, 7, 'blue'),
+        '<path class="tr-line" d="M117 19v17M126 19v17"/>', box(124, 7, 8, 12, 1.5, 'coal'), box(121, 4, 14, 4, 2, 'yellow'), shape('M137 33l9 9h-12z', 'red'), dot(138, 25, 3, 'lamp'),
+        wheel(99, 39, 7, 'cream'), wheel(116, 41, 5, 'cream'), wheel(128, 41, 5, 'cream'))) },
+    metro: { label: 'รถไฟฟ้า', w: 156, h: 43, stack: null, lamp: 30, svg: () => svg(156, 43,
+      link(48, 32) + link(99, 32) + metroCar(0) + metroCar(51)
+      + car('<path class="tr-link" d="M116 8l5-6h8l-4 6"/>', shape('M103 13a5 5 0 0 1 5-5h26q12 0 18 14l2 8a4 4 0 0 1-4 5h-42a5 5 0 0 1-5-5z', 'cream'), shape('M104 25.500h48l1.500 5h-49.500z', 'band'),
+        shape('M134 11q8 1 12 11h-12z', 'coal'), box(108, 12, 9, 9, 2, 'glass'), box(121, 12, 9, 9, 2, 'glass'), dot(149, 28, 2.4, 'lamp'), wheel(114, 38, 4, 'grey'), wheel(141, 38, 4, 'grey'))) },
+    wood: { label: 'รถไฟไม้', w: 138, h: 46, stack: [119, 4], lamp: 22, svg: () => svg(138, 46,
+      link(37, 35) + link(77, 35)
+      + car(box(2, 27, 36, 10, 4, 'wood'), box(6, 12, 13, 15, 3, 'green'), box(21, 16, 12, 11, 5, 'red'), wheel(10, 39, 6, 'red'), wheel(30, 39, 6, 'red'))
+      + car(box(43, 27, 35, 10, 4, 'wood'), shape('M48 27l9-16 9 16z', 'yellow'), dot(70, 21, 5.5, 'blue'), wheel(51, 39, 6, 'blue'), wheel(70, 39, 6, 'blue'))
+      + car(box(84, 27, 48, 10, 4, 'wood'), box(87, 8, 19, 19, 4, 'red'), box(91, 12, 10, 8, 3, 'cream'), box(106, 15, 23, 12, 5, 'yellow'), box(115, 5, 8, 10, 3, 'green'),
+        dot(131, 22, 3.5, 'lamp'), wheel(95, 38, 7, 'green'), wheel(121, 38, 7, 'green'))) },
+  };
+  // the train picked in settings; steam until one is picked
+  const kindOf = (settings) => (settings && Object.prototype.hasOwnProperty.call(KINDS, settings.train) ? settings.train : 'steam');
+
+  // track: .rail-track; pct: how far today is. Runs frames only while something moves.
+  function drive(track, train, done, stations, kind, pct) {
+    const K = KINDS[kind], calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cars = [...train.querySelectorAll('.tr-car')], wheels = [...train.querySelectorAll('.tr-wheel')];
+    const bed = track.querySelector('.rail-bed');
+    let T = 0, sleepers = [], x = 0, v = 0, rolled = 0, hop = 0, hopV = 0, pointer = null, over = false, drag = null, arrive = null, frame = 0, lastPuff = 0, clock = 0;
+    const home = () => (T * pct) / 100;
+
+    function lay() {
+      T = track.clientWidth;
+      bed.replaceChildren();
+      sleepers = [];
+      for (let at = -K.w; at < T; at += 14) {
+        const el = document.createElement('i');
+        el.style.left = at + K.w + 'px';
+        bed.appendChild(el);
+        sleepers.push({ el, at: at + 2, y: 0 });
+      }
+    }
+    function puff() {
+      if (!K.stack || calm() || document.hidden) return;
+      const p = document.createElement('i');
+      p.className = 'rail-puff';
+      const s = 7 + Math.random() * 6;
+      p.style.cssText = 'width:' + s + 'px;height:' + s + 'px;left:' + (x - K.w + K.stack[0] - s / 2) + 'px;top:' + (train.offsetTop + K.stack[1] - s) + 'px';
+      track.appendChild(p);
+      p.animate([{ opacity: 0.9, transform: 'scale(0.6)' }, { opacity: 0, transform: 'translate(' + (-14 - Math.max(0, v) * 3 - Math.random() * 8) + 'px, -22px) scale(2.1)' }], { duration: 900, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      setTimeout(() => p.remove(), 900);
+    }
+    function pose(speed) {
+      const still = calm();
+      train.style.transform = 'translate(' + (x - K.w).toFixed(2) + 'px, ' + hop.toFixed(2) + 'px)';
+      done.style.transform = 'scaleX(' + ((x + K.w) / (T + K.w)).toFixed(5) + ')';
+      cars.forEach((c, i) => {
+        const bob = still ? 0 : Math.sin(rolled * 0.22 + i * 1.3) * Math.min(1.2, speed * 0.5);
+        const lean = still ? 0 : Math.max(-3, Math.min(3, -v)) * (1 - i * 0.25);
+        c.style.transform = 'translateY(' + bob.toFixed(2) + 'px) rotate(' + lean.toFixed(2) + 'deg)';
+      });
+      wheels.forEach((w) => { w.style.transform = 'rotate(' + ((rolled / w.dataset.r) * 57.3).toFixed(1) + 'deg)'; });
+    }
+    // motion advances in ticks of 1/120 s, so it runs at the same pace on a 60 Hz and a 240 Hz screen
+    const TICK = 1000 / 120;
+    function tick(now, still) {
+      const before = x;
+      if (arrive) {
+        // sets off from the start each time the page opens
+        const k = Math.min(1, (now - arrive.t0) / 1400);
+        x = home() * (1 - Math.pow(1 - k, 3));
+        v = x - before;
+        if (k === 1) { arrive = null; v = 0; }
+      } else if (drag) {
+        x += (Math.max(0, Math.min(T, drag.to)) - x) * (still ? 1 : 0.2);
+        v = x - before;
+      } else if (still) { x = home(); v = 0; } else {
+        v = (v + (home() - x) * 0.002) * 0.96;
+        x += v;
+        if (Math.abs(v) < 0.03 && Math.abs(home() - x) < 0.4) { x = home(); v = 0; }
+      }
+      const idle = over && !drag && !arrive && !still && Math.abs(v) < 0.1 ? 0.6 : 0; // wheels turn on the spot while pointed at
+      rolled += x - before + idle;
+      if (hop || hopV) { hop += hopV; hopV += 0.09; if (hop >= 0) { hop = 0; hopV = 0; } }
+      const speed = Math.min(3, Math.abs(v) * 2 + idle * 1.4);
+      let waving = false;
+      for (const s of sleepers) {
+        const near = pointer == null || still ? 0 : Math.max(0, 1 - Math.abs(s.at - pointer) / 46);
+        const under = s.at > x - K.w && s.at < x;
+        const to = still ? 0 : under ? 2 * Math.min(1, speed) : -9 * near * near;
+        if (Math.abs(to - s.y) < 0.05) { if (s.y !== to) { s.y = to; s.dirty = true; } continue; }
+        s.y += (to - s.y) * 0.13; s.dirty = true; waving = true;
+      }
+      return { speed, busy: !!(arrive || drag || v || idle || hop || hopV || waving) };
+    }
+    function step(now) {
+      frame = 0;
+      if (!track.isConnected) return;
+      const still = calm();
+      if (arrive && !arrive.t0) arrive.t0 = now;
+      if (!clock || now - clock > 100) clock = now - TICK;
+      let r = { speed: 0, busy: true };
+      while (now - clock >= TICK) { clock += TICK; r = tick(clock, still); if (!r.busy) break; }
+      pose(r.speed);
+      for (const s of sleepers) if (s.dirty) { s.dirty = false; s.el.style.transform = 'translateY(' + s.y.toFixed(2) + 'px)'; }
+      for (const st of stations) st.el.classList.toggle('is-greeting', !still && r.speed > 0.3 && Math.abs((T * st.pct) / 100 - x) < 14);
+      if (r.speed > 0.8 && now - lastPuff > 260 / Math.max(0.7, r.speed * 0.6)) { lastPuff = now; puff(); }
+      if (r.busy) wake(); else clock = 0;
+    }
+    function wake() { if (!frame) frame = requestAnimationFrame(step); }
+
+    const at = (e) => e.clientX - track.getBoundingClientRect().left;
+    track.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' && !drag) return; pointer = at(e); if (drag) drag.to = pointer - drag.off; wake(); });
+    track.addEventListener('pointerleave', () => { pointer = null; wake(); });
+    train.addEventListener('pointerenter', () => {
+      over = true;
+      if (!calm()) { if (!hop && !arrive) hopV = -1.2; for (let i = 0; i < 3; i++) setTimeout(puff, i * 130); }
+      wake();
+    });
+    train.addEventListener('pointerleave', () => { over = false; wake(); });
+    train.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      train.setPointerCapture(e.pointerId);
+      arrive = null;
+      drag = { off: at(e) - x, to: x };
+      train.classList.add('is-held');
+      wake();
+    });
+    const drop = () => { if (!drag) return; drag = null; train.classList.remove('is-held'); wake(); };
+    train.addEventListener('pointerup', drop);
+    train.addEventListener('pointercancel', drop);
+    train.addEventListener('lostpointercapture', drop);
+
+    lay();
+    if (calm()) x = home(); else arrive = {};
+    pose(0);
+    wake();
+    new ResizeObserver(() => { if (Math.abs(track.clientWidth - T) < 1) return; lay(); if (!arrive && !drag) { x = home(); v = 0; pose(0); } wake(); }).observe(track);
+  }
+
+  return { KINDS, kindOf, drive };
+})();
+if (typeof module !== 'undefined') module.exports = WDTrain;
+
+;
 // ---- src/ui/extras.js
 // WDExtras — the internship rail, the Wrapped recap, the Ctrl/⌘+K palette, the evening wrap card and due-date tags.
 const WDExtras = (() => {
@@ -4092,7 +4271,6 @@ const WDExtras = (() => {
   const { h, clear, fill } = WDDom;
   const D = WDDates, M = WDModel, I = WDInsights, S = WDSanitize;
 
-  const TRAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/></svg>';
 
   function workday() {
     const custom = WDApp.state.data.settings.customHolidays;
@@ -4100,7 +4278,7 @@ const WDExtras = (() => {
   }
   const progress = () => I.internship(WDApp.state.data.settings.internship, D.today(), workday());
 
-  // ---------- 1. the internship rail: a little train with steam puffs, night headlight + stars, and clickable stations
+  // ---------- 1. the internship rail: the train picked in settings, night headlight + stars, and stations that speak up when pointed at
   function rail() {
     const p = progress();
     if (!p) return null;
@@ -4108,12 +4286,21 @@ const WDExtras = (() => {
       : p.state === 'after' ? ['จบฝึกงานแล้ว ', h('b', { class: 'num', text: String(p.total) }), ' วันทำงาน']
         : ['เหลือ ', h('b', { class: 'num', text: String(p.left) }), ' วันทำงาน'];
     let openPop = null;
-    const closePop = () => { if (openPop) { openPop.remove(); openPop = null; } };
+    let leaving = null;
+    const closePop = () => { clearTimeout(leaving); if (openPop) { openPop.remove(); openPop = null; } };
+    // a short wait lets the pointer travel from the station into its message
+    const closeSoon = () => { clearTimeout(leaving); leaving = setTimeout(() => { if (openPop && !openPop._pinned) closePop(); }, 220); };
     let track;
-    const showStation = (btn, label, dateIso, pctAt) => {
-      const same = openPop && openPop._for === btn;
+    // pointing at a station (or tabbing to it) opens its message; a click keeps it open, a second click puts it away
+    const showStation = (btn, label, dateIso, pctAt, pin) => {
+      clearTimeout(leaving);
+      if (openPop && openPop._for === btn) {
+        if (!pin) return;
+        if (openPop._pinned) closePop(); else openPop._pinned = true;
+        return;
+      }
+      if (!pin && openPop && openPop._pinned) return;
       closePop();
-      if (same) return;
       const diff = D.diffDays(D.today(), dateIso);
       const status = diff === 0 ? 'วันนี้!' : diff > 0 ? 'อีก ' + diff + ' วัน' : 'ผ่านมาแล้ว ' + (-diff) + ' วัน';
       const pop = h('div', { class: 'rail-pop', role: 'dialog', 'aria-label': label, style: '--at:' + pctAt + '%' },
@@ -4121,34 +4308,38 @@ const WDExtras = (() => {
         h('span', { class: 'small num muted', text: D.formatThai(dateIso, { weekday: true }) + ' · ' + status }),
         h('button', { type: 'button', class: 'btn btn-small', text: 'ไปวันนั้นในปฏิทิน', onclick: (e) => { e.stopPropagation(); closePop(); WDApp.goToDate(dateIso); } }));
       pop._for = btn;
+      pop._pinned = !!pin;
+      pop.addEventListener('pointerenter', () => clearTimeout(leaving));
+      pop.addEventListener('pointerleave', closeSoon);
       track.appendChild(pop);
       openPop = pop;
       const onOut = (e) => { if (!pop.contains(e.target) && !btn.contains(e.target)) { closePop(); document.removeEventListener('mousedown', onOut); } };
       setTimeout(() => document.addEventListener('mousedown', onOut), 0);
     };
-    track = h('div', { class: 'rail-track', role: 'group', 'aria-label': 'ฝึกงานไปแล้ว ' + p.done + ' จาก ' + p.total + ' วันทำงาน' },
+    const station = (cls, at, label, date, short) => {
+      const show = (e, pin) => showStation(e.currentTarget, label, date, at, pin);
+      return h('button', { type: 'button', class: 'rail-station' + cls, style: '--at:' + at + '%', 'aria-label': 'สถานี ' + label + ' ' + D.formatThai(date),
+        onpointerenter: (e) => { if (e.pointerType !== 'touch') show(e); }, onpointerleave: closeSoon, onfocus: (e) => { if (e.currentTarget.matches(':focus-visible')) show(e); }, onblur: closeSoon,
+        onkeydown: (e) => { if (e.key === 'Escape') closePop(); }, onclick: (e) => show(e, true) },
+      h('span', { class: 'rail-station-label', text: short }));
+    };
+    const kind = WDTrain.kindOf(WDApp.state.data.settings), look = WDTrain.KINDS[kind];
+    const stops = p.milestones.map((m) => ({ pct: m.pct, el: station(m.passed ? ' is-passed' : '', m.pct.toFixed(1), m.label, m.date, m.label) }));
+    const last = station(' is-end', '100', 'วันสุดท้ายของการฝึกงาน', p.end, 'ปลายทาง');
+    const done = h('span', { class: 'rail-done' });
+    const train = h('span', { class: 'rail-train is-' + kind, 'aria-hidden': 'true', style: '--lamp:' + look.lamp + 'px' }, h('span', { class: 'rail-headlight' }), h('span', { html: look.svg() }));
+    track = h('div', { class: 'rail-track', role: 'group', style: '--train-w:' + look.w + 'px', 'aria-label': 'ฝึกงานไปแล้ว ' + p.done + ' จาก ' + p.total + ' วันทำงาน' },
       h('span', { class: 'rail-stars', 'aria-hidden': 'true' }),
-      h('span', { class: 'rail-done', style: '--p:' + p.pct.toFixed(1) }),
-      p.milestones.map((m) => h('button', { type: 'button', class: 'rail-station' + (m.passed ? ' is-passed' : ''), style: '--at:' + m.pct.toFixed(1) + '%', title: m.label + ' ' + D.formatThai(m.date),
-        'aria-label': 'สถานี ' + m.label + ' ' + D.formatThai(m.date), onclick: (e) => showStation(e.currentTarget, m.label, m.date, m.pct.toFixed(1)) },
-        h('span', { class: 'rail-station-label', text: m.label }))),
-      h('button', { type: 'button', class: 'rail-station is-end', style: '--at:100%', title: 'วันสุดท้าย ' + D.formatThai(p.end),
-        'aria-label': 'ปลายทาง ' + D.formatThai(p.end), onclick: (e) => showStation(e.currentTarget, 'วันสุดท้ายของการฝึกงาน', p.end, '100') },
-        h('span', { class: 'rail-station-label', text: 'ปลายทาง' })),
-      h('span', { class: 'rail-run', style: '--p:' + p.pct.toFixed(1) },
-        h('span', { class: 'rail-train', 'aria-hidden': 'true' },
-          h('span', { class: 'rail-puff' }),
-          h('span', { class: 'rail-puff p2' }),
-          h('span', { class: 'rail-headlight' }),
-          h('span', { html: TRAIN }))));
+      h('span', { class: 'rail-bed', 'aria-hidden': 'true' }),
+      done, train, stops.map((x) => x.el), last);
     const el = h('section', { class: 'rail sheet', 'aria-label': 'ช่วงฝึกงาน' },
       h('div', { class: 'rail-text' },
         h('p', { class: 'rail-head' }, head),
         h('p', { class: 'muted small num', text: D.formatThai(p.start) + ' – ' + D.formatThai(p.end) })),
       track,
       h('button', { type: 'button', class: 'btn' + (p.state === 'after' ? ' btn-primary' : ''), text: 'ดูสรุปฝึกงาน', onclick: openWrapped }));
-    // the train sets off from the start each time the page opens
-    requestAnimationFrame(() => el.classList.add('is-running'));
+    // once it is on the page and has a width
+    requestAnimationFrame(() => WDTrain.drive(track, train, done, stops.concat({ pct: 100, el: last }), kind, p.pct));
     return el;
   }
 
@@ -4431,7 +4622,7 @@ const WDCalendarView = (() => {
   // the internship rail only redraws when its dates or the day change, so the train does not restart on every edit
   function renderRail() {
     const s = WDApp.state.data.settings;
-    const key = JSON.stringify(s.internship || null) + '|' + D.today() + '|' + s.customHolidays.length;
+    const key = JSON.stringify(s.internship || null) + '|' + D.today() + '|' + s.customHolidays.length + '|' + WDTrain.kindOf(s);
     if (key === railKey) return;
     railKey = key;
     fill(railEl, WDExtras.rail());
@@ -6191,8 +6382,23 @@ const WDSettings = (() => {
         h('span', { class: 'num', text: D.formatThai(m.date) }), h('span', { text: m.label }),
         h('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'ลบ', onclick: () => { save({ milestones: ms.filter((x) => x !== m) }); WDApp.render(); } })))) : null,
       form,
+      trainPicker(),
       h('div', { class: 'row-actions' },
         h('button', { type: 'button', class: 'btn', text: 'ดูสรุปฝึกงาน', onclick: () => WDExtras.openWrapped() })));
+  }
+
+  // which train runs on the rail; kept in the data file, so both machines show the same one
+  function trainPicker() {
+    const now = WDTrain.kindOf(WDApp.state.data.settings);
+    return h('fieldset', { class: 'train-picker' }, h('legend', { text: 'รถไฟบนราง' }),
+      h('div', { class: 'train-options' }, Object.entries(WDTrain.KINDS).map(([id, k]) => h('label', { class: 'train-option' },
+        h('input', { type: 'radio', name: 'train', value: id, class: 'visually-hidden', checked: id === now, onchange: () => {
+          WDApp.mutate((d) => { d.settings.train = id; });
+          // the page was redrawn: keep the keyboard on the picked one
+          const again = document.querySelector('.train-option input[value="' + id + '"]'); if (again) again.focus({ preventScroll: true });
+          WDApp.toast('เปลี่ยนเป็น' + k.label + 'แล้ว');
+        } }),
+        h('span', { class: 'train-art', html: k.svg() }), h('span', { class: 'train-name', text: k.label })))));
   }
 
   function fileBlock() {

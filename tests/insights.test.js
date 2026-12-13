@@ -100,3 +100,10 @@ test('workload: how many tasks sit in each status and where each piece of the ba
   assert.equal(w.over, 1); // late but finished does not count
   assert.deepEqual(I.workload([], '2026-12-10').parts.map((p) => p.share), [0, 0, 0, 0]);
 });
+
+test('train: the picked one, or steam when nothing valid is picked', () => {
+  const T = require('../src/ui/train.js');
+  assert.equal(T.kindOf({ train: 'wood' }), 'wood');
+  for (const s of [{}, null, { train: 'rocket' }, { train: 'constructor' }]) assert.equal(T.kindOf(s), 'steam');
+  for (const k of Object.values(T.KINDS)) assert.equal((k.svg().match(/class="tr-car"/g) || []).length, 3);
+});
