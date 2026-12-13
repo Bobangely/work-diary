@@ -458,7 +458,7 @@ span.history-date { cursor: default; text-decoration: none; color: var(--color-m
 /* ---------- weekly summary: the counts on one pear sheet, torn along its foot */
 .summary-sheet { max-width: 980px; margin-inline: auto; padding: 0 0 var(--space-xl); background: none; box-shadow: none; }
 .summary-sheet > :not(.sum-band) { margin-inline: 0; }
-.sum-band { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-lg); align-items: center; padding: var(--space-lg) var(--space-xl) var(--space-xl); background: var(--grain), var(--fibre), var(--color-accent); color: var(--color-accent-ink); clip-path: var(--torn); }
+.sum-band { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: var(--space-lg); align-items: center; padding: var(--space-lg) var(--space-xl) var(--space-xl); background: var(--grain), var(--fibre), var(--color-accent); color: var(--color-accent-ink); clip-path: var(--torn); }
 .sum-when { font-size: var(--text-sm); font-weight: 700; margin-bottom: var(--space-2xs); }
 .sum-heading { font-size: var(--text-3xl); line-height: 1.25; font-weight: 600; color: var(--color-accent-ink); }
 .sum-heading .num { font-weight: 400; }
