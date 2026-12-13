@@ -613,7 +613,7 @@ input.sub-add-input:focus-visible { outline: none; }
 /* a ticked line stays fully readable: the green box and a green underline say it is done */
 .rte { position: relative; }
 .tick-sweep { position: absolute; z-index: 1; height: 2px; border-radius: 1px; background: var(--color-mint-deep); transform-origin: left; pointer-events: none; }
-.rte-body li.is-sweeping { text-decoration-color: transparent; }
+.rte-body li.is-sweeping[data-check="1"] { text-decoration-color: transparent; }
 .tick-burst { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; }
 .tick-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-mint-deep); transform: rotate(var(--a)) translateX(0) scale(0); }
 .tick-burst i:nth-child(even) { background: var(--pill-note); width: 5px; height: 5px; }
@@ -833,6 +833,7 @@ input.task-search-input::-webkit-search-cancel-button { display: none; }
 
 /* ---------- motion: plays when something changes, once */
 @media (prefers-reduced-motion: no-preference) {
+  .tl-pop.is-popping { animation: label-pop var(--dur-long) var(--ease-spring) both; }
   .sk-pill, .sk-card { animation: sk-pulse 1.2s ease-in-out infinite alternate; }
   @keyframes sk-pulse { to { opacity: 0.55; } }
   .save-status.is-stamped { animation: save-stamp 520ms var(--ease-spring); }
@@ -1311,6 +1312,27 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 var(--space-2xs); bord
 .cal-cell:not(.has-entry):not(.is-out)::before { content: ""; right: 30px; width: 13px; height: 13px; background: var(--color-accent-2); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E") center / contain no-repeat; }
 .cal-cell:not(.has-entry):not(.is-out)::after { content: "จด"; right: 10px; font-size: var(--text-xs); font-weight: 700; line-height: 1; color: var(--color-accent-2); }
 .cal-cell:not(.has-entry):not(.is-out):hover::before, .cal-cell:not(.has-entry):not(.is-out):hover::after { opacity: 1; transform: none; }
+
+/* the timeline's header is a row of day cells; point at one to read that day's notes */
+.timeline { position: relative; }
+.tl-head { align-items: stretch; margin-bottom: var(--space-xs); }
+.tl-head-note { align-self: center; }
+button.tl-day { display: grid; justify-items: center; gap: var(--space-3xs); min-height: 78px; padding: var(--space-2xs) var(--space-3xs); border: 0; border-radius: 12px; background: var(--color-cell); color: var(--color-ink); font: inherit; cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-rule); transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap), background-color var(--dur-short) var(--ease-out); }
+button.tl-day b { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; line-height: 1.1; }
+.tl-day-letter { font-size: var(--text-xs); font-weight: 700; color: var(--color-ink-2); }
+.tl-day-count { padding: 0 var(--space-2xs); border-radius: 6px; background: var(--pill-note); color: var(--color-accent-ink); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
+.tl-day-count.is-empty { background: none; color: var(--color-muted); }
+button.tl-day.has-notes { background: color-mix(in oklab, var(--pill-note) 22%, var(--color-cell)); }
+button.tl-day.is-weekend { background: transparent; }
+button.tl-day:hover, button.tl-day.is-pinned { translate: 0 -2px; box-shadow: inset 0 0 0 1px var(--color-edge), 0 3px 0 var(--color-edge); }
+button.tl-day.is-pinned { box-shadow: inset 0 0 0 2px var(--color-accent-2), 0 3px 0 var(--color-edge); }
+.tl-pop { --arrow: 170px; position: absolute; z-index: var(--z-dropdown); width: 340px; padding: var(--space-sm) var(--space-md); border-radius: 16px; background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 4px 0 var(--color-edge), var(--shadow-lift); }
+.tl-pop::before { content: ""; position: absolute; top: -7px; left: calc(var(--arrow) - 7px); width: 14px; height: 14px; rotate: 45deg; border-radius: 3px; background: var(--color-card); box-shadow: -1px -1px 0 var(--color-rule); }
+.tl-pop-date { font-family: var(--font-display); font-weight: 600; margin-bottom: var(--space-2xs); }
+.tl-pop-slot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-xs); align-items: start; margin-bottom: var(--space-xs); }
+.tl-pop-slot ul { margin: 0; padding-left: 1em; font-size: var(--text-sm); line-height: 1.6; }
+.tl-pop-tag { padding: 0 var(--space-2xs); border-radius: 6px; font-size: var(--text-xs); font-weight: 700; background: var(--color-accent); color: var(--color-accent-ink); }
+.tl-pop-tag.is-afternoon { background: color-mix(in oklab, var(--color-accent-3) 70%, var(--color-card)); }
 
 .print-only { display: none; }
 /* the weekly summary as one tidy A4 report: no paper grain or tinted fills, cards never split across pages */

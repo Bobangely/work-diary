@@ -401,7 +401,7 @@ const WDEditor = (() => {
         s.className = 'tick-sweep';
         s.setAttribute('aria-hidden', 'true');
         s.style.left = (ln.left - w.left) + 'px';
-        s.style.top = (ln.bottom - w.top + 2) + 'px';
+        s.style.top = (ln.bottom - w.top) + 'px';
         s.style.width = (ln.right - ln.left) + 'px';
         s.style.setProperty('--delay', (120 + i * 200) + 'ms');
         wrap.appendChild(s);

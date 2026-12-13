@@ -233,9 +233,9 @@ const WDCalendarView = (() => {
             h('h2', { class: 'weekbox-title' }, 'กล่องสัปดาห์ ', h('span', { class: 'num muted', text: D.formatThaiRange(start, end) })),
             writeMeter(start)),
           h('p', { class: 'pill-legend' },
-            h('span', { class: 'legend-ic' }, icon('note'), 'จดบันทึก (1 เล่มต่อช่วง)'),
-            h('span', { class: 'legend-ic' }, icon('task'), 'ได้รับงาน'),
-            h('span', { class: 'legend-ic' }, icon('due'), 'ครบกำหนดส่ง'))),
+            h('span', { class: 'legend-ic' }, icon('note', 0, true), 'จดบันทึก (1 เล่มต่อช่วง)'),
+            h('span', { class: 'legend-ic' }, icon('task', 0, true), 'ได้รับงาน'),
+            h('span', { class: 'legend-ic' }, icon('due', 0, true), 'ครบกำหนดส่ง'))),
         h('div', { class: 'cal-nav' },
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ก่อน', html: '<span class="arrow" aria-hidden="true">‹</span>', onclick: () => go(-1) }),
           h('button', { type: 'button', class: 'btn btn-quiet btn-icon', 'aria-label': 'สัปดาห์ถัดไป', html: '<span class="arrow" aria-hidden="true">›</span>', onclick: () => go(1) }))),
@@ -246,10 +246,10 @@ const WDCalendarView = (() => {
 
   // the week box marks: a notebook with a pencil for notes, a stack of papers for tasks received, a dartboard for due dates;
   // pointing at a day (or a legend item) plays each one: the pencil writes its lines, the papers bounce apart, a dart lands dead centre
-  function icon(kind, n = 0) {
+  function icon(kind, n = 0, still) {
     const parts = kind === 'note' ? ['nb-line', 'nb-line', 'nb-line', 'nb-pen'] : kind === 'task' ? ['ps-sheet', 'ps-sheet', 'ps-sheet'] : ['db-dart'];
     // each mark starts a little apart from its neighbours, in no set order
-    const d = Math.round(Math.random() * 800);
+    const d = still ? 0 : Math.round(Math.random() * 500);
     return h('i', { class: 'ic ic-' + kind, style: '--n:' + n + ';--d:' + d + 'ms', 'aria-hidden': 'true' }, parts.map((c) => h('i', { class: c })));
   }
 
